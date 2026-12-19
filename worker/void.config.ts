@@ -2,7 +2,7 @@ import { defineConfig } from 'void/config';
 
 export default defineConfig({
   target: 'cloudflare',
-  inference: { build: 'node scripts/stage-web.mjs && vite build' },
+  inference: { build: 'node scripts/stage-web.mjs && node_modules/.bin/vite build' },
   cloudflare: {
     name: 'opentodo',
     account_id: '9b67e2ec0e2cf3359289e1fc860d3777',

@@ -47,6 +47,8 @@ writeFileSync(
     '  Cache-Control: public, max-age=0, must-revalidate, no-transform',
     '/t.html',
     '  Cache-Control: public, max-age=0, must-revalidate, no-transform',
+    '/t',
+    '  Cache-Control: public, max-age=0, must-revalidate, no-transform',
     '',
   ].join('\n'),
 );
