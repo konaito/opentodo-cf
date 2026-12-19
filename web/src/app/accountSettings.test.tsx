@@ -4,7 +4,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { click, key, render, type, waitFor } from '../ui/test-utils'
-import { SessionPanel } from './AccountSettings'
+import { DeleteAccountPanel, SessionPanel } from './AccountSettings'
 import type { Profile, User } from '../lib/types'
 
 const net = vi.hoisted(() => ({ online: true }))
@@ -206,6 +206,26 @@ describe('ProfileSection', () => {
     expect(value('name')).toBe('Raffaele')
     expect(['picture', 'name', 'email'].every((k) => edit(k)!.disabled)).toBe(true)
     expect(document.querySelector('[data-testid="profile-card"]')?.textContent).toContain('Changing your profile needs a connection.')
+    await r.unmount()
+  })
+})
+
+describe('DeleteAccountPanel', () => {
+  it('requires typing exact account email before confirming deletion', async () => {
+    const onDelete = vi.fn(async () => {})
+    const onLogout = vi.fn()
+    const r = await render(<DeleteAccountPanel email="alice@example.com" onLogout={onLogout} onDelete={onDelete} />)
+    await click(button('Delete account'))
+    await waitFor(() => !!document.querySelector('[data-testid="delete-account-dialog"]'), 'dialog open')
+    const confirmBtn = document.querySelector<HTMLButtonElement>('[data-confirm-delete-account]')!
+    expect(confirmBtn.disabled).toBe(true)
+
+    const emailInput = document.querySelector<HTMLInputElement>('[data-testid="delete-account-dialog"] input[type="email"]')!
+    await type(emailInput, 'alice@example.com')
+    expect(confirmBtn.disabled).toBe(false)
+    await click(confirmBtn)
+    await waitFor(() => onLogout.mock.calls.length > 0, 'logged out')
+    expect(onDelete).toHaveBeenCalledWith('alice@example.com')
     await r.unmount()
   })
 })

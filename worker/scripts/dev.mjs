@@ -1,0 +1,142 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { Miniflare } from 'miniflare';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const TEAM_DOMAIN = 'https://fybejp.cloudflareaccess.com';
+const AUD_TAG = 'local-dev-access-aud';
+const DEV_EMAIL = process.env.DEV_ACCESS_EMAIL || 'dev@example.com';
+
+async function start() {
+  const bundlePath = path.join(root, '.cloudflare/output/v1/workers/default/bundle/index.js');
+  const assetsDir = path.join(root, '.cloudflare/output/v1/workers/default/assets');
+  if (!existsSync(bundlePath) || !existsSync(assetsDir)) {
+    console.error('Build output missing. Run `npm run build` first.');
+    process.exit(1);
+  }
+
+  const persistDir = path.join(root, '.cloudflare/state/dev');
+  mkdirSync(persistDir, { recursive: true });
+
+  const { publicKey, privateKey } = await generateKeyPair('RS256');
+  const publicJwk = { ...(await exportJWK(publicKey)), kid: 'local-dev-1', alg: 'RS256', use: 'sig' };
+  const jwksBody = JSON.stringify({ keys: [publicJwk] });
+
+  const mf = new Miniflare({
+    port: 0,
+    host: '127.0.0.1',
+    modules: true,
+    scriptPath: bundlePath,
+    compatibilityDate: '2026-08-06',
+    assets: {
+      directory: assetsDir,
+      binding: 'ASSETS',
+      routerConfig: {
+        has_user_worker: true,
+        invoke_user_worker_ahead_of_assets: true,
+      },
+      assetConfig: {
+        html_handling: 'auto-trailing-slash',
+        not_found_handling: 'single-page-application',
+      },
+    },
+    d1Databases: {
+      DB: 'opentodo-db-local',
+    },
+    d1Persist: path.join(persistDir, 'd1'),
+    r2Buckets: {
+      BLOBS: 'opentodo-blobs-local',
+    },
+    r2Persist: path.join(persistDir, 'r2'),
+    durableObjects: {
+      UserSyncDO: { className: 'UserSyncDO', useSQLite: true },
+      ProjectScopeDO: { className: 'ProjectScopeDO', useSQLite: true },
+    },
+    durableObjectsPersist: path.join(persistDir, 'do'),
+    bindings: {
+      CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
+      CF_ACCESS_AUD: AUD_TAG,
+      KILL_SWITCH: '0',
+      MAX_ATTACHMENT_BYTES: String(10 * 1024 * 1024),
+      ATTACHMENT_QUOTA_BYTES: String(100 * 1024 * 1024),
+      MAX_OPS_PER_USER: '50000',
+    },
+    outboundService(request) {
+      if (request.url === `${TEAM_DOMAIN}/cdn-cgi/access/certs`) {
+        return new Response(jwksBody, { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('blocked external fetch in local dev', { status: 502 });
+    },
+  });
+
+  await mf.ready;
+  const db = await mf.getD1Database('DB');
+  const migrationsDir = path.join(root, 'worker/migrations');
+  for (const f of readdirSync(migrationsDir).sort()) {
+    if (!f.endsWith('.sql')) continue;
+    const cleaned = readFileSync(path.join(migrationsDir, f), 'utf8')
+      .split('\n')
+      .filter((l) => !l.trim().startsWith('--'))
+      .join('\n');
+    for (const stmt of cleaned.split(';').map((s) => s.trim()).filter(Boolean)) {
+      await db.prepare(stmt).run();
+    }
+  }
+
+  const port = Number(process.env.PORT || 8787);
+  const proxy = http.createServer(async (req, res) => {
+    try {
+      const jwt = await new SignJWT({ email: DEV_EMAIL, sub: `dev_${DEV_EMAIL}` })
+        .setProtectedHeader({ alg: 'RS256', kid: 'local-dev-1' })
+        .setIssuer(TEAM_DOMAIN)
+        .setAudience(AUD_TAG)
+        .setIssuedAt()
+        .setExpirationTime('10m')
+        .sign(privateKey);
+
+      const url = `http://127.0.0.1:${port}${req.url || '/'}`;
+      const headers = new Headers();
+      for (const [k, v] of Object.entries(req.headers)) {
+        if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+      }
+      if (!headers.has('cf-access-jwt-assertion')) {
+        headers.set('cf-access-jwt-assertion', jwt);
+      }
+      const chunks = [];
+      for await (const chunk of req) chunks.push(Buffer.from(chunk));
+      const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : Buffer.concat(chunks);
+
+      const mfRes = await mf.dispatchFetch(url, { method: req.method, headers, body });
+      const outHeaders = {};
+      mfRes.headers.forEach((v, k) => {
+        outHeaders[k] = v;
+      });
+      res.writeHead(mfRes.status, outHeaders);
+      const buf = Buffer.from(await mfRes.arrayBuffer());
+      res.end(buf);
+    } catch (err) {
+      res.writeHead(500);
+      res.end(String(err));
+    }
+  });
+
+  proxy.listen(port, '127.0.0.1', () => {
+    console.log(`[dev] OpenTodo Cloudflare Access dev proxy running at http://127.0.0.1:${port} as ${DEV_EMAIL}`);
+  });
+
+  const shutdown = async () => {
+    proxy.close();
+    await mf.dispose();
+    process.exit(0);
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+start().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
