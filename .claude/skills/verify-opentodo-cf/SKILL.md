@@ -1,0 +1,97 @@
+---
+name: verify-opentodo-cf
+description: Drive OpenTodo's Cloudflare Workers edition (todo.konaito.com behind Cloudflare Access, or the local dev.mjs Miniflare stack) the way a user does and capture evidence. Edge checks with curl and a service token, then a browser journey with agent-browser - Access one-time PIN login read from Gmail, first-run setup, quick add, reload, D1 row, service worker install and trust record - with cleanup that removes the test task and restores first_run. Use it to prove a deploy or a worker/ change, and whenever someone asks whether todo.konaito.com works.
+---
+
+# Verify OpenTodo on Cloudflare Workers
+
+One entry point drives everything:
+
+```bash
+.claude/skills/verify-opentodo-cf/scripts/verify.sh <prod|local> [all|doctor|edge|browser]
+```
+
+Exit code `0` means every check passed, `1` a check failed, `2` the run could not start (launch or doctor failed). Every run writes its evidence to `artifacts/verify/<YYYYMMDD-HHMMSS>-<target>/` in the main checkout (gitignored). The script prints `PASS`/`FAIL` lines and ends with a `summary:` line and the evidence path.
+
+Targets:
+
+- `prod`: https://todo.konaito.com, Worker `opentodo`, D1 `opentodo-db`, Access team `fybejp.cloudflareaccess.com`. Signs in as `OTCF_EMAIL`, an address the Access policy allows, set in the environment or in `~/.config/opentodo-cf/verify.env` (`OTCF_EMAIL=...`), outside the repository.
+- `local`: starts `worker/scripts/dev.mjs` (Miniflare with a locally signed Access JWT) on a free port, as a fresh user `verify-<run>@example.com`, and stops it at the end. It serves whatever is staged in `worker/.void-web` and bundles `worker/src` fresh, so it proves a worker change before it is merged and deployed.
+
+The map of user-facing features and their checks is in [`features/README.md`](features/README.md).
+
+## Launch
+
+- `prod` has nothing to launch. Production deploys run from `.github/workflows/void-deploy.yml` on merge to `main` (see `CLOUDFLARE.md`); never run `void deploy` or `cf deploy` to verify.
+- `local` runs `cd worker && PORT=<free port> DEV_ACCESS_EMAIL=verify-<run>@example.com node scripts/dev.mjs` in the background and waits up to 90 s for the log line `dev proxy running at` (check `L0`). Prerequisites: `cd worker && bun install && bun run stage:web` once (the staged assets in `worker/.void-web` must exist). It refuses to start when another `node`/`bun` process is running `scripts/dev.mjs`, because every dev.mjs shares `worker/.cloudflare/state/dev` (D1, DO and R2 state).
+
+## Doctor
+
+`verify.sh <target> doctor` is read-only and answers "is this instance worth driving?" (check `D0`):
+
+- tools on PATH: `agent-browser`, `jq`, `curl`, `shasum`, `node`, and for `prod` also `gog` and `cf`;
+- `prod`: the Access service token at `~/.config/opentodo-cf/deploy-token.json` (`client_id`, `client_secret`), `GET /__void/ready` through Access answers `{"ready":true,"versionId":...}`, and `gog -a "$OTCF_EMAIL"` can search Gmail;
+- `local`: `GET /healthz` on the launched port is 200;
+- it records `git rev-parse --short HEAD`, the number of uncommitted paths under `worker/` and `web/` (`local` bundles the working tree, not HEAD), and the sha256 of the staged `worker/.void-web/index.html`, so the run names the build it compared against.
+
+## Drive
+
+`all` runs edge, then browser. Checks, in order:
+
+| ID | What | Pass |
+| --- | --- | --- |
+| E1 (prod) | unauthenticated `GET /` | 302 to `https://fybejp.cloudflareaccess.com` |
+| E2 | `GET /healthz` with the service token | 200, body `ok` |
+| E3 | `GET /api/v1/me` | prod with the service token: 403 `forbidden` (a human identity is required); local: 200 as the dev user |
+| E4 | `GET /__void/ready` | 200, `ready: true`; `versionId` is recorded |
+| E5/… | `/`, `/index.html`, `/t.html`, `/sw.js` (redirects followed) | 200 and sha256 equal to that file's entry in the served `app-manifest.json` (what the service worker enforces); HTML also carries `Cache-Control: ... no-transform` (without it the zone's Search for Agents rewrites the HTML and the hashes stop matching). The redirect chain is recorded in `hops` |
+| E6/… | the same four bodies | sha256 equal to this checkout's `worker/.void-web/<file>`. E5 passing with E6 failing means the deploy is another build (for example CI's after a merge), not an edge rewrite |
+| B1 (prod) | Access one-time PIN login | email `OTCF_EMAIL` → `#code` → code from Gmail → back on `https://todo.konaito.com` |
+| B2 | app shell | `GET /api/v1/me` from the page is 200 with the expected email, and `[data-setup]` or the quick add (`[data-quick-add-row] [role=combobox]`) is present |
+| B3 | first-run setup | if `[data-setup]` shows: the prior `user_prefs.first_run`/`welcome` are read from `POST /api/v1/sync`, then `[data-setup-skip]` closes it |
+| B4 | quick add | the title `verify-opentodo-cf <run>` typed into the quick add + Enter shows `li[data-task-id]` with that `[data-row-title]`, and `GET /api/v1/tasks` returns the same id |
+| B5 | reload | the same row and API entry after a reload |
+| B6 (prod) | D1 | `cf d1 query` (read-only `SELECT`) finds exactly one `users` row for `OTCF_EMAIL` |
+| B7 | service worker | registration `active == "activated"`, IndexedDB `opentodo-app`/`trust`/`record` has `lastCheck.passed === true` with no `cause`. A `changed-file` cause names its path in `changedFile`. `probe` records each root file fetched with `redirect: 'error'`, the way the worker's install fetches them |
+
+The browser runs in a fresh agent-browser session `otcf-verify-<run>` (headless, 1280×800), never the shared default session and never the person's Chrome. Page-side checks are small scripts in `scripts/js/` run through `agent-browser eval --stdin`; each one is wrapped as `(async (P) => { … })(<json>)`.
+
+Run one part alone with `edge` or `browser`. `browser` alone still runs doctor first.
+
+Never run two `prod` runs at once: they would request Access codes for the same mailbox and purge each other's test task. `verify.sh prod` takes the lock directory `artifacts/verify/.prod.lock` (holding its pid) and exits 2 while another live run holds it; a lock whose pid is gone is taken over.
+
+## Evidence
+
+Each run directory holds:
+
+- `checks.jsonl`: one JSON object per check (`id`, `pass`, `name`, `detail`), the record of what was asserted and what was seen;
+- `summary.json`: run id, target, exit code, passed count, failed ids;
+- `run.log`: the PASS/FAIL lines and agent-browser's stderr;
+- screenshots `01-access-login.png` (prod), `02-app-after-login.png`, `03-task-created.png`, `04-after-reload.png`, `05-after-restore.png`, and `03-task-created.aria.txt` (accessibility snapshot);
+- `state-after-login.json`, `prefs-before.json` (first_run/welcome before the run and the account's live tasks), `service-worker.json` (registration, trust record summary, probe);
+- `dev-server.log` for `local`.
+
+No secrets go into evidence: the service token is written to a mode-700 temp directory and passed to curl as `-H @file`; the one-time code reaches the browser through `eval --stdin`, never argv or a log; cookies, HAR, console logs and the Access login URL (its `meta=` JWT) are never saved. Proof standards: the browser checks exercise the real user path (Access login, the quick add, a reload) and confirm each side effect through a second view (the API, D1, IndexedDB), not only the screen.
+
+## Cleanup
+
+Cleanup runs from an `EXIT` trap, also after a failed check or Ctrl-C:
+
+- `C1`: deletes and purges every task whose title starts with `verify-opentodo-cf ` (`DELETE /api/v1/tasks/:id`, then `DELETE /api/v1/tasks/:id/purge`), including leftovers of earlier runs;
+- `C2` (only when this run closed the setup): writes `first_run` and `welcome` back to their prior values through `POST /api/v1/sync` with the device `verify-opentodo-cf-restore` and checks `rejected == []`;
+- `C3`: reloads and waits for `[data-setup="welcome"]`, proving the account is back to its first-run state;
+- closes the agent-browser session; for `local`, sends SIGTERM to the dev.mjs pid it started (SIGKILL after 10 s) and nothing else;
+- removes the temp directory holding the service-token headers.
+
+It never deletes the user (`DELETE /api/v1/me` exists: never call it), never writes D1 or Durable Objects directly, and never removes the evidence directory.
+
+What stays behind on purpose: on `prod`, each run adds ops to `OTCF_EMAIL`'s op log (the task's create, delete and purge, the skip and the restore) and sends one Access code mail; `first_run`/`welcome` end as ops with the prior value (`""` when there was none) rather than as absent. On `local`, each run leaves its `verify-<run>@example.com` user and workspace in `worker/.cloudflare/state/dev`; that state is disposable.
+
+## Helpers
+
+- `scripts/verify.sh <prod|local> [all|doctor|edge|browser]`: the whole run, above.
+- `scripts/otp.sh <since-epoch-seconds> [timeout-seconds]`: prints the 6-digit Access code for todo.konaito.com that `OTCF_EMAIL`'s Gmail received at or after `<since>` (read-only `gog`, polls every 5 s, exit 4 on timeout). stdout is only the code; capture it in a variable and never echo it. `OTCF_MAIL_ACCOUNT` and `OTCF_HOST` override the account (default `OTCF_EMAIL`) and host.
+- `scripts/js/*.js`: page-side bodies (`state`, `prefs`, `find-task`, `sw`, `delete-tasks`, `restore-prefs`); `verify.sh`'s `page` function shows how to run one by hand against a session.
+- `OTCF_ARTIFACTS=<dir>` moves the evidence root.
+
+To keep the map honest as the app changes, use `/pstack:maintain-verification-skill`.
