@@ -12,3 +12,7 @@
 - [ ] No telemetry, no new third-party requests, no new mandatory env vars
 - [ ] Docs updated and a changelog entry added as `changelog.d/<Section>/<name>.md` (not in `CHANGELOG.md`); size impact noted for new dependencies
 - [ ] Templates only: I wrote the template in `templates/` (or may license it) and agree to publish it under CC BY 4.0; `make templates` is committed
+
+## cloudflare-do-safety
+
+<!-- Workers edition: run the cloudflare-do-safety skill before opening the pull request. Write the findings and fixes, or "none" with the rg you ran. -->
