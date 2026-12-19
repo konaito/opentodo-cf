@@ -82,8 +82,9 @@ export function initScopeTables(sql: SqlStorage): void {
       received_at INTEGER NOT NULL,
       UNIQUE (user_id, op_id)
     );
-    CREATE INDEX IF NOT EXISTS ops_entity ON ops(entity_id, entity, field);
-    CREATE INDEX IF NOT EXISTS ops_seq_device ON ops(seq, device);
+    CREATE INDEX IF NOT EXISTS ops_entity_device ON ops(entity_id, entity, field, device);
+    DROP INDEX IF EXISTS ops_entity;
+    DROP INDEX IF EXISTS ops_seq_device;
 
     CREATE TABLE IF NOT EXISTS scope_fields (
       entity    TEXT NOT NULL,
@@ -175,7 +176,10 @@ export class ScopeStorage {
         newOps: [],
       };
       const refusedOps: WireOp[] = [];
-      let currentOps = input.maxOpsTotal ? this.getOpsCount() : 0;
+      const opsLimit = input.maxOpsTotal ?? 0;
+      // seq is AUTOINCREMENT and never reused, so the live op count never exceeds the highest seq.
+      const mayReachOpsLimit = opsLimit > 0 && result.latestSeq + input.ops.length > opsLimit;
+      let currentOps = mayReachOpsLimit ? this.getOpsCount() : 0;
 
       for (const rawOp of input.ops) {
         const parsed = validateOp(rawOp);
@@ -242,7 +246,7 @@ export class ScopeStorage {
           continue;
         }
 
-        if (input.maxOpsTotal && currentOps >= input.maxOpsTotal) {
+        if (mayReachOpsLimit && currentOps >= opsLimit) {
           if (input.strict) {
             return { ...result, rejectedStrict: { op, reason: 'limit_ops_total' } };
           }

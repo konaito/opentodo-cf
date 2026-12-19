@@ -35,7 +35,7 @@ export class UserSyncDO extends DurableObject<Env> {
           purge_json  TEXT,
           UNIQUE (source, source_seq)
         );
-        CREATE INDEX IF NOT EXISTS sync_events_source ON sync_events(source, source_seq);
+        DROP INDEX IF EXISTS sync_events_source;
 
         CREATE TABLE IF NOT EXISTS backfills (
           project_id TEXT NOT NULL,
