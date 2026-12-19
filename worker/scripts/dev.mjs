@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as esbuild from 'esbuild';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { Miniflare } from 'miniflare';
 
@@ -11,15 +12,25 @@ const AUD_TAG = 'local-dev-access-aud';
 const DEV_EMAIL = process.env.DEV_ACCESS_EMAIL || 'dev@example.com';
 
 async function start() {
-  const bundlePath = path.join(root, '.cloudflare/output/v1/workers/default/bundle/index.js');
-  const assetsDir = path.join(root, '.cloudflare/output/v1/workers/default/assets');
-  if (!existsSync(bundlePath) || !existsSync(assetsDir)) {
-    console.error('Build output missing. Run `npm run build` first.');
+  const assetsDir = path.join(root, 'worker/.void-web');
+  if (!existsSync(assetsDir)) {
+    console.error('Staged web assets missing. Run `bun run stage:web` in worker/ first.');
     process.exit(1);
   }
 
-  const persistDir = path.join(root, '.cloudflare/state/dev');
+  const persistDir = path.join(root, 'worker/.cloudflare/state/dev');
   mkdirSync(persistDir, { recursive: true });
+  const bundlePath = path.join(persistDir, 'worker.mjs');
+  await esbuild.build({
+    entryPoints: [path.join(root, 'worker/src/index.ts')],
+    outfile: bundlePath,
+    bundle: true,
+    format: 'esm',
+    target: 'es2024',
+    platform: 'browser',
+    conditions: ['workerd', 'worker', 'browser'],
+    external: ['cloudflare:*'],
+  });
 
   const { publicKey, privateKey } = await generateKeyPair('RS256');
   const publicJwk = { ...(await exportJWK(publicKey)), kid: 'local-dev-1', alg: 'RS256', use: 'sig' };

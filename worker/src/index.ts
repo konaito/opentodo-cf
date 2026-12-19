@@ -24,6 +24,13 @@ app.get('/healthz', async (c) => {
   }
   return c.text('ok\n');
 });
+app.get('/__void/ready', async (c) => {
+  if (c.env.CF_ACCESS_AUD) {
+    const caller = await resolveAccessCaller(c.req.raw, c.env);
+    if (!caller) return apiError(c, 401, 'unauthorized', 'Cloudflare Access authentication required');
+  }
+  return c.json({ ready: true, versionId: c.env.VERSION?.id ?? null }, 200, { 'Cache-Control': 'no-store' });
+});
 app.get('/api/v1/health', async (c) => {
   if (c.env.CF_ACCESS_AUD) {
     const caller = await resolveAccessCaller(c.req.raw, c.env);
@@ -56,7 +63,7 @@ app.onError((err, c) => {
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/api/') || url.pathname === '/healthz') {
+    if (url.pathname.startsWith('/api/') || url.pathname === '/healthz' || url.pathname.startsWith('/__void/')) {
       return app.fetch(request, env, ctx);
     }
     const res = await env.ASSETS.fetch(request);

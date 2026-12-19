@@ -1,0 +1,28 @@
+{
+  "name": "opentodo-cf",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen:schema": "node scripts/gen-schema.mjs",
+    "stage:web": "node scripts/stage-web.mjs",
+    "build": "node scripts/stage-web.mjs && vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dev": "node scripts/dev.mjs",
+    "test": "vitest run -c vitest.config.ts",
+    "postinstall": "void prepare"
+  },
+  "dependencies": {
+    "hono": "^4.13.26",
+    "jose": "6.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260401.0",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.27.4",
+    "miniflare": "^4.20260401.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^4.1.0",
+    "void": "1.18.1"
+  }
+}

@@ -14,9 +14,7 @@
     "resolveJsonModule": true
   },
   "include": [
-    "cloudflare.config.ts",
-    "worker/src/**/*.ts",
-    "worker/test/**/*.ts",
-    ".cloudflare/types/**/*.d.ts"
+    "src/**/*.ts",
+    "test/**/*.ts"
   ]
 }

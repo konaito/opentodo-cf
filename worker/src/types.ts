@@ -19,6 +19,7 @@ export interface Env {
   MAX_ATTACHMENT_BYTES?: string;
   ATTACHMENT_QUOTA_BYTES?: string;
   MAX_OPS_PER_USER?: string;
+  VERSION?: WorkerVersionMetadata;
 }
 
 export interface WorkerExports {

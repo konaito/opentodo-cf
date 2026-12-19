@@ -58,3 +58,10 @@ govulncheck.sarif
 # build, dev, test and typecheck: not committed, so docs edits in parallel pull
 # requests never conflict over it.
 /web/src/generated/help.json
+/artifacts/
+/worker/node_modules/
+/worker/.void-web/
+/worker/.void/
+/worker/.void-wrangler.jsonc
+/worker/dist/
+/worker/.cloudflare/

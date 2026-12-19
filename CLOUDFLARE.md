@@ -1,6 +1,6 @@
 # OpenTodo on Cloudflare Workers (Protected by Cloudflare Access)
 
-Zero-container deployment of OpenTodo using Cloudflare Access, Cloudflare Workers, Static Assets, D1, SQLite-backed Durable Objects, and R2, managed via `cf` CLI (`cloudflare.config.ts`).
+Zero-container deployment of OpenTodo using Cloudflare Access, Cloudflare Workers, Static Assets, D1, SQLite-backed Durable Objects, and R2, deployed with [Void](https://void.cloud) (`worker/void.config.ts`). The Void project lives in `worker/`, apart from the upstream root (the root `.env.example` belongs to the Go server).
 
 ## Architecture
 
@@ -16,22 +16,27 @@ Zero-container deployment of OpenTodo using Cloudflare Access, Cloudflare Worker
 ## Local Development
 
 ```bash
-npm ci
 npm --prefix web ci
-npm run build
-npm run dev       # Starts Miniflare local proxy with signed RS256 Access JWT at http://127.0.0.1:8787
-npm run test:worker
+cd worker
+bun install
+bun run stage:web   # builds web/ and stages internal/web/dist (ungzipped) into worker/.void-web
+bun run dev         # Miniflare with a signed RS256 Access JWT at http://127.0.0.1:8787
+bun run typecheck
+bun run test
 ```
 
-## Production Deployment (`cf` CLI)
+## Production Deployment (Void)
+
+`void deploy` runs `node scripts/stage-web.mjs && vite build` (`inference.build`) and uploads the standalone Worker (`cloudflare.main`) with the staged assets. The Durable Object classes go to Cloudflare as `exports` (sqlite), the same form the earlier `cf deploy` used, so no class migration is applied again. The Worker answers `GET /__void/ready` behind Access for the deploy readiness check, so the deploying shell needs an Access service token:
 
 ```bash
-cf d1 create --name opentodo-db
-cf r2 buckets create --name opentodo-blobs
-# Create Access App (self_hosted, custom domain) BEFORE deploying domain route, then:
-npm run build
-CLOUDFLARE_D1_ID=<your-d1-id> CLOUDFLARE_ACCESS_AUD=<your-aud-tag> cf deploy --prebuilt
+cd worker
+export CF_ACCESS_READINESS_ORIGIN=https://todo.konaito.com
+export CF_ACCESS_CLIENT_ID=... CF_ACCESS_CLIENT_SECRET=...
+CI=1 ./node_modules/.bin/void deploy --platform cloudflare </dev/null
 ```
+
+Only the first deploy runs from a shell. Later deploys run from GitHub Actions on merge to `main`.
 
 ## Emergency Kill Switch
 

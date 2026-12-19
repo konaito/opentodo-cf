@@ -14,7 +14,7 @@ describe('OpenTodo Cloudflare Worker integration (Cloudflare Access + D1 + DO SQ
   let mf: Miniflare;
   let baseUrl: string;
   let privateKey: CryptoKey;
-  const tmpDir = path.join(root, '.cloudflare/test-tmp');
+  const tmpDir = path.join(root, 'worker/.cloudflare/test-tmp');
 
   async function signUserJwt(email: string, sub = `sub_${email}`): Promise<string> {
     return new SignJWT({ email, sub })
@@ -167,6 +167,14 @@ describe('OpenTodo Cloudflare Worker integration (Cloudflare Access + D1 + DO SQ
     expect((await req('/healthz', { jwt: svcJwt })).status).toBe(200);
     expect((await req('/api/v1/health', { jwt: svcJwt })).status).toBe(200);
     expect((await req('/api/v1/me', { jwt: svcJwt })).status).toBe(403);
+  });
+
+  it('answers the Void deploy readiness check only behind Access', async () => {
+    expect((await req('/__void/ready')).status).toBe(401);
+    const ready = await req('/__void/ready', { jwt: await signServiceJwt('deploy-client-id') });
+    expect(ready.status).toBe(200);
+    expect(ready.json.ready).toBe(true);
+    expect(ready.headers.get('Cache-Control')).toBe('no-store');
   });
 
   it('auto-provisions Access users, enforces DO tenant isolation, LWW sync, sharing, R2, export, logout redirect, and DELETE /api/v1/me', async () => {
