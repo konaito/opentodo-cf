@@ -31,26 +31,24 @@ if (existsSync(assetsDir)) {
   }
 }
 
-// no-transform on the HTML entry points: the konaito.com zone's Search for Agents
-// adds <meta name="agent:*"> to HTML, which breaks index.html's hash in the signed
-// app manifest (web/src/lib/appInstall.ts).
+// The cache contract of the Go server (internal/web/web.go, signed-web-app D7).
+// no-transform also keeps the konaito.com zone's Search for Agents from adding
+// <meta name="agent:*"> to the HTML, whose hash is in the signed app list.
+const page = 'no-cache, no-transform';
+const neverCached = 'no-store, no-transform';
+const rules = {
+  '/*': ['X-Robots-Tag: noindex, nofollow', 'X-Content-Type-Options: nosniff', 'Referrer-Policy: no-referrer'],
+  '/': [`Cache-Control: ${page}`],
+  '/index.html': [`Cache-Control: ${page}`],
+  '/t.html': [`Cache-Control: ${page}`],
+  '/sw.js': [`Cache-Control: ${neverCached}`],
+  '/registerSW.js': [`Cache-Control: ${neverCached}`],
+  '/app-manifest.json': [`Cache-Control: ${neverCached}`],
+  '/assets/*': ['Cache-Control: public, max-age=31536000, immutable'],
+};
 writeFileSync(
   path.join(stageDir, '_headers'),
-  [
-    '/*',
-    '  X-Robots-Tag: noindex, nofollow',
-    '  X-Content-Type-Options: nosniff',
-    '  Referrer-Policy: no-referrer',
-    '/',
-    '  Cache-Control: public, max-age=0, must-revalidate, no-transform',
-    '/index.html',
-    '  Cache-Control: public, max-age=0, must-revalidate, no-transform',
-    '/t.html',
-    '  Cache-Control: public, max-age=0, must-revalidate, no-transform',
-    '/t',
-    '  Cache-Control: public, max-age=0, must-revalidate, no-transform',
-    '',
-  ].join('\n'),
+  Object.entries(rules).map(([route, headers]) => [route, ...headers.map((h) => `  ${h}`)].join('\n')).join('\n') + '\n',
 );
 
 console.log(`[stage-web] ${webDist} -> ${stageDir}`);

@@ -15,8 +15,8 @@ export default defineConfig({
     assets: {
       directory: '.void-web',
       binding: 'ASSETS',
-      html_handling: 'auto-trailing-slash',
-      not_found_handling: 'single-page-application',
+      html_handling: 'none',
+      not_found_handling: 'none',
       run_worker_first: ['/api/*', '/healthz', '/__void/*'],
     },
     d1_databases: [

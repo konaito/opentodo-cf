@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { Miniflare } from 'miniflare';
+import voidConfig from '../void.config.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TEAM_DOMAIN = 'https://fybejp.cloudflareaccess.com';
@@ -50,8 +51,8 @@ async function start() {
         invoke_user_worker_ahead_of_assets: true,
       },
       assetConfig: {
-        html_handling: 'auto-trailing-slash',
-        not_found_handling: 'single-page-application',
+        html_handling: voidConfig.cloudflare.assets.html_handling,
+        not_found_handling: voidConfig.cloudflare.assets.not_found_handling,
       },
     },
     d1Databases: {
