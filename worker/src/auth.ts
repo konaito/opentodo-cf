@@ -67,11 +67,17 @@ export function callerFromPayload(payload: JWTPayload | null): AccessCaller | nu
   return null;
 }
 
+function isAllowedEmail(email: string, env: Env): boolean {
+  if (env.ACCESS_ALLOWED_EMAILS === undefined) return true;
+  return env.ACCESS_ALLOWED_EMAILS.split(',').some((allowed) => normalizeEmail(allowed) === email);
+}
+
 export async function resolveAccessCaller(req: Request, env: Env): Promise<AccessCaller | null> {
   const assertion = req.headers.get('cf-access-jwt-assertion');
   if (!assertion) return null;
-  const payload = await verifyAccessJwt(assertion, env);
-  return callerFromPayload(payload);
+  const caller = callerFromPayload(await verifyAccessJwt(assertion, env));
+  if (caller?.kind === 'user' && !isAllowedEmail(caller.email, env)) return null;
+  return caller;
 }
 
 function userView(row: { id: string; email: string; name: string; role: string; status: string; created_at: number }): AuthUser {

@@ -65,3 +65,6 @@ govulncheck.sarif
 /worker/.void-wrangler.jsonc
 /worker/dist/
 /worker/.cloudflare/
+/worker/opentodo.config.json
+/worker/void.lock.json
+/.private-values

@@ -28,4 +28,5 @@ jobs:
       - name: Build
         env:
           NODE_ENV: production
-        run: node scripts/stage-web.mjs && node_modules/.bin/vite build
+          OPENTODO_CONFIG: opentodo.config.example.json
+        run: bun run build

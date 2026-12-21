@@ -15,6 +15,7 @@ export interface Env {
   BLOBS: R2Bucket;
   CF_ACCESS_TEAM_DOMAIN: string;
   CF_ACCESS_AUD: string;
+  ACCESS_ALLOWED_EMAILS?: string;
   KILL_SWITCH?: string;
   MAX_ATTACHMENT_BYTES?: string;
   ATTACHMENT_QUOTA_BYTES?: string;

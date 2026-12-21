@@ -5,11 +5,12 @@
   "scripts": {
     "gen:schema": "node scripts/gen-schema.mjs",
     "stage:web": "node scripts/stage-web.mjs",
-    "build": "node scripts/stage-web.mjs && vite build",
+    "check:config": "node void.config.ts",
+    "build": "node void.config.ts && node scripts/stage-web.mjs && vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "dev": "node scripts/dev.mjs",
     "test": "vitest run -c vitest.config.ts",
-    "postinstall": "void prepare"
+    "postinstall": "OPENTODO_CONFIG=opentodo.config.example.json void prepare"
   },
   "dependencies": {
     "hono": "^4.13.26",

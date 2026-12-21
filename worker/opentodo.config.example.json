@@ -1,0 +1,20 @@
+{
+  "name": "opentodo",
+  "accountId": "00000000000000000000000000000000",
+  "domain": "todo.example.com",
+  "access": {
+    "teamDomain": "https://example.cloudflareaccess.com",
+    "aud": "0000000000000000000000000000000000000000000000000000000000000000",
+    "allowedEmails": ["you@example.com"]
+  },
+  "connections": {
+    "observationUrl": "https://observation.example.com",
+    "yonabeUrl": "https://yonabe.example.com"
+  },
+  "limits": {
+    "attachmentBytes": 10485760,
+    "attachmentQuotaBytes": 104857600,
+    "opsPerUser": 50000
+  },
+  "killSwitch": false
+}

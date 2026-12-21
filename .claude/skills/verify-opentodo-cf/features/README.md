@@ -1,6 +1,6 @@
 # OpenTodo on Cloudflare Workers: verification map
 
-This directory is the maintained source for verifying what a person sees at todo.konaito.com (and the local dev.mjs stack). Read the index, then use the matching feature file as the recipe. `../SKILL.md` has the harness: launch, doctor, evidence and cleanup.
+This directory is the maintained source for verifying what a person sees at your deployment (and the local dev.mjs stack). Read the index, then use the matching feature file as the recipe. `../SKILL.md` has the harness: launch, doctor, evidence and cleanup.
 
 ## Baseline preconditions
 

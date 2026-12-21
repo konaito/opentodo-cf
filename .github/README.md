@@ -1,0 +1,254 @@
+# opentodo-cf
+
+A fork of [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) that runs in your own Cloudflare account, with no server and no container. It keeps OpenTodo's web app nearly unchanged and rewrites the server for Cloudflare Workers, D1, Durable Objects and R2.
+
+- **You need** a Cloudflare account with a domain in it, [Bun](https://bun.sh) and Node.js. [Full list](#what-you-need)
+- **It costs** what Cloudflare charges. We have not measured whether the free plan is enough. [Details](#cost)
+- **One person installs one copy, in their own account.** It is not meant to be a service open to anyone
+
+This fork is unofficial. It is not affiliated with, endorsed by or supported by the OpenTodo developers, Cloudflare or Void. Not every OpenTodo feature works here: read the [limits](#limits) first. OpenTodo itself is described in the [upstream README](../README.md).
+
+日本語: [README.ja.md](README.ja.md)
+
+## What it does
+
+- Tasks, projects, notes and more, in the same web app as OpenTodo. Each device keeps a copy, so reading and writing work offline
+- Sends your changes at once, and fetches changes from your other devices every 30 seconds
+- File attachments: by default up to 10 MB each and 100 MB in total per person
+- Projects and workspaces shared with people who can sign in to the same installation
+- Export of your data as JSON
+- Sign-in through Cloudflare Access. The Worker checks the sign-in and the email address again by itself
+- [Settings to connect](#connect-observation-and-yonabe) [observation](https://github.com/konaito/observation) and [Yonabe](https://github.com/konaito/yonabe). Both are optional
+
+## What you need
+
+| | |
+| --- | --- |
+| A Cloudflare account | It uses Workers, D1, Durable Objects and R2 |
+| A domain in that account | For a hostname such as `todo.example.com`. Choose a name that has no DNS record yet |
+| Cloudflare Zero Trust | The free plan covers up to 50 users |
+| [Bun](https://bun.sh), Node.js 24 or later, and Git | Node.js builds the web app |
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  B[Browser] --> A[Cloudflare Access<br>sign-in]
+  A --> W[Worker<br>checks the sign-in again]
+  W --> S[Web app files]
+  W --> D[(D1<br>people, sharing)]
+  W --> O[(Durable Objects<br>tasks and their changes)]
+  W --> R[(R2<br>attachments)]
+```
+
+It is deployed with [Void](https://void.cloud). `worker/lib/settings.ts` turns `worker/opentodo.config.json` into the Worker's configuration. [CLOUDFLARE.md](../CLOUDFLARE.md) has the details.
+
+## Install
+
+**Nobody has yet followed these steps from start to finish in an empty account.** The deployment that runs today started from a D1 database and an R2 bucket created by hand. If a step fails, please open an issue.
+
+Set up Cloudflare Access before the first deploy, so the sign-in is there before the address is. Replace `todo.example.com` with your own hostname. Do not open it in a browser until the deploy is done: your computer's DNS may remember that the name does not exist.
+
+### 1. Get the code
+
+```sh
+git clone https://github.com/konaito/opentodo-cf.git
+cd opentodo-cf
+npm ci --prefix web
+cd worker
+bun install
+```
+
+Run every command below in `worker/`.
+
+### 2. Put Cloudflare Access in front
+
+Open **Zero Trust** in the [Cloudflare dashboard](https://dash.cloudflare.com/). The first time, choose a team name and a plan.
+
+1. **Choose how to sign in.** Look at **Integrations** > **Identity providers**. To sign in with a code sent by email, add **One-time PIN**
+2. **Create a service token for deploys.** Create it under **Access controls** > **Service credentials** > **Service Tokens** and keep the Client ID and the Client Secret. The secret is shown only once. `void deploy` uses this token to check that a new version answers
+3. **Protect the whole hostname.** Under **Access controls** > **Applications**, create a self-hosted application for `todo.example.com` with an empty path. Give it two policies
+
+   | Action | Include | Lets in |
+   | --- | --- | --- |
+   | **Allow** | **Emails**: your address | You |
+   | **Service Auth** | **Service Token**: the token from step 2 | `void deploy` |
+
+4. **Copy the AUD tag.** It is the **Application Audience (AUD) Tag** in the application's settings
+
+### 3. Create the R2 bucket
+
+Under **R2** in the dashboard, create a bucket named `opentodo-blobs`. Keep it private. If you choose another `name` in the next step, name the bucket `<name>-blobs`.
+
+Void creates the D1 database during the first deploy.
+
+### 4. Write your settings
+
+Copy `opentodo.config.example.json` to `worker/opentodo.config.json`. The smallest version is:
+
+```json
+{
+  "name": "opentodo",
+  "accountId": "00000000000000000000000000000000",
+  "domain": "todo.example.com",
+  "access": {
+    "teamDomain": "https://example.cloudflareaccess.com",
+    "aud": "0000000000000000000000000000000000000000000000000000000000000000",
+    "allowedEmails": ["you@example.com"]
+  }
+}
+```
+
+Then check it. The command stops and lists every value that is missing, wrong or still the example.
+
+```sh
+bun run check:config
+```
+
+This file holds no secrets, and Git ignores it. [Settings](#settings) explains each key.
+
+### 5. Deploy
+
+```sh
+bunx void connect --platform cloudflare
+export CF_ACCESS_CLIENT_ID='your Client ID'
+export CF_ACCESS_CLIENT_SECRET='your Client Secret'
+export CF_ACCESS_READINESS_ORIGIN=https://todo.example.com
+bunx void deploy --platform cloudflare
+```
+
+This builds the web app, creates the D1 database and its tables, uploads the Worker and attaches the hostname.
+
+**Keep a copy of `opentodo.config.json` and `void.lock.json`.** `void.lock.json` records the ID of the database that was created. Git ignores both, and you need them to update.
+
+### 6. Check that the sign-in is in front
+
+```sh
+curl -i https://todo.example.com/
+curl -i https://todo.example.com/api/v1/me
+```
+
+Both should answer 302 to your team's Access sign-in page. If not, check the hostname and the path of the Access application. Then open the address in a browser and sign in.
+
+## Settings
+
+| Key | | Meaning |
+| --- | --- | --- |
+| `name` | Required | The Worker's name. Changing it later creates another Worker |
+| `accountId` | Required | Your Cloudflare account ID |
+| `domain` | Required | The hostname you protected in step 2, without `https://` |
+| `access.teamDomain` | Required | `https://<team name>.cloudflareaccess.com` |
+| `access.aud` | Required | The AUD tag of the Access application |
+| `access.allowedEmails` | Required | The email addresses that may use it. The Worker refuses anyone else, even if Access lets them through. Write `"everyone"` to leave the choice to the Access policy |
+| `database` | Optional | The D1 database's name. The default is `<name>-db` |
+| `databaseId` | Optional | The ID of an existing D1 database to use |
+| `bucket` | Optional | The R2 bucket's name. The default is `<name>-blobs` |
+| `connections.observationUrl` | Optional | The URL of your observation. The Worker gets it as `OBSERVATION_URL` |
+| `connections.yonabeUrl` | Optional | The URL of your Yonabe. The Worker gets it as `YONABE_URL` |
+| `limits.attachmentBytes` | Optional | The largest attachment, in bytes |
+| `limits.attachmentQuotaBytes` | Optional | All attachments of one person, in bytes |
+| `limits.opsPerUser` | Optional | The number of recorded changes one person can have. The default is 50,000 |
+| `killSwitch` | Optional | `true`, once deployed, refuses every write with 503. Sync stops too |
+
+To keep the file somewhere else, put its path in the `OPENTODO_CONFIG` environment variable. After changing a setting, deploy again as in [Update](#update).
+
+### Connect observation and Yonabe
+
+These settings are for a screen that lists the work waiting for your decision. The screen is being built in [#4](https://github.com/konaito/opentodo-cf/issues/4).
+
+- Without `connections.observationUrl`, the screen works with OpenTodo's tasks only
+- With `connections.yonabeUrl`, links to that URL in a task's text become links that open the conversation
+- Both must start with `https://` and have no path
+
+Reading from observation also needs an Access service token. Store it as Worker secrets, not in the settings file:
+
+```sh
+bunx void secret put OBSERVATION_CLIENT_ID
+bunx void secret put OBSERVATION_CLIENT_SECRET
+```
+
+On observation's side, add the Client ID to `access.apiClientIds`, and add the token to the **Service Auth** policy in Access.
+
+**Everyone who can sign in to this OpenTodo can read the work waiting for approval in observation.** It is made for one person. Do not connect it if other people can sign in.
+
+## Cost
+
+From Cloudflare's pages for [Workers](https://developers.cloudflare.com/workers/platform/pricing/), [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/), [D1](https://developers.cloudflare.com/d1/platform/pricing/), [R2](https://developers.cloudflare.com/r2/pricing/) and [Zero Trust](https://www.cloudflare.com/plans/zero-trust-services/), as of December 2026:
+
+| | Free | Workers Paid |
+| --- | --- | --- |
+| Base price | $0 | From $5 a month |
+| Worker requests | 100,000 a day | 10 million a month included |
+| Worker CPU time | 10 ms for each request | 30 million ms a month included |
+| Durable Objects requests | 100,000 a day | 1 million a month included |
+| Durable Objects rows read and written | 5 million and 100,000 a day | 25 billion and 50 million a month included |
+| D1 rows read and written | 5 million and 100,000 a day | 25 billion and 50 million a month included |
+| R2 | 10 GB, 1 million Class A and 10 million Class B operations a month at $0 | The same |
+| Zero Trust | $0 for up to 50 users | The same |
+
+- Each open window syncs every 30 seconds: about 2,880 times if left open all day. This is calculated, not taken from a bill
+- We have not measured whether the free plan is enough, in particular its 10 ms of CPU time for each request
+- Durable Objects and D1 have no spending cap. On the paid plan, set a budget alert in the dashboard. It only notifies you; it does not stop usage
+- The domain itself is separate
+
+## Update
+
+```sh
+git pull
+npm ci --prefix web
+cd worker
+bun install
+export CF_ACCESS_CLIENT_ID='your Client ID'
+export CF_ACCESS_CLIENT_SECRET='your Client Secret'
+export CF_ACCESS_READINESS_ORIGIN=https://todo.example.com
+bunx void deploy --platform cloudflare
+```
+
+To update from another computer, first copy `opentodo.config.json` and `void.lock.json` into its `worker/`.
+
+To go back to the previous version, run `bunx void project rollback --platform cloudflare`. It does not bring back the contents of D1 or Durable Objects. We have not tried this with this app yet.
+
+## Remove
+
+`void project delete` does not delete anything in Cloudflare. First export the data you want to keep from the app's settings. Then delete these in the dashboard, in this order. We have not tried these steps yet either.
+
+1. The Worker. The tasks in its Durable Objects go with it
+2. The D1 database
+3. The R2 bucket, after emptying it
+4. In Zero Trust: the Access application, its policies, then the service token
+5. The folder on your computer
+
+The order matters: if you remove Access first, only the Worker's own check protects the address until the Worker is gone.
+
+## Limits
+
+- These parts of OpenTodo's server do not work. Where the app still shows them, they are empty or off
+  - Notifications, email digests, and automation (rules and routines)
+  - Calendar sync, CalDAV, webhooks, and links to issues on GitHub and elsewhere
+  - API tokens, MCP, the AI assistant, and maps
+  - Passkeys, two-factor sign-in and OIDC. Cloudflare Access handles the sign-in
+- OpenTodo's iPhone and Android apps do not support this version. On a phone, use the browser
+- There is no tool to move data from the Go server
+- There is no rate limit. Nothing stops heavy use by someone Access lets in
+- Nothing is sent out automatically, nothing runs on a schedule, and there are no backups. Export your data if you need one
+- Upstream changes are merged by hand, so this fork is behind OpenTodo
+
+## Development
+
+```sh
+cd worker
+bun run stage:web
+bun run dev
+bun run typecheck
+bun run test
+```
+
+`bun run dev` needs neither a Cloudflare account nor a settings file. [CLOUDFLARE.md](../CLOUDFLARE.md) covers the architecture, the tests and how to merge upstream. Report problems with the Workers version in [this repository's issues](https://github.com/konaito/opentodo-cf/issues), not upstream.
+
+## License
+
+[AGPL-3.0](../LICENSE), the same as OpenTodo. The original work is copyright its authors and contributors. This fork mainly changes `worker/`, `.github/`, `CLOUDFLARE.md` and parts of `web/src`; the [Git history](https://github.com/konaito/opentodo-cf/commits/main) shows every change.
+
+When you let other people use a modified version over a network, the AGPL-3.0 requires that they can get the source of the version that is running. If you change the code and run it for anyone besides yourself, publish your source and show those people where it is. Section 13 of the [LICENSE](../LICENSE) has the full terms.
+
+The source link in the app's settings points to the upstream repository. The source of this version is at https://github.com/konaito/opentodo-cf.

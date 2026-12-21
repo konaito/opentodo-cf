@@ -32,7 +32,7 @@ if (existsSync(assetsDir)) {
 }
 
 // The cache contract of the Go server (internal/web/web.go, signed-web-app D7).
-// no-transform also keeps the konaito.com zone's Search for Agents from adding
+// no-transform also keeps Cloudflare's Search for Agents from adding
 // <meta name="agent:*"> to the HTML, whose hash is in the signed app list.
 const page = 'no-cache, no-transform';
 const neverCached = 'no-store, no-transform';
