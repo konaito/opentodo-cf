@@ -14,6 +14,8 @@ import { apiError } from './utils.ts';
 export { UserSyncDO } from './do/userSyncDO.ts';
 export { ProjectScopeDO } from './do/projectScopeDO.ts';
 
+const DEFAULT_SOURCE_URL = 'https://github.com/konaito/opentodo-cf';
+
 const app = new Hono<{ Bindings: Env; Variables: AuthContextVars }>();
 
 app.use('*', securityHeadersMiddleware);
@@ -44,6 +46,8 @@ app.get('/api/v1/health', async (c) => {
     version: '1.24.0-cf',
   });
 });
+
+app.get('/api/v1/source', (c) => c.redirect(c.env.SOURCE_URL ?? DEFAULT_SOURCE_URL, 302));
 
 registerAuthRoutes(app);
 registerSyncRoutes(app);

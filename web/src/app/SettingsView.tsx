@@ -8,6 +8,7 @@ import { firstSection, groupedSections, resolvePage, resolveSection, scopeOf, so
 import { anchorTarget, entryRoute, openSetting, requestSettingsFocus, searchSettingsRanked, takeSettingsFocus, type RankedSettingHit } from './settingsIndex'
 import { ConfigWarningsNotice } from './ConfigWarnings'
 import { msg, t } from '../lib/i18n'
+import { SOURCE_PATH } from '../lib/website'
 import { cardIcon, SETTINGS_SEARCH_SUGGESTIONS } from '../lib/settingsCopy'
 import { ACCOUNT_ROLE_LABEL } from '../lib/roleNames'
 import { useShortcutScope } from './shortcuts'
@@ -406,7 +407,8 @@ export function SettingsList({
         </a>
       ) : (
         <p className="text-meta text-faint">
-          {t('OpenTodo is free software (AGPL-3.0). No telemetry, no tracking, no subscription.')}<a className="ms-1 underline" href="https://github.com/OpenTodoApp/OpenTodo" target="_blank" rel="noreferrer">{t('Source code')}</a>
+          {t('OpenTodo is free software (AGPL-3.0). No telemetry, no tracking, no subscription.')}<a className="ms-1 underline" href={SOURCE_PATH} target="_blank" rel="noreferrer">{t('Source code')}</a>
+          {' · '}<a className="underline" href="https://github.com/OpenTodoApp/OpenTodo" target="_blank" rel="noreferrer">OpenTodo</a>
           {' · '}<a className="underline" href={routePath({ view: 'settings', section: 'about' })} data-settings-link="about" onClick={(e) => followLink(e, { view: 'settings', section: 'about' })}>{t('About and support')}</a>{newsDot && <NewsDot />}
         </p>
       )}

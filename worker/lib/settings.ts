@@ -17,6 +17,7 @@ export interface Settings {
   access: { teamDomain: string; aud: string; allowedEmails: string[] | 'everyone' };
   connections?: { observationUrl?: string; yonabeUrl?: string };
   limits?: { attachmentBytes?: number; attachmentQuotaBytes?: number; opsPerUser?: number };
+  sourceUrl?: string;
   killSwitch?: boolean;
 }
 
@@ -34,6 +35,7 @@ const HEX32 = /^[0-9a-f]{32}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const TEAM_DOMAIN = /^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/;
+const HTTPS_URL = /^https:\/\/[^\s/]+\.[^\s/]+(\/\S*)?$/;
 const EMAIL = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
 
 type Fields = Record<string, unknown>;
@@ -60,13 +62,14 @@ export function parseSettings(input: unknown): Settings {
   };
   const wholeNumber = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 1;
 
-  const root = object(input, '', ['name', 'accountId', 'domain', 'database', 'databaseId', 'bucket', 'access', 'connections', 'limits', 'killSwitch']);
+  const root = object(input, '', ['name', 'accountId', 'domain', 'database', 'databaseId', 'bucket', 'access', 'connections', 'limits', 'sourceUrl', 'killSwitch']);
   check(root.name, 'name', matches(NAME), 'the Worker name: 1-54 lowercase letters, digits or hyphens');
   check(root.accountId, 'accountId', matches(HEX32), 'your Cloudflare account ID: 32 hex characters');
   check(root.domain, 'domain', matches(HOST), 'a hostname such as todo.example.com, without https://');
   check(root.database, 'database', matches(NAME), 'a D1 database name', true);
   check(root.databaseId, 'databaseId', matches(UUID), 'the ID of an existing D1 database', true);
   check(root.bucket, 'bucket', matches(BUCKET), 'an R2 bucket name', true);
+  check(root.sourceUrl, 'sourceUrl', matches(HTTPS_URL), 'the https address of the source code you run', true);
   check(root.killSwitch, 'killSwitch', (value) => typeof value === 'boolean', 'true or false', true);
 
   const access = object(root.access ?? {}, 'access', ['teamDomain', 'aud', 'allowedEmails']);
@@ -128,6 +131,7 @@ export function workerVars(s: Settings): Record<string, string> {
     MAX_ATTACHMENT_BYTES: String(limits.attachmentBytes),
     ATTACHMENT_QUOTA_BYTES: String(limits.attachmentQuotaBytes),
     MAX_OPS_PER_USER: String(limits.opsPerUser),
+    ...(s.sourceUrl ? { SOURCE_URL: s.sourceUrl } : {}),
     ...(s.connections?.observationUrl ? { OBSERVATION_URL: s.connections.observationUrl } : {}),
     ...(s.connections?.yonabeUrl ? { YONABE_URL: s.connections.yonabeUrl } : {}),
   };

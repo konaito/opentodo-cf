@@ -3,6 +3,7 @@
 
 export const WEBSITE_URL = 'https://open-todo.app'
 export const DOCS_URL = 'https://open-todo.app/docs/'
+export const SOURCE_PATH = '/api/v1/source'
 
 /**
  * The theme library, told which instance to offer "Open in" for (theme-library D7):

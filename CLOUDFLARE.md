@@ -29,7 +29,7 @@ bun run test
 OPENTODO_CONFIG=opentodo.config.example.json bun run build
 ```
 
-`bun run dev` needs no settings file. It passes `OBSERVATION_URL`, `YONABE_URL`, `OBSERVATION_CLIENT_ID`, `OBSERVATION_CLIENT_SECRET` and `ACCESS_ALLOWED_EMAILS` from the shell to the Worker, and lets requests out to the origin of `OBSERVATION_URL` only.
+`bun run dev` needs no settings file. It passes `OBSERVATION_URL`, `YONABE_URL`, `OBSERVATION_CLIENT_ID`, `OBSERVATION_CLIENT_SECRET`, `ACCESS_ALLOWED_EMAILS` and `SOURCE_URL` from the shell to the Worker, and lets requests out to the origin of `OBSERVATION_URL` only.
 
 `worker/test/private-values.test.ts` fails when an account ID, a team name, an email address or a similar value of a real deployment is in this fork's own files. Put your own words to look for, one per line, in `.private-values` (gitignored).
 

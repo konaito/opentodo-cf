@@ -12,7 +12,7 @@ const TEAM_DOMAIN = 'https://example.cloudflareaccess.com';
 const AUD_TAG = 'local-dev-access-aud';
 const DEV_EMAIL = process.env.DEV_ACCESS_EMAIL || 'dev@example.com';
 const connections = Object.fromEntries(
-  ['OBSERVATION_URL', 'YONABE_URL', 'OBSERVATION_CLIENT_ID', 'OBSERVATION_CLIENT_SECRET', 'ACCESS_ALLOWED_EMAILS']
+  ['OBSERVATION_URL', 'YONABE_URL', 'OBSERVATION_CLIENT_ID', 'OBSERVATION_CLIENT_SECRET', 'ACCESS_ALLOWED_EMAILS', 'SOURCE_URL']
     .filter((name) => process.env[name])
     .map((name) => [name, process.env[name]]),
 );
@@ -128,7 +128,7 @@ async function start() {
       for await (const chunk of req) chunks.push(Buffer.from(chunk));
       const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : Buffer.concat(chunks);
 
-      const mfRes = await mf.dispatchFetch(url, { method: req.method, headers, body });
+      const mfRes = await mf.dispatchFetch(url, { method: req.method, headers, body, redirect: 'manual' });
       const outHeaders = {};
       mfRes.headers.forEach((v, k) => {
         outHeaders[k] = v;
