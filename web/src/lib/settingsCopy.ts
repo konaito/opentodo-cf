@@ -143,6 +143,14 @@ export const SETTINGS_COPY = {
       connect: { label: msg('Connect an app'), description: msg('Apps such as OpenTodoFamily find this server from a code.') },
     },
   },
+  'delete-account': {
+    title: msg('Delete account'),
+    icon: 'trash-2',
+    description: msg('Permanently erase your account and all synced data from this server.'),
+    rows: {
+      erase: { label: msg('Delete account'), description: msg('Deletes your tasks, notes, workspaces, and uploaded files forever.') },
+    },
+  },
   password: {
     title: msg('Password'),
     icon: 'key-round',

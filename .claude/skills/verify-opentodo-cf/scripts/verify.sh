@@ -1,0 +1,371 @@
+#!/usr/bin/env bash
+# Verifies OpenTodo's Workers edition: edge checks with curl, then a browser
+# journey (Access login, first-run setup, quick add, reload, service worker).
+# usage: verify.sh <prod|local> [all|doctor|edge|browser]
+# Exit: 0 every check passed, 1 a check failed, 2 the run could not start.
+set -uo pipefail
+
+usage() { echo "usage: $0 <prod|local> [all|doctor|edge|browser]" >&2; }
+target=${1:-}
+mode=${2:-all}
+case $target in prod|local) ;; *) usage; exit 2 ;; esac
+case $mode in all|doctor|edge|browser) ;; *) usage; exit 2 ;; esac
+
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/../../../.." && pwd)
+web="$repo/worker/.void-web"
+run_id="$(date +%Y%m%d-%H%M%S)-$target"
+out="${OTCF_ARTIFACTS:-$repo/artifacts/verify}/$run_id"
+mkdir -p "$out"
+checks="$out/checks.jsonl"
+log="$out/run.log"
+: >"$checks"
+session="otcf-verify-$run_id"
+title_prefix='verify-opentodo-cf '
+title="$title_prefix$run_id"
+config_file="$HOME/.config/opentodo-cf/verify.env"
+# shellcheck source=/dev/null
+[[ -z ${OTCF_EMAIL:-} && -r $config_file ]] && source "$config_file"
+prod_email=${OTCF_EMAIL:-}
+export OTCF_EMAIL=$prod_email
+settings=${OTCF_CONFIG:-$repo/worker/opentodo.config.json}
+lock=${OTCF_LOCK:-$repo/worker/void.lock.json}
+prod_base="" team_domain="" d1_id=""
+if [[ $target == prod ]]; then
+  prod_host=$(jq -er .domain "$settings") && team_domain=$(jq -er .access.teamDomain "$settings") \
+    && d1_id=$(jq -er '.resolved.d1_databases[] | select(.binding == "DB") | .database_id' "$lock") \
+    || { echo "prod needs your settings ($settings, or OTCF_CONFIG) and void.lock.json ($lock, or OTCF_LOCK)" >&2; exit 2; }
+  prod_base=https://$prod_host
+  export OTCF_HOST=${OTCF_HOST:-$prod_host}
+fi
+token_file="$HOME/.config/opentodo-cf/deploy-token.json"
+
+secrets=$(mktemp -d)
+chmod 700 "$secrets"
+hdr="$secrets/access-headers"
+dev_pid=""
+base=""
+expect_email=""
+browser_open=0
+in_app=0
+skipped_setup=0
+
+say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$log" >&2; }
+json_or_string() { [[ -n $1 ]] && jq . >/dev/null 2>&1 <<<"$1" && printf '%s' "$1" || jq -Rn --arg s "$1" '$s'; }
+record() {
+  local detail
+  detail=$(json_or_string "${4:-null}")
+  jq -cn --arg id "$1" --argjson pass "$2" --arg name "$3" --argjson detail "$detail" \
+    '{id: $id, pass: $pass, name: $name, detail: $detail}' >>"$checks"
+  if [[ $2 == true ]]; then say "PASS $1 $3"; else say "FAIL $1 $3 :: $(jq -c . <<<"$detail" | cut -c1-300)"; fi
+}
+
+ab() { agent-browser --session "$session" "$@"; }
+page() {
+  local arg=${2:-}
+  [[ -n $arg ]] || arg='{}'
+  { printf '(async (P) => {\n'; cat "$here/js/$1"; printf '\n})(%s)\n' "$arg"; } \
+    | ab eval --stdin 2>>"$log" | jq -c . 2>/dev/null || echo 'null'
+}
+wait_app() {
+  ab wait --fn "!!(document.querySelector('[data-setup]') || document.querySelector('[data-quick-add-row] [role=combobox]'))" --timeout 45000 >/dev/null 2>>"$log"
+}
+shot() { ab screenshot "$out/$1.png" >/dev/null 2>>"$log"; }
+aria() { ab snapshot >"$out/$1.aria.txt" 2>>"$log"; }
+sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
+origin_of() { sed -E 's#^(https?://[^/?]+).*#\1#'; }
+
+launch_local() {
+  local others
+  others=$(ps -axo pid=,comm=,args= | awk '$2 ~ /(^|\/)(node|bun)$/ && /scripts\/dev\.mjs/ {print $1}')
+  if [[ -n $others ]]; then
+    record L0 false "launch: no other dev.mjs is running (they share worker/.cloudflare/state/dev)" "$(jq -Rsc 'split("\n") | map(select(length > 0))' <<<"$others")"
+    return 1
+  fi
+  [[ -f "$web/index.html" ]] || { record L0 false "launch: worker/.void-web is staged (cd worker && bun run stage:web)" null; return 1; }
+  local port
+  port=$(node -e "const s=require('net').createServer();s.listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close()})")
+  expect_email="verify-$run_id@example.com"
+  (cd "$repo/worker" && PORT=$port DEV_ACCESS_EMAIL=$expect_email exec node scripts/dev.mjs) >"$out/dev-server.log" 2>&1 &
+  dev_pid=$!
+  base="http://127.0.0.1:$port"
+  for _ in $(seq 1 90); do
+    grep -q 'dev proxy running at' "$out/dev-server.log" && break
+    kill -0 "$dev_pid" 2>/dev/null || break
+    sleep 1
+  done
+  if grep -q 'dev proxy running at' "$out/dev-server.log"; then
+    record L0 true "launch: dev.mjs ready at $base (pid $dev_pid)" "$(jq -cn --arg b "$base" --arg e "$expect_email" '{base: $b, email: $e}')"
+  else
+    record L0 false "launch: dev.mjs did not report ready within 90s" "$(tail -20 "$out/dev-server.log" | jq -Rsc .)"
+    return 1
+  fi
+}
+
+doctor() {
+  local missing=()
+  for c in agent-browser jq curl shasum node; do command -v "$c" >/dev/null || missing+=("$c"); done
+  [[ $target == prod ]] && for c in gog cf; do command -v "$c" >/dev/null || missing+=("$c"); done
+  [[ ${#missing[@]} -eq 0 ]] || { record D0 false "doctor: tools on PATH" "$(printf '%s\n' "${missing[@]}" | jq -Rsc 'split("\n")[:-1]')"; return 1; }
+  local build
+  build=$(jq -cn --arg head "$(git -C "$repo" rev-parse --short HEAD)" --arg index "$(sha "$web/index.html" 2>/dev/null)" \
+    --argjson dirty "$(git -C "$repo" status --porcelain -- worker web | wc -l | tr -d ' ')" \
+    '{head: $head, uncommitted_in_worker_or_web: $dirty, staged_index_html: $index}')
+  if [[ $target == prod ]]; then
+    if [[ -z $prod_email ]]; then
+      record D0 false "doctor: OTCF_EMAIL set (or in $config_file)" null; return 1
+    fi
+    if ! jq -e '.client_id and .client_secret' "$token_file" >/dev/null 2>&1; then
+      record D0 false "doctor: Access service token at $token_file" null; return 1
+    fi
+    (umask 077; jq -r '"CF-Access-Client-Id: \(.client_id)\nCF-Access-Client-Secret: \(.client_secret)"' "$token_file" >"$hdr")
+    local ready
+    ready=$(curl -s -m 20 -H @"$hdr" "$base/__void/ready")
+    if ! jq -e '.ready == true' >/dev/null 2>&1 <<<"$ready"; then
+      record D0 false "doctor: /__void/ready answers ready behind Access" "$(json_or_string "$ready")"; return 1
+    fi
+    if ! gog -a "$prod_email" gmail messages search 'newer_than:1d' --max 1 --json --readonly >/dev/null 2>>"$log"; then
+      record D0 false "doctor: gog can read $prod_email's Gmail" null; return 1
+    fi
+    record D0 true "doctor: tools, token, readiness, gog" "$(jq -c --argjson b "$build" '{versionId, build: $b}' <<<"$ready")"
+  else
+    local hz
+    hz=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$base/healthz")
+    [[ $hz == 200 ]] || { record D0 false "doctor: $base/healthz is 200" "\"$hz\""; return 1; }
+    record D0 true "doctor: tools and dev server" "$build"
+  fi
+}
+
+# get <path> [auth]: sets st (final status), hops (status chain), body file, headers file
+get() {
+  local path=$1 auth=${2:-auth} args=(-s -m 30 -L -D "$secrets/h" -o "$secrets/b")
+  [[ $auth == auth && $target == prod ]] && args+=(-H @"$hdr")
+  st=$(curl "${args[@]}" -w '%{http_code}' "$base$path")
+  hops=$(grep -E '^HTTP/' "$secrets/h" | awk '{print $2}' | paste -sd'>' -)
+}
+
+edge() {
+  if [[ $target == prod ]]; then
+    local loc
+    loc=$(curl -s -m 20 -o /dev/null -w '%{http_code} %{redirect_url}' "$base/")
+    local code=${loc%% *} to
+    to=$(origin_of <<<"${loc#* }")
+    if [[ $code == 302 && $to == "$team_domain" ]]; then pass=true; else pass=false; fi
+    record E1 "$pass" "edge: unauthenticated / redirects to the Access login" "$(jq -cn --arg s "$code" --arg t "$to" '{status: $s, to: $t}')"
+  fi
+
+  get /healthz
+  if [[ $st == 200 && $(tr -d '\n' <"$secrets/b") == ok ]]; then pass=true; else pass=false; fi
+  record E2 "$pass" "edge: /healthz is 200 ok" "$(jq -cn --arg s "$st" --arg b "$(head -c 100 "$secrets/b")" '{status: $s, body: $b}')"
+
+  get /api/v1/me
+  if [[ $target == prod ]]; then
+    if [[ $st == 403 ]] && jq -e '.error.code == "forbidden"' "$secrets/b" >/dev/null 2>&1; then pass=true; else pass=false; fi
+    record E3 "$pass" "edge: /api/v1/me with a service token is 403 (human identity required)" "$(jq -cn --arg s "$st" --slurpfile b "$secrets/b" '{status: $s, body: $b[0]}' 2>/dev/null || echo null)"
+  else
+    if [[ $st == 200 ]] && jq -e --arg e "$expect_email" '.user.email == $e' "$secrets/b" >/dev/null 2>&1; then pass=true; else pass=false; fi
+    record E3 "$pass" "edge: /api/v1/me is 200 for the dev identity" "$(jq -cn --arg s "$st" '{status: $s}')"
+  fi
+
+  get /__void/ready
+  if [[ $st == 200 ]] && jq -e '.ready == true' "$secrets/b" >/dev/null 2>&1; then pass=true; else pass=false; fi
+  record E4 "$pass" "edge: /__void/ready is ready" "$(jq -c --arg s "$st" '{status: $s, versionId}' "$secrets/b" 2>/dev/null || echo null)"
+
+  get /app-manifest.json
+  local listed
+  listed=$(node -e 'const e = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); const m = JSON.parse(Buffer.from(e.payload, "base64url").toString()); process.stdout.write(JSON.stringify({ version: m.version, files: Object.fromEntries(Object.entries(m.files).map(([k, v]) => [k, v.sha256])) }))' "$secrets/b" 2>/dev/null || echo '{"files":{}}')
+
+  local path file listed_sha built got cc ok
+  for pair in /:index.html /index.html:index.html /t.html:t.html /sw.js:sw.js; do
+    path=${pair%%:*} file=${pair#*:}
+    get "$path"
+    got=$(sha "$secrets/b")
+    listed_sha=$(jq -r --arg f "$file" '.files[$f] // ""' <<<"$listed")
+    built=$(sha "$web/$file")
+    cc=$(grep -i '^cache-control:' "$secrets/h" | tail -1 | tr -d '\r' | sed -E 's/^[^:]*: *//')
+    ok=false
+    if [[ $st == 200 && -n $listed_sha && $got == "$listed_sha" ]]; then
+      if [[ $file == *.html ]]; then [[ $cc == *no-transform* ]] && ok=true; else ok=true; fi
+    fi
+    record "E5$path" "$ok" "edge: $path matches the served app-manifest.json entry for $file$([[ $file == *.html ]] && echo ' and carries no-transform')" \
+      "$(jq -cn --arg st "$st" --arg hops "$hops" --arg got "$got" --arg listed "$listed_sha" --arg cc "$cc" --arg v "$(jq -r '.version // ""' <<<"$listed")" '{status: $st, hops: $hops, sha256: $got, listed: $listed, manifest_version: $v, cache_control: $cc}')"
+    if [[ $got == "$built" ]]; then pass=true; else pass=false; fi
+    record "E6$path" "$pass" "build: $path equals this checkout's worker/.void-web/$file" \
+      "$(jq -cn --arg got "$got" --arg built "$built" '{sha256: $got, staged: $built}')"
+  done
+}
+
+login_prod() {
+  ab open "$base" >/dev/null 2>>"$log"
+  local at
+  at=$(ab get url 2>>"$log" | origin_of)
+  if [[ $at == "$base" ]]; then
+    record B1 true "login: already signed in" null; return 0
+  fi
+  [[ $at == "$team_domain" ]] || { record B1 false "login: / opens the Access login" "\"$at\""; return 1; }
+  shot 01-access-login
+  local since code
+  since=$(date +%s)
+  ab fill 'input[type=email]' "$prod_email" >/dev/null 2>>"$log" && ab click 'button[type=submit]' >/dev/null 2>>"$log"
+  ab wait '#code' --timeout 30000 >/dev/null 2>>"$log" || { record B1 false "login: Access asks for the code" null; return 1; }
+  code=$("$here/otp.sh" "$since" 120) || { record B1 false "login: the code arrives in $prod_email's Gmail (otp.sh)" null; return 1; }
+  printf 'const i = document.querySelector("#code"); i.value = "%s"; i.dispatchEvent(new Event("input", { bubbles: true })); true\n' "$code" \
+    | ab eval --stdin >/dev/null 2>>"$log"
+  code=""
+  ab click '[data-testid=verify-otp-code-button]' >/dev/null 2>>"$log"
+  ab wait --url "$base/**" --timeout 30000 >/dev/null 2>>"$log"
+  at=$(ab get url 2>>"$log" | origin_of)
+  [[ $at == "$base" ]] || { record B1 false "login: the code signs in and returns to $base" "\"$at\""; return 1; }
+  record B1 true "login: Access one-time PIN for $prod_email" null
+}
+
+browser() {
+  ab set viewport 1280 800 >/dev/null 2>>"$log"
+  browser_open=1
+  if [[ $target == prod ]]; then
+    expect_email=$prod_email
+    login_prod || return 1
+  else
+    ab open "$base" >/dev/null 2>>"$log"
+  fi
+
+  wait_app
+  in_app=1
+  local state
+  state=$(page state.js)
+  echo "$state" >"$out/state-after-login.json"
+  if jq -e --arg e "$expect_email" '.me.status == 200 and .me.email == $e and (.setup != null or .quickAdd)' >/dev/null 2>&1 <<<"$state"; then pass=true; else pass=false; fi
+  record B2 "$pass" "app: signed in as $expect_email and the app shell is up" "$state"
+  shot 02-app-after-login
+
+  local prefs
+  prefs=$(page prefs.js)
+  echo "$prefs" >"$out/prefs-before.json"
+  if jq -e --arg p "$title_prefix" '[.liveTasks[]? | select(.title | startswith($p))] | length > 0' >/dev/null 2>&1 <<<"$prefs"; then
+    say "removing leftover tasks from an earlier run"
+    page delete-tasks.js "$(jq -cn --arg p "$title_prefix" '{prefix: $p}')" >"$out/leftovers-removed.json"
+    ab reload >/dev/null 2>>"$log"; wait_app
+    state=$(page state.js)
+  fi
+
+  if [[ $(jq -r '.setup // empty' <<<"$state") != "" ]]; then
+    ab click '[data-setup-skip]' >/dev/null 2>>"$log"
+    skipped_setup=1
+    if ab wait --fn "!document.querySelector('[data-setup]') && !!document.querySelector('[data-quick-add-row] [role=combobox]')" --timeout 20000 >/dev/null 2>>"$log"; then pass=true; else pass=false; fi
+    record B3 "$pass" "setup: [data-setup-skip] closes the first-run setup" "$(jq -c '{first_run, welcome}' <<<"$prefs")"
+  else
+    record B3 true "setup: not shown (first_run already done or tasks exist)" "$(jq -c '{first_run, welcome}' <<<"$prefs")"
+  fi
+
+  ab fill '[data-quick-add-row] [role=combobox]' "$title" >/dev/null 2>>"$log" && ab press Enter >/dev/null 2>>"$log"
+  local found
+  found=$(page find-task.js "$(jq -cn --arg t "$title" '{title: $t, timeoutMs: 20000}')")
+  if jq -e '.found' >/dev/null 2>&1 <<<"$found"; then pass=true; else pass=false; fi
+  record B4 "$pass" "task: quick add shows li[data-task-id] and GET /api/v1/tasks has it" "$found"
+  shot 03-task-created
+  aria 03-task-created
+
+  ab reload >/dev/null 2>>"$log"
+  wait_app
+  found=$(page find-task.js "$(jq -cn --arg t "$title" '{title: $t, timeoutMs: 20000}')")
+  if jq -e '.found' >/dev/null 2>&1 <<<"$found"; then pass=true; else pass=false; fi
+  record B5 "$pass" "task: still listed and served by the API after reload" "$found"
+  shot 04-after-reload
+
+  if [[ $target == prod ]]; then
+    local d1
+    d1=$(cf d1 query "$d1_id" --sql "SELECT COUNT(*) AS users, SUM(email = '$prod_email') AS matching FROM users" 2>>"$log" | jq -c '.[0].results[0]' 2>/dev/null)
+    if jq -e '.matching == 1' >/dev/null 2>&1 <<<"$d1"; then pass=true; else pass=false; fi
+    record B6 "$pass" "d1: one users row for $prod_email (read-only query)" "${d1:-null}"
+  fi
+
+  local sw
+  for _ in 1 2 3; do
+    sw=$(page sw.js '{"timeoutMs":20000}')
+    jq -e '.registration.active == "activated" and .trust.lastCheck != null' >/dev/null 2>&1 <<<"$sw" && break
+  done
+  echo "$sw" >"$out/service-worker.json"
+  if jq -e '.passed and .registration.active == "activated"' >/dev/null 2>&1 <<<"$sw"; then pass=true; else pass=false; fi
+  record B7 "$pass" "service worker: installed, trust lastCheck.passed with no cause" "$sw"
+}
+
+cleanup_browser() {
+  [[ $browser_open == 1 ]] || return 0
+  if [[ $in_app != 1 ]]; then ab close >/dev/null 2>&1; return 0; fi
+  local origin
+  origin=$(ab get url 2>/dev/null | origin_of)
+  if [[ $origin == "$base" ]]; then
+    local removed
+    removed=$(page delete-tasks.js "$(jq -cn --arg p "$title_prefix" '{prefix: $p}')")
+    if jq -e '.left == 0' >/dev/null 2>&1 <<<"$removed"; then pass=true; else pass=false; fi
+    record C1 "$pass" "cleanup: verification tasks deleted and purged" "$removed"
+    if [[ $skipped_setup == 1 ]]; then
+      local values restored
+      values=$(jq -c '{values: {first_run: (.first_run.value // ""), welcome: (.welcome.value // "")}}' "$out/prefs-before.json" 2>/dev/null || echo '{"values":{"first_run":"","welcome":""}}')
+      restored=$(page restore-prefs.js "$values")
+      if jq -e '.status == 200 and .rejected == [] and .applied == 2' >/dev/null 2>&1 <<<"$restored"; then pass=true; else pass=false; fi
+      record C2 "$pass" "cleanup: first_run and welcome written back through POST /api/v1/sync" "$restored"
+      ab reload >/dev/null 2>>"$log"
+      if ab wait '[data-setup="welcome"]' --timeout 30000 >/dev/null 2>>"$log"; then pass=true; else pass=false; fi
+      record C3 "$pass" "cleanup: the first-run setup shows again after reload" "$(page state.js)"
+      shot 05-after-restore
+    fi
+  else
+    record C1 false "cleanup: browser is not on $base, nothing removed" "\"$origin\""
+  fi
+  ab close >/dev/null 2>&1
+}
+
+take_prod_lock() {
+  lock="${OTCF_ARTIFACTS:-$repo/artifacts/verify}/.prod.lock"
+  if ! mkdir "$lock" 2>/dev/null; then
+    local holder
+    holder=$(cat "$lock/pid" 2>/dev/null)
+    if [[ -n $holder ]] && kill -0 "$holder" 2>/dev/null; then
+      record D0 false "doctor: no other prod run is active (Access codes and test tasks would collide)" "$(jq -cn --arg p "$holder" '{lock_pid: $p}')"
+      lock=""
+      return 1
+    fi
+    say "taking over a stale prod lock (pid ${holder:-unknown} is gone)"
+  fi
+  echo $$ >"$lock/pid"
+}
+
+finish() {
+  trap - EXIT INT TERM
+  cleanup_browser
+  [[ -n ${lock:-} ]] && rm -rf "$lock"
+  if [[ -n $dev_pid ]] && kill -0 "$dev_pid" 2>/dev/null; then
+    kill -TERM "$dev_pid" 2>/dev/null
+    for _ in $(seq 1 10); do kill -0 "$dev_pid" 2>/dev/null || break; sleep 1; done
+    kill -0 "$dev_pid" 2>/dev/null && kill -KILL "$dev_pid" 2>/dev/null
+    say "stopped dev.mjs pid $dev_pid"
+  fi
+  rm -rf "$secrets"
+  local rc
+  if [[ ! -s $checks ]]; then rc=2
+  elif jq -se 'all(.pass)' "$checks" >/dev/null; then rc=0
+  elif jq -se 'any(.[]; (.id | test("^(L0|D0)$")) and (.pass | not))' "$checks" >/dev/null; then rc=2
+  else rc=1; fi
+  jq -sc --arg run "$run_id" --arg target "$target" --arg mode "$mode" --argjson rc "$rc" \
+    '{run: $run, target: $target, mode: $mode, exit: $rc, passed: (map(select(.pass)) | length), failed: map(select(.pass | not) | .id)}' \
+    "$checks" >"$out/summary.json"
+  say "summary: $(cat "$out/summary.json")"
+  say "evidence: $out"
+  exit "$rc"
+}
+trap finish EXIT
+trap 'exit 130' INT TERM
+
+say "verify-opentodo-cf $target $mode -> $out"
+if [[ $target == local ]]; then
+  launch_local || exit 2
+else
+  base=$prod_base
+  take_prod_lock || exit 2
+fi
+doctor || exit 2
+[[ $mode == doctor ]] && exit 0
+[[ $mode == all || $mode == edge ]] && edge
+[[ $mode == all || $mode == browser ]] && browser
+exit 0

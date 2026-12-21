@@ -207,6 +207,22 @@ export function AuthScreen({ status, invite, notice, onAuthenticated }: {
     )
   }
 
+  if (status.accessAuth) {
+    return (
+      <AuthCard>
+        {notice && (
+          <p className="mb-4 rounded-control bg-sunken dark:bg-raised p-3 text-body text-muted">{notice}</p>
+        )}
+        <p className="mb-4 text-body text-muted">
+          {t('Sign in with Cloudflare Access to sync your tasks and attachments.')}
+        </p>
+        <Button variant="primary" className="w-full justify-center" onClick={() => window.location.assign('/')}>
+          {t('Continue with Cloudflare Access')}
+        </Button>
+      </AuthCard>
+    )
+  }
+
   return (
     <AuthCard>
         {notice && (
@@ -382,6 +398,9 @@ export function AuthCard({ children }: { children: React.ReactNode }) {
         </div>
         {children}
         <PoweredBy />
+        <p className="mt-2 text-center text-meta text-faint" data-testid="cf-storage-notice">
+          {t('Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.')}
+        </p>
       </div>
     </div>
   )

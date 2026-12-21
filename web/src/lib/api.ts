@@ -557,6 +557,8 @@ export const api = {
    * revokes API tokens and app passwords (route-authorization-policy).
    */
   signOutEverywhere: () => request<void>('POST', '/api/v1/me/sign-out-everywhere'),
+  deleteMe: (confirmEmail: string, password?: string) =>
+    request<void>('DELETE', '/api/v1/me', { confirmEmail, ...(password ? { password } : {}) }),
   /** Every signed-in user: signs out the other sessions, keeps this one. */
   changePassword: (currentPassword: string, newPassword: string) =>
     request<void>('POST', '/api/v1/me/password', { currentPassword, newPassword }),

@@ -8,7 +8,7 @@
 import { Suspense, useState } from 'react'
 import { lazy } from '../lib/lazy'
 import { Badge, Button, Icon, LinkButton, Notice, SettingRow, SettingsSection } from '../ui'
-import { DOCS_URL, WEBSITE_URL } from '../lib/website'
+import { DOCS_URL, SOURCE_PATH, WEBSITE_URL } from '../lib/website'
 import { t } from '../lib/i18n'
 import type { User } from '../lib/types'
 import { navigate } from './router'
@@ -74,6 +74,7 @@ export function AboutSection({ user }: { user: User }) {
           <ExternalLink href={DISCORD_URL} label={t('Join on Discord')} testId="discord" />
           <ExternalLink href={X_URL} label={t('Follow on X')} testId="x" />
           <ExternalLink href={REPO_URL} label="GitHub" testId="source" />
+          <ExternalLink href={SOURCE_PATH} label={t('Source code')} testId="this-source" />
           {user.role === 'owner' && (
             <Button size="sm" onClick={() => setNote(true)} data-about-welcome>{t('Show welcome note')}</Button>
           )}

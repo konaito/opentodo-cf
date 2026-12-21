@@ -62,7 +62,7 @@ import { TaskListsServerPanel } from './TaskListsServerPanel'
 import { SpeechServerPanel } from './SpeechServerPanel'
 import { BrandingPanel } from './BrandingPanel'
 import { YourDataSection } from './DataSettings'
-import { SessionPanel } from './AccountSettings'
+import { DeleteAccountPanel, SessionPanel } from './AccountSettings'
 import { AppSessions } from './AppSessions'
 import { ConnectAppRow } from './ConnectApp'
 import { ConnectedApps } from './ConnectedApps'
@@ -96,6 +96,9 @@ const PAGES: Record<string, (p: PageProps) => ReactNode> = {
       <Anchor id="encryption"><DemoDisabled on={demo}><EncryptionPanel /></DemoDisabled></Anchor>
       {/* The Android app's lock (android-app-lock): only where the shell offers it, and never demo-disabled (it is the phone's). */}
       <AppLockSection />
+      <Anchor id="delete-account">
+        <DemoDisabled on={demo}><DeleteAccountPanel email={user.email} onLogout={onLogout} /></DemoDisabled>
+      </Anchor>
       <Anchor id="sessions">
         <SessionPanel onLogout={onLogout}><AppSessions /><ConnectedApps /><ConnectAppRow /></SessionPanel>
         <ActivityPanel />

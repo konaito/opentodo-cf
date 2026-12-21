@@ -92,6 +92,7 @@ export const CARD_LOCATIONS: Readonly<Record<SettingsCopyId, CardLocation | null
   'features-notes': { section: 'features', page: 'all', keywords: 'notes habits mentions formatting workspace turn on' },
   invitations: { section: 'account', page: 'invitations', keywords: 'invite project workspace' },
   session: { section: 'account', page: 'security', keywords: 'logout log out sign out' },
+  'delete-account': { section: 'account', page: 'security', anchor: 'delete-account', keywords: 'delete account erase remove' },
   password: { section: 'account', page: 'security' },
   mfa: { section: 'account', page: 'security', keywords: '2fa totp mfa two factor' },
   security: { section: 'account', page: 'security', keywords: 'webauthn passkey' },

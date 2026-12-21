@@ -18,6 +18,8 @@ web/src/app/IssueEditor.tsx: acme/web, acme/api
 web/src/app/NotificationChannelEditor.tsx: https://
 # The product name as the wordmark (sidebar-v2 D2): text, never translated.
 web/src/ui/icons/Brand.tsx: OpenTodo
+# Settings footer: the upstream project's name as a link label.
+web/src/app/SettingsView.tsx: OpenTodo
 
 # The product name as the placeholder of the instance name field (instance-branding)
 web/src/app/BrandingPanel.tsx: OpenTodo

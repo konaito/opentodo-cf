@@ -34,6 +34,7 @@ govulncheck.sarif
 *.log
 .DS_Store
 /web/.vite/
+/.cloudflare/
 /web/playwright-report/
 /web/test-results/
 # The assembled visual baselines (scripts/ui-check/baselines.mjs fetch).
@@ -57,3 +58,13 @@ govulncheck.sarif
 # build, dev, test and typecheck: not committed, so docs edits in parallel pull
 # requests never conflict over it.
 /web/src/generated/help.json
+/artifacts/
+/worker/node_modules/
+/worker/.void-web/
+/worker/.void/
+/worker/.void-wrangler.jsonc
+/worker/dist/
+/worker/.cloudflare/
+/worker/opentodo.config.json
+/worker/void.lock.json
+/.private-values

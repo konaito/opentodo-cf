@@ -1406,6 +1406,7 @@ export interface ResetPreview {
 }
 
 export interface AuthStatus {
+  accessAuth?: boolean
   setupRequired: boolean
   /** The first account needs OPENTODO_SETUP_TOKEN (owner-bootstrap); absent on older servers. */
   setupTokenRequired?: boolean
