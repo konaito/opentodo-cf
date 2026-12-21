@@ -12,6 +12,7 @@ import { minWidthPx, render, waitFor } from '../ui/test-utils'
 import { resetPanel } from '../app/panel'
 import { navigate } from '../app/router'
 import { Shell } from '../app/Shell'
+import { START_VIEW_KEY } from '../lib/views'
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', created_at: 0 } as unknown as User
 const workspace = (features: Record<string, boolean>): WorkspaceEntry =>
@@ -24,6 +25,7 @@ beforeEach(async () => {
   await db.open()
   await db.meta.put({ key: 'userId', value: 'u1' })
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   resetPanel()
   localStorage.clear()
   width = 390

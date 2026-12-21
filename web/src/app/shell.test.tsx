@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../lib/db'
 import { createProject, createTask, resetDeviceId } from '../lib/ops'
 import type { User } from '../lib/types'
-import { createView } from '../lib/views'
+import { START_VIEW_KEY, createView } from '../lib/views'
 import { flush, key, render, waitFor } from '../ui/test-utils'
 import { resetPanel } from './panel'
 import { navigate } from './router'
@@ -19,6 +19,7 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   resetPanel()
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })))
   history.replaceState(null, '', '/')

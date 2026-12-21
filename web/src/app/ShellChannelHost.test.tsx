@@ -17,6 +17,7 @@ import { act } from 'react'
 import { channelOffered, ShellChannelGate } from './ShellChannelGate'
 import { registerShortcutScope } from './shortcuts/dispatch'
 import type { ShellChannelMessage, ShellCounts, ShellListView, ShellSidebarView, ShellTheme } from '../generated/bridge'
+import { START_VIEW_KEY } from '../lib/views'
 
 const DAY = '2026-12-04'
 let sent: ShellChannelMessage[] = []
@@ -37,6 +38,7 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   await setMeta('userId', 'u1')
   sent = []
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })))
@@ -250,8 +252,8 @@ describe('the channel host', () => {
     fromShell({ id: 'sb', kind: 'subscribe', name: 'sidebar' })
     const sidebar = () => [...sent].reverse().find((m) => m.id === 'sb' && m.data)?.data as ShellSidebarView | undefined
     await waitFor(() => sidebar() !== undefined, 'sidebar view')
-    expect(sidebar()!.destinations.map((d) => d.id).slice(0, 3)).toEqual(['inbox', 'today', 'upcoming'])
-    expect(sidebar()!.destinations[0].count).toBe(1)
+    expect(sidebar()!.destinations.map((d) => d.id).slice(0, 4)).toEqual(['my-turn', 'inbox', 'today', 'upcoming'])
+    expect(sidebar()!.destinations[1].count).toBe(1)
     const projects = () => sidebar()!.groups.find((g) => g.id === 'projects')!
     expect(projects().folded).toBe(false)
     fromShell({ id: 'f', kind: 'intent', name: 'task', args: { action: 'fold', ids: [], section: 'projects', open: false, route: 'sidebar' } })

@@ -9,6 +9,8 @@ order: 20
 ---
 # My turn
 
+<picture><source srcset="images/my-turn-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/my-turn-light.webp" alt="My turn with the groups Decide, Together and In the background; a question from observation is open in the panel, with Answer in observation and Open conversation at the bottom."></picture>
+
 My turn is the first item in the sidebar and the screen the app opens on, until you [choose another start view](saved-views.md). It lists the work that needs a person, in three groups:
 
 | Group | Holds |
@@ -19,7 +21,7 @@ My turn is the first item in the sidebar and the screen the app opens on, until 
 
 ## Put a task in a group
 
-Give the task one of these [labels](labels.md). Capital letters don't matter:
+Give the task one of these [labels](manage-labels.md). Capital letters don't matter:
 
 | Group | Label |
 | --- | --- |

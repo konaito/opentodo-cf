@@ -19,6 +19,7 @@ import { RecurrenceField } from '../RecurrenceField'
 import { HabitFormDialog } from './HabitForm'
 import HabitsScreen from './HabitsScreen'
 import { stripGrid, stripHabits } from './TodayStrip'
+import { START_VIEW_KEY } from '../../lib/views'
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', createdAt: 0 } as User
 const originalMedia = window.matchMedia
@@ -32,6 +33,7 @@ beforeEach(async () => {
   await db.open()
   await db.meta.put({ key: 'userId', value: 'u1' })
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   resetPanel()
   localStorage.clear()
   setDateTime({ date_format: 'day-month', time_format: '24h', week_start: 'mon' }, { order: 'DM', hour12: false, weekStart: 1 })

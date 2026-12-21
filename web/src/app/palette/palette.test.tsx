@@ -21,6 +21,7 @@ import { buildEntries, makeTaskEntry } from './index'
 import { commands, type PaletteContext } from './registry'
 import { noteComposerOpen } from '../notes/noteComposer'
 import { parse } from '../../lib/filter'
+import { START_VIEW_KEY } from '../../lib/views'
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', created_at: 0 } as unknown as User
 
@@ -28,6 +29,7 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })))
 })
 afterEach(() => { vi.unstubAllGlobals() })

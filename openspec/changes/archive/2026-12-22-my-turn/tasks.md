@@ -9,5 +9,5 @@
 
 ## 3. Docs and checks
 
-- [ ] 3.1 `docs/my-turn.md`, the changelog fragment, 14 languages, design decision. Verify with `make docs-check` and `node scripts/i18n-check.mjs`.
-- [ ] 3.2 Browser run against the fake observation at 1280 and 390 px. Verify with `verify.sh local my-turn`.
+- [x] 3.1 `docs/my-turn.md`, the changelog fragment, 14 languages, design decision. Verify with `make docs-check` and `node scripts/i18n-check.mjs`.
+- [x] 3.2 Browser run against the fake observation at 1280 and 390 px. Verify with `verify.sh local my-turn`.

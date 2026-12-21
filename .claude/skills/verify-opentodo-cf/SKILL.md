@@ -8,7 +8,7 @@ description: Drive OpenTodo's Cloudflare Workers edition (your deployment behind
 One entry point drives everything:
 
 ```bash
-.claude/skills/verify-opentodo-cf/scripts/verify.sh <prod|local> [all|doctor|edge|browser]
+.claude/skills/verify-opentodo-cf/scripts/verify.sh <prod|local> [all|doctor|edge|browser|my-turn]
 ```
 
 Exit code `0` means every check passed, `1` a check failed, `2` the run could not start (launch or doctor failed). Every run writes its evidence to `artifacts/verify/<YYYYMMDD-HHMMSS>-<target>/` in the main checkout (gitignored). The script prints `PASS`/`FAIL` lines and ends with a `summary:` line and the evidence path.
@@ -49,12 +49,26 @@ The map of user-facing features and their checks is in [`features/README.md`](fe
 | B1 (prod) | Access one-time PIN login | email `OTCF_EMAIL` → `#code` → code from Gmail → back on `https://<domain>` |
 | B2 | app shell | `GET /api/v1/me` from the page is 200 with the expected email, and `[data-setup]` or the quick add (`[data-quick-add-row] [role=combobox]`) is present |
 | B3 | first-run setup | if `[data-setup]` shows: the prior `user_prefs.first_run`/`welcome` are read from `POST /api/v1/sync`, then `[data-setup-skip]` closes it |
-| B4 | quick add | the title `verify-opentodo-cf <run>` typed into the quick add + Enter shows `li[data-task-id]` with that `[data-row-title]`, and `GET /api/v1/tasks` returns the same id |
+| M1 (local) | My turn is the first screen | the app opens at `/my-turn`; `GET /api/v1/my-turn` answers `off`, the page is `[data-empty-state="my-turn"]` and shows no failure |
+| B4 | quick add | from the Inbox (`[data-destination=inbox]`): the title `verify-opentodo-cf <run>` typed into the quick add + Enter shows `li[data-task-id]` with that `[data-row-title]`, and `GET /api/v1/tasks` returns the same id |
 | B5 | reload | the same row and API entry after a reload |
 | B6 (prod) | D1 | `cf d1 query` (read-only `SELECT`) finds exactly one `users` row for `OTCF_EMAIL` |
 | B7 | service worker | registration `active == "activated"`, IndexedDB `opentodo-app`/`trust`/`record` has `lastCheck.passed === true` with no `cause`. A `changed-file` cause names its path in `changedFile`. `probe` records each root file fetched with `redirect: 'error'`, the way the worker's install fetches them |
 
 The browser runs in a fresh agent-browser session `otcf-verify-<run>` (headless, 1280×800), never the shared default session and never the person's Chrome. Page-side checks are small scripts in `scripts/js/` run through `agent-browser eval --stdin`; each one is wrapped as `(async (P) => { … })(<json>)`.
+
+`my-turn` (local only) is a journey of its own, not part of `all`. It starts `worker/scripts/fake-observation.mjs` on a free port, points dev.mjs at it, and switches its answers with `GET /scenario/<name>`:
+
+| ID | What | Pass |
+| --- | --- | --- |
+| M2 | nothing waiting | the empty page, no failure |
+| M3-… | `timeout`, `down`, `forbidden`, `login`, `html` | `[data-my-turn-failure]` names `timeout`, `unreachable`, `refused`, `refused`, `unreadable` |
+| M4-1280, M4-390 | several items | four rows in `[data-lane=decide]`, and `[data-lane=running]` |
+| M5-1280, M5-390 | choosing an item | `[data-work-detail]` opens and `[data-work-open]` links to the item's page in observation |
+| M6-1280, M6-390 | following the link | a tab is open at that address |
+| M7 | HTML, Markdown, instructions and `javascript:` links in outside text | shown as text: no element, no script run |
+
+Every check of M2 to M7 also fails when the service token appears in the answer, the page or `localStorage`, or when the page scrolls sideways.
 
 Run one part alone with `edge` or `browser`. `browser` alone still runs doctor first.
 
@@ -69,7 +83,8 @@ Each run directory holds:
 - `run.log`: the PASS/FAIL lines and agent-browser's stderr;
 - screenshots `01-access-login.png` (prod), `02-app-after-login.png`, `03-task-created.png`, `04-after-reload.png`, `05-after-restore.png`, and `03-task-created.aria.txt` (accessibility snapshot);
 - `state-after-login.json`, `prefs-before.json` (first_run/welcome before the run and the account's live tasks), `service-worker.json` (registration, trust record summary, probe);
-- `dev-server.log` for `local`.
+- `dev-server.log` for `local`;
+- for `my-turn`: `m2-empty.png` to `m7-hostile.png` and one `M*.json` per check.
 
 No secrets go into evidence: the service token is written to a mode-700 temp directory and passed to curl as `-H @file`; the one-time code reaches the browser through `eval --stdin`, never argv or a log; cookies, HAR, console logs and the Access login URL (its `meta=` JWT) are never saved. Proof standards: the browser checks exercise the real user path (Access login, the quick add, a reload) and confirm each side effect through a second view (the API, D1, IndexedDB), not only the screen.
 

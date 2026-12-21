@@ -246,6 +246,7 @@ browser() {
   fi
 
   wait_app
+  [[ $target == local ]] && ab wait '[data-setup]' --timeout 20000 >/dev/null 2>>"$log"
   in_app=1
   local state
   state=$(page state.js)
@@ -316,7 +317,7 @@ browser() {
 
 scenario() { curl -s -m 5 "$(jq -r .OBSERVATION_URL <<<"$fake_env")/scenario/$1" >/dev/null; }
 see() {
-  page my-turn.js "$(jq -c --argjson more "${1:-{\}}" '{secrets: [.OBSERVATION_CLIENT_ID, .OBSERVATION_CLIENT_SECRET]} + $more' <<<"$fake_env")"
+  page my-turn.js "$(jq -c --argjson more "${1:-null}" '{secrets: [.OBSERVATION_CLIENT_ID, .OBSERVATION_CLIENT_SECRET]} + $more' <<<"$fake_env")"
 }
 expect_my_turn() {
   local id=$1 name=$2 rule=$3 seen=$4
@@ -334,7 +335,9 @@ my_turn() {
   wait_app
   in_app=1
   page prefs.js >"$out/prefs-before.json"
+  ab wait '[data-setup-skip]' --timeout 20000 >/dev/null 2>>"$log"
   ab click '[data-setup-skip]' >/dev/null 2>>"$log" && skipped_setup=1
+  ab wait --fn "!document.querySelector('[data-setup]')" --timeout 20000 >/dev/null 2>>"$log"
   expect_my_turn M2 "nothing waiting is an empty page" '.path == "/my-turn" and .api.state == "ready" and .empty and .failure == null' "$(see)"
   shot m2-empty
 

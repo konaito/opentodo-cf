@@ -123,7 +123,7 @@ export async function answerAsObservation(scenario, pathname, headers, now = Dat
   if (scenario === 'down') return { status: 502, headers: {}, body: 'bad gateway' };
   if (scenario === 'forbidden') return json(403, { error: `forbidden for ${headers['cf-access-client-secret']}` });
   if (scenario === 'unauthorized') return json(401, { error: 'unauthorized' });
-  if (scenario === 'login') return { status: 302, headers: { location: 'https://team.cloudflareaccess.com/cdn-cgi/access/login' }, body: '' };
+  if (scenario === 'login') return { status: 302, headers: { location: 'https://example.cloudflareaccess.com/cdn-cgi/access/login' }, body: '' };
   if (scenario === 'html') return { status: 200, headers: { 'content-type': 'text/html' }, body: `<!doctype html><title>Sign in</title>${headers['cf-access-client-secret']}` };
   const data = scenario === 'many' ? many(now, headers) : scenario === 'hostile' ? hostile(now) : { interventions: [], executions: [], hooks };
   const key = pathname.replace(/^\/api\//, '');

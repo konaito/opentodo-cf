@@ -49,8 +49,8 @@ describe('GET /api/v1/my-turn', () => {
     running.push(mf);
     await mf.ready;
     const db = await mf.getD1Database('DB');
-    for (const file of readdirSync(path.join(root, 'worker/migrations')).sort().filter((f) => f.endsWith('.sql'))) {
-      const sql = readFileSync(path.join(root, 'worker/migrations', file), 'utf8').split('\n').filter((l) => !l.trim().startsWith('--')).join('\n');
+    for (const file of readdirSync(path.join(root, 'worker/db/migrations')).sort().filter((f) => f.endsWith('.sql'))) {
+      const sql = readFileSync(path.join(root, 'worker/db/migrations', file), 'utf8').split('\n').filter((l) => !l.trim().startsWith('--')).join('\n');
       for (const stmt of sql.split(';').map((s) => s.trim()).filter(Boolean)) await db.prepare(stmt).run();
     }
     return mf;

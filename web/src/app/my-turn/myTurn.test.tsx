@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useDatabase } from '../../lib/db'
 import { createLabel } from '../../lib/labels'
-import { refreshWorkFeed, taskLanes, workFeed, type ObservationView } from '../../lib/myTurn'
+import { laneLabels, refreshWorkFeed, taskLanes, workFeed, type ObservationView } from '../../lib/myTurn'
 import { createProject, createTask, resetDeviceId } from '../../lib/ops'
 import type { Label, Task } from '../../lib/types'
 import { click, render, waitFor } from '../../ui/test-utils'
@@ -30,7 +30,7 @@ describe('taskLanes', () => {
   const labels = [label('d', ' decide '), label('t', '一緒に作る'), label('r', '任せる'), label('x', 'Errands')]
 
   it('places a task once, by the first group it names, and leaves the others out', () => {
-    const lanes = taskLanes([task('1', ['r', 'd']), task('2', ['t', 'r']), task('3', ['r']), task('4', ['x']), task('5', []), task('6', ['d'], { completed_at: 1 as never })], labels)
+    const lanes = taskLanes([task('1', ['r', 'd']), task('2', ['t', 'r']), task('3', ['r']), task('4', ['x']), task('5', []), task('6', ['d'], { completed_at: 1 as never })], laneLabels(labels))
     expect(Object.fromEntries(Object.entries(lanes).map(([k, v]) => [k, v.map((x) => x.id)]))).toEqual({ decide: ['1'], together: ['2'], running: ['3'] })
   })
 })

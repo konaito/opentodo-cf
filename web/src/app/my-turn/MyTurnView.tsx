@@ -1,13 +1,13 @@
 // My turn (OpenSpec change my-turn): what needs a person, in three groups. Tasks are
 // ordinary rows with the list keys; what observation holds is read through the server
 // (lib/myTurn.ts), opens in the panel slot and is answered in observation.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { use, useCallback, useEffect, useMemo, useState } from 'react'
 import { formatInstant } from '../../lib/dates'
 import { blockedMap } from '../../lib/dependencies'
 import { t } from '../../lib/i18n'
 import { resolveLabels } from '../../lib/labels'
 import { useAllLabels, useProjects } from '../../lib/localData'
-import { refreshWorkFeed, taskLanes, workFeed, type FailureReason, type TaskLane, type WorkItem } from '../../lib/myTurn'
+import { laneLabels, refreshWorkFeed, taskLanes, workFeed, type FailureReason, type TaskLane, type WorkItem } from '../../lib/myTurn'
 import { buildProjectTree } from '../../lib/projects'
 import { listSlotsOff } from '../../lib/rowSlots'
 import { hasTimeColumn } from '../../lib/rowTime'
@@ -21,6 +21,7 @@ import { LabelPickerDialog } from '../LabelPicker'
 import { openPanel, setTaskSplit, usePanelOccupantKey } from '../panel'
 import { navigate } from '../router'
 import { openFromRow, useSidePanelChosen } from '../sidePanel'
+import { ItemRowDrawContext } from '../task-list/rowDraw'
 import { TaskRow } from '../TaskRow'
 import { openTaskPage } from '../taskTrail'
 import { completeWithUndo } from '../undoable'
@@ -53,11 +54,16 @@ function failureText(reason: FailureReason): string {
 const runStateName = (item: WorkItem) => (item.runState === 'queued' ? t('Queued') : t('Running'))
 
 function WorkItemRow({ item, open }: { item: WorkItem; open: boolean }) {
+  const draw = use(ItemRowDrawContext)
   const line = item.kind === 'run' ? null : item.question ?? item.error
+  const status = item.kind === 'run' ? runStateName(item) : item.expiresAt ? t('until {when}', { when: formatInstant(Date.parse(item.expiresAt), 'date') }) : kindName(item.kind)
+  const show = () => openPanel(workPanelKey(item.id), () => <WorkItemPanel id={item.id} />)
+  if (draw) {
+    return draw({ id: item.id, title: itemTitle(item), line: line ? `${status} · ${line}` : status, mark: <Icon name={ICONS[item.kind]} />, end: null, selected: open, onHold: show, attrs: { 'data-work-item': item.id } })
+  }
   return (
     <li>
-      <button type="button" data-work-item={item.id} aria-current={open || undefined}
-        onClick={() => openPanel(workPanelKey(item.id), () => <WorkItemPanel id={item.id} />)}
+      <button type="button" data-work-item={item.id} aria-current={open || undefined} onClick={show}
         className={`row-inset flex min-h-9 w-full items-start gap-3 rounded-control py-2 text-start hover:bg-hover pointer-coarse:min-h-12 ${open ? 'bg-selected' : ''}`}>
         <span className={`flex h-5 shrink-0 items-center ${item.kind === 'failed' ? 'text-danger' : 'text-muted'}`}><Icon name={ICONS[item.kind]} /></span>
         <span className="min-w-0 flex-1">
@@ -65,8 +71,7 @@ function WorkItemRow({ item, open }: { item: WorkItem; open: boolean }) {
           {line && <span className="user-text line-clamp-1 text-meta text-muted">{line}</span>}
         </span>
         <span className="shrink-0 text-meta text-muted">
-          {item.kind === 'run' ? <StatusIndicator tone={item.runState === 'queued' ? 'off' : 'busy'}>{runStateName(item)}</StatusIndicator>
-            : item.expiresAt ? t('until {when}', { when: formatInstant(Date.parse(item.expiresAt), 'date') }) : kindName(item.kind)}
+          {item.kind === 'run' ? <StatusIndicator tone={item.runState === 'queued' ? 'off' : 'busy'}>{status}</StatusIndicator> : status}
         </span>
       </button>
     </li>
@@ -82,15 +87,16 @@ export function MyTurnView({ project }: { project?: string }) {
   const shownProject = project ? projects.find((p) => p.id === project) : undefined
   const [runningOpen, setRunningOpen] = useState(false)
 
+  const laneOf = useMemo(() => laneLabels(labels), [labels])
   const lanes = useMemo(() => {
     if (!input) return null
-    const all = taskLanes(input.tasks, labels)
+    const all = taskLanes(input.tasks, laneOf)
     if (!project) return all
     const node = buildProjectTree(projects).nodes.get(project)
     const within = new Set(node ? flattenTree([node]).map((n) => n.id) : [project])
     const keep = (tasks: Task[]) => tasks.filter((task) => !!task.project_id && within.has(task.project_id))
     return { decide: keep(all.decide), together: keep(all.together), running: keep(all.running) }
-  }, [input, labels, project, projects])
+  }, [input, laneOf, project, projects])
 
   // observation names no project, so its items leave a filtered page and are counted instead.
   const items = project ? NO_ITEMS : feed.items
@@ -104,7 +110,7 @@ export function MyTurnView({ project }: { project?: string }) {
   const rows = useMemo(() => (lanes ? LANES.filter((l) => l !== 'running' || runningOpen).flatMap((l) => lanes[l].map((task) => ({ key: task.id, task }))) : []), [lanes, runningOpen])
   const tasks = useMemo(() => rows.map((r) => r.task), [rows])
   const projectMap = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects])
-  const labelMap = useMemo(() => new Map(labels.map((l) => [l.id, l])), [labels])
+  const labelMap = useMemo(() => new Map(labels.filter((l) => !laneOf.has(l.id)).map((l) => [l.id, l])), [labels, laneOf])
   const blocked = useMemo(() => blockedMap(input?.tasks ?? []), [input])
   const timeColumn = useMemo(() => hasTimeColumn(tasks), [tasks])
   const slotsOff = useMemo(() => listSlotsOff(tasks), [tasks])

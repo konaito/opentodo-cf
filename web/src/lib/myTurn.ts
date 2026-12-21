@@ -81,13 +81,18 @@ const LANE_LABELS: Readonly<Record<TaskLane, readonly string[]>> = {
 }
 const LANE_ORDER: readonly TaskLane[] = ['decide', 'together', 'running']
 
-/** The open tasks of each lane; a task with labels of several lanes is in the first one only. */
-export function taskLanes(tasks: readonly Task[], labels: readonly Label[]): Record<TaskLane, Task[]> {
+/** The lane each label puts its tasks in, by label id. */
+export function laneLabels(labels: readonly Label[]): ReadonlyMap<string, TaskLane> {
   const laneOf = new Map<string, TaskLane>()
   for (const lane of LANE_ORDER) {
     const names = new Set(LANE_LABELS[lane].map(labelKey))
     for (const l of labels) if (!l.deleted_at && names.has(labelKey(l.name))) laneOf.set(l.id, lane)
   }
+  return laneOf
+}
+
+/** The open tasks of each lane; a task with labels of several lanes is in the first one only. */
+export function taskLanes(tasks: readonly Task[], laneOf: ReadonlyMap<string, TaskLane>): Record<TaskLane, Task[]> {
   const out: Record<TaskLane, Task[]> = { decide: [], together: [], running: [] }
   for (const task of tasks) {
     if (task.completed_at || task.deleted_at) continue

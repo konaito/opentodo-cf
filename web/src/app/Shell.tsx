@@ -493,9 +493,7 @@ export function Shell({ user, onLogout }: { user: User; onLogout: () => void }) 
             </Suspense>
           ) : route.view === 'anytime' && route.first ? (
             <Suspense fallback={null}><NextActions /></Suspense>
-          ) : route.view === 'my-turn' ? (
-            <Suspense fallback={SCREEN_LOADING}><MyTurnView project={route.project} /></Suspense>
-          ) : route.view === 'waiting' ? (
+          ) : route.view === 'my-turn' ? <Suspense fallback={SCREEN_LOADING}><MyTurnView project={route.project} /></Suspense> : route.view === 'waiting' ? (
             <Suspense fallback={null}><WaitingView /></Suspense>
           ) : route.view === 'habits' ? <Suspense fallback={null}>{phoneUi ? <PhoneHabits id={route.id} /> : <HabitsScreen id={route.id} />}</Suspense> : route.view === 'goals' ? <Suspense fallback={null}><GoalsScreen id={route.id} /></Suspense> : route.view === 'stats' ? (
             <Suspense fallback={<p className="px-4 py-6 text-body text-muted" role="status">{t('Loading statistics…')}</p>}><StatsView /></Suspense>

@@ -11,6 +11,7 @@ import { db } from '../lib/db'
 import { createProject, createTask, resetDeviceId } from '../lib/ops'
 import type { User } from '../lib/types'
 import { minWidthPx, render, waitFor } from '../ui/test-utils'
+import { START_VIEW_KEY } from '../lib/views'
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', created_at: 0 } as unknown as User
 
@@ -19,6 +20,7 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   resetPanel()
   resetTaskTrail()
   vi.stubGlobal('matchMedia', (q: string) => ({

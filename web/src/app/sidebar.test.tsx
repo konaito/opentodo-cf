@@ -10,7 +10,7 @@ import { db } from '../lib/db'
 import { ensureFeedBaselines } from '../lib/feed'
 import { createLabel } from '../lib/labels'
 import { setCollapsedProjects } from '../lib/projects'
-import { createView } from '../lib/views'
+import { START_VIEW_KEY, createView } from '../lib/views'
 import { applyOps, createProject, createTask, resetDeviceId } from '../lib/ops'
 import { setCurrentUserId } from '../lib/sharing'
 import type { Membership, Op, User } from '../lib/types'
@@ -43,6 +43,7 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   localStorage.clear()
   resetSidebarLayout()
   resetPanel()

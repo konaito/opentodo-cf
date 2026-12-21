@@ -18,6 +18,7 @@ import { resetPanel } from '../panel'
 import { PlanView } from '../PlanView'
 import { navigate } from '../router'
 import { Shell } from '../Shell'
+import { START_VIEW_KEY } from '../../lib/views'
 
 const originalMedia = window.matchMedia
 function viewport(width: number) {
@@ -43,6 +44,7 @@ beforeEach(async () => {
   await db.open()
   await db.meta.put({ key: 'userId', value: 'u1' })
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   resetPanel()
   localStorage.clear()
   viewport(1280)

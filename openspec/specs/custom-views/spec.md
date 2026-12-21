@@ -165,7 +165,7 @@ Grouping by due date SHALL show Earlier (before today), Today, Tomorrow, each la
 - **THEN** the first response is 200 with the view grouped by deadline, the second is 400 naming `view.group_by`, and a request without a token is 401
 
 ### Requirement: Start view per device
-The user SHALL be able to choose any built-in or saved view, or a display route (OpenSpec `display-mode`: Today, Upcoming, a project or a saved view in display mode), as the start view that opens on launch. The choice SHALL be a per-device preference that persists across reloads and is not synced. If the chosen saved view or project is deleted, the device SHALL fall back to the Inbox.
+The user SHALL be able to choose any built-in or saved view, or a display route (OpenSpec `display-mode`: Today, Upcoming, a project or a saved view in display mode), as the start view that opens on launch. The choice SHALL be a per-device preference that persists across reloads and is not synced. A device that never chose SHALL open on My turn (`my-turn`). If the chosen saved view or project is deleted, the device SHALL fall back to the Inbox.
 
 #### Scenario: Open on a saved view
 - **WHEN** the user sets "Work tomorrow" as the start view on their laptop and relaunches the app
