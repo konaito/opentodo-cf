@@ -3,6 +3,7 @@
 // kept in memory only, never written to the op log.
 import { ApiError, isNetworkError, request } from './api'
 import { labelKey } from './labels'
+import { resettable } from './moduleState'
 import { createStore } from './store'
 import type { Label, Task } from './types'
 
@@ -48,6 +49,7 @@ export const workFeed = createStore<WorkFeed>('myTurnFeed', EMPTY)
 const MIN_GAP_MS = 15_000
 let lastRead = 0
 let reading: Promise<void> | null = null
+resettable('myTurnReading', () => { lastRead = 0; reading = null })
 
 async function read(): Promise<void> {
   const failed = (reason: FailureReason) => workFeed.update((f) => ({ ...f, state: 'failed', reason }))
