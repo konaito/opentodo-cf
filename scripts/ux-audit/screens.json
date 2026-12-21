@@ -1,5 +1,15 @@
 [
  {
+  "id": "my-turn",
+  "route": "my-turn",
+  "kind": "screen",
+  "seed": "layout-check",
+  "frequency": "daily",
+  "core": true,
+  "layoutCheck": "my-turn",
+  "story": "Screens/My turn"
+ },
+ {
   "id": "inbox",
   "route": "inbox",
   "kind": "screen",
