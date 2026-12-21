@@ -50,6 +50,8 @@ cd worker && bun run test
 
 Run the tests before you push. Upstream's workflows are kept in `.github/upstream-workflows`, where GitHub does not run them. Git follows that rename when upstream edits them, but a workflow that upstream adds lands in `.github/workflows` without a conflict and would run on the push. `worker/test/workflows.test.ts` fails when that happens: move the new file with `git mv`.
 
+Upstream's `make repo-check` and `make deploy-check` read the workflows from `.github/workflows`, so parts of them fail in this fork. This fork's CI runs neither.
+
 `README.md` stays as upstream wrote it. GitHub shows `.github/README.md` instead.
 
 ## Emergency stop
