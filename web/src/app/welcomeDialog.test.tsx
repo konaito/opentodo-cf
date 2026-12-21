@@ -16,6 +16,7 @@ import { setDemo } from '../lib/demo'
 import { resetDeviceId } from '../lib/ops'
 import { setWelcomeSeen, USER_PREFS_ID } from '../lib/userPrefs'
 import type { User } from '../lib/types'
+import { SOURCE_PATH } from '../lib/website'
 import { click, mockFetch, render, waitFor } from '../ui/test-utils'
 import { AboutSection, DOCS_URL, WEBSITE_URL } from './AboutSection'
 import { COFFEE_URL, DISCORD_URL, ISSUES_URL, REPO_URL, SPONSORS_URL, X_URL } from './WelcomeDialog'
@@ -57,7 +58,7 @@ describe('Settings → About', () => {
   it('lists Help, the docs, the website, Discord, X, the source and the coffee button for everyone, and opens feedback; no welcome row for a member', async () => {
     const r = await render(<AboutSection user={member} />)
     await waitFor(() => document.querySelectorAll('[data-about-link]').length > 0, 'the links')
-    expect(links()).toEqual({ docs: DOCS_URL, website: WEBSITE_URL, discord: DISCORD_URL, x: X_URL, source: REPO_URL })
+    expect(links()).toEqual({ docs: DOCS_URL, website: WEBSITE_URL, discord: DISCORD_URL, x: X_URL, source: REPO_URL, 'this-source': SOURCE_PATH })
     expect(document.querySelector('[data-about-feedback]')).not.toBeNull()
     for (const a of document.querySelectorAll('[data-about-link]')) expect(a.getAttribute('target')).toBe('_blank')
     expect(document.querySelector('[data-welcome-coffee]')!.getAttribute('href')).toBe(COFFEE_URL)

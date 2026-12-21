@@ -148,6 +148,7 @@ Both should answer 302 to your team's Access sign-in page. If not, check the hos
 | `limits.attachmentBytes` | Optional | The largest attachment, in bytes |
 | `limits.attachmentQuotaBytes` | Optional | All attachments of one person, in bytes |
 | `limits.opsPerUser` | Optional | The number of recorded changes one person can have. The default is 50,000 |
+| `sourceUrl` | Optional | Where the app's "Source code" link leads. Set it to your own repository when you run modified code. The default is this repository |
 | `killSwitch` | Optional | `true`, once deployed, refuses every write with 503. Sync stops too |
 
 To keep the file somewhere else, put its path in the `OPENTODO_CONFIG` environment variable. After changing a setting, deploy again as in [Update](#update).
@@ -251,4 +252,4 @@ bun run test
 
 When you let other people use a modified version over a network, the AGPL-3.0 requires that they can get the source of the version that is running. If you change the code and run it for anyone besides yourself, publish your source and show those people where it is. Section 13 of the [LICENSE](../LICENSE) has the full terms.
 
-The source link in the app's settings points to the upstream repository. The source of this version is at https://github.com/konaito/opentodo-cf.
+The app's "Source code" link opens https://github.com/konaito/opentodo-cf. When you run a modified version, set `sourceUrl` in your settings to the address of your source, and the link follows.

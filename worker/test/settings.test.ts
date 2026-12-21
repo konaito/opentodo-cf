@@ -64,6 +64,14 @@ describe('opentodo.config.json', () => {
     });
   });
 
+  test('sourceUrl reaches the Worker, and only as an https address', () => {
+    expect(workerVars(minimal)).not.toHaveProperty('SOURCE_URL');
+    expect(workerVars({ ...minimal, sourceUrl: 'https://git.example.com/me/my-fork' }).SOURCE_URL).toBe('https://git.example.com/me/my-fork');
+    for (const sourceUrl of ['http://git.example.com/me', 'javascript:alert(1)', 'my-fork']) {
+      expect(() => parseSettings({ ...minimal, sourceUrl })).toThrow('sourceUrl must be');
+    }
+  });
+
   test('"everyone" leaves the choice to Access', () => {
     expect(workerVars(minimal).ACCESS_ALLOWED_EMAILS).toBe('me@example.com');
     expect(workerVars({ ...minimal, access: { ...minimal.access, allowedEmails: 'everyone' } })).not.toHaveProperty('ACCESS_ALLOWED_EMAILS');
