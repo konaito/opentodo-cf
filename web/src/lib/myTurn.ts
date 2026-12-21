@@ -2,6 +2,7 @@
 // Tasks are this app's own; the rest is read from observation through the server and
 // kept in memory only, never written to the op log.
 import { ApiError, isNetworkError, request } from './api'
+import { getMeta, setMeta } from './db'
 import { labelKey } from './labels'
 import { resettable } from './moduleState'
 import { createStore } from './store'
@@ -46,6 +47,7 @@ export interface WorkFeed {
 const EMPTY: WorkFeed = { state: null, reason: null, conversationsUrl: null, items: [], truncated: false }
 export const workFeed = createStore<WorkFeed>('myTurnFeed', EMPTY)
 
+const CONNECTED_KEY = 'myTurnConnected'
 const MIN_GAP_MS = 15_000
 let lastRead = 0
 let reading: Promise<void> | null = null
@@ -55,11 +57,13 @@ async function read(): Promise<void> {
   const failed = (reason: FailureReason) => workFeed.update((f) => ({ ...f, state: 'failed', reason }))
   try {
     const view = await request<ObservationView>('GET', '/api/v1/my-turn')
+    await setMeta(CONNECTED_KEY, view.state !== 'off')
     if (view.state === 'failed') workFeed.update((f) => ({ ...f, state: 'failed', reason: view.reason, conversationsUrl: view.conversationsUrl }))
     else workFeed.set({ state: view.state, reason: null, conversationsUrl: view.conversationsUrl, items: view.state === 'ready' ? view.items : [], truncated: view.state === 'ready' && view.truncated })
   } catch (err) {
     // The Go server has no such route: tasks only.
     if (err instanceof ApiError && err.status === 404) workFeed.set({ ...EMPTY, state: 'off' })
+    else if (isNetworkError(err) && !(await getMeta(CONNECTED_KEY, false))) workFeed.set({ ...EMPTY, state: 'off' })
     else failed(isNetworkError(err) ? 'unreachable' : 'unreadable')
   }
 }

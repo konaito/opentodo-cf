@@ -108,7 +108,7 @@ const urlsIn = (v: unknown): string[] => (Array.isArray(v) ? v.map(webUrl).filte
 
 function interventionItem(row: Fields, origin: string): WorkItem | null {
   const kind = INTERVENTION_KINDS.find((k) => k === row.kind);
-  if (!kind) return null;
+  if (!kind || row.status !== 'pending') return null;
   return {
     id: `intervention:${row.id}`,
     lane: 'decide',
@@ -176,7 +176,7 @@ async function readObservation(env: Env, now: number): Promise<ObservationView> 
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   try {
     const [interventions, executions, hooks] = await Promise.all([
-      readRows(origin, `/api/interventions?limit=${PAGE}`, 'interventions', headers, signal),
+      readRows(origin, `/api/interventions?status=pending&limit=${PAGE}`, 'interventions', headers, signal),
       readRows(origin, `/api/executions?limit=${PAGE}`, 'executions', headers, signal),
       readRows(origin, '/api/hooks', 'hooks', headers, signal),
     ]);
@@ -185,7 +185,7 @@ async function readObservation(env: Env, now: number): Promise<ObservationView> 
       ...interventions.map((row) => interventionItem(row, origin)),
       ...executions.map((row) => executionItem(row, hookNames, origin, now)),
     ].filter((item) => item !== null);
-    return { conversationsUrl, state: 'ready', items, truncated: interventions.length === PAGE || executions.length === PAGE };
+    return { conversationsUrl, state: 'ready', items, truncated: interventions.length === PAGE };
   } catch (err) {
     if (err instanceof ReadFailure) return { conversationsUrl, state: 'failed', reason: err.reason };
     throw err;

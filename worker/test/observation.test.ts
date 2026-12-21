@@ -118,6 +118,7 @@ describe('GET /api/v1/my-turn', () => {
     const { json, headers } = await read(connected);
     expect(headers).toContain('no-store');
     expect(calls).toHaveLength(3);
+    expect(calls).toContain(`${OBSERVATION}/api/interventions?status=pending&limit=200`);
     expect(json.items.map((i: any) => [i.lane, i.kind, i.id])).toEqual([
       ['decide', 'approval', 'intervention:h_000000000001:1:approval'],
       ['decide', 'question', 'intervention:h_000000000002:7:question'],
@@ -143,6 +144,13 @@ describe('GET /api/v1/my-turn', () => {
     expect(json).toEqual({ conversationsUrl: 'https://yonabe.example.com', state: 'failed', reason });
     expect(calls).toHaveLength(3);
   }, 20_000);
+
+  it('says older items exist only when the open interventions fill a page', async () => {
+    scenario = 'long-history';
+    expect((await read(connected)).json.truncated).toBe(false);
+    scenario = 'full-inbox';
+    expect((await read(connected)).json.truncated).toBe(true);
+  });
 
   it('passes outside text on as text and drops links that are not http', async () => {
     scenario = 'hostile';

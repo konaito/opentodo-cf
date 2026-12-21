@@ -85,6 +85,7 @@ const many = (now, headers) => ({
       id: 'h_000000000002:9:review', kind: 'review', title: 'Fix a labelled issue: Typo on the sign-in page',
       artifactUrls: ['https://github.com/example/app/pull/9'], sessionUrl: 'https://yonabe.example.com/threads/run_9', runState: 'succeeded',
     }),
+    intervention(now, { id: 'h_000000000001:0:approval', status: 'resolved', decision: 'approve', title: 'Already answered' }),
   ],
   executions: [
     execution(now),
@@ -111,7 +112,7 @@ const hostile = (now) => ({
   hooks,
 });
 
-export const SCENARIOS = ['empty', 'many', 'timeout', 'down', 'forbidden', 'login', 'html', 'hostile', 'unauthorized'];
+export const SCENARIOS = ['empty', 'many', 'timeout', 'down', 'forbidden', 'login', 'html', 'hostile', 'unauthorized', 'long-history', 'full-inbox'];
 
 /** @returns {Promise<{status: number, headers: Record<string, string>, body: string}>} */
 export async function answerAsObservation(scenario, pathname, headers, now = Date.now()) {
@@ -125,7 +126,10 @@ export async function answerAsObservation(scenario, pathname, headers, now = Dat
   if (scenario === 'unauthorized') return json(401, { error: 'unauthorized' });
   if (scenario === 'login') return { status: 302, headers: { location: 'https://example.cloudflareaccess.com/cdn-cgi/access/login' }, body: '' };
   if (scenario === 'html') return { status: 200, headers: { 'content-type': 'text/html' }, body: `<!doctype html><title>Sign in</title>${headers['cf-access-client-secret']}` };
-  const data = scenario === 'many' ? many(now, headers) : scenario === 'hostile' ? hostile(now) : { interventions: [], executions: [], hooks };
+  const page = (row) => Array.from({ length: 200 }, (_, n) => ({ ...row, id: `h_000000000003:${n}` }));
+  const data = scenario === 'long-history' ? { interventions: [], executions: page(execution(now, { runState: 'succeeded', nextCheckAt: null })), hooks }
+    : scenario === 'full-inbox' ? { interventions: page(intervention(now)), executions: [], hooks }
+    : scenario === 'many' ? many(now, headers) : scenario === 'hostile' ? hostile(now) : { interventions: [], executions: [], hooks };
   const key = pathname.replace(/^\/api\//, '');
   return key in data ? json(200, { [key]: data[key] }) : json(404, { error: 'not found' });
 }

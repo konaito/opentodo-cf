@@ -60,6 +60,21 @@ describe('My turn', () => {
     expect(workFeed.get().state).toBe('off')
   })
 
+  it('on a device that never saw observation, a lost connection is not a failure', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline') }))
+    await refreshWorkFeed(true)
+    expect(workFeed.get().state).toBe('off')
+  })
+
+  it('once observation was seen, a lost connection is named and the items stay', async () => {
+    answer({ state: 'ready', items: sampleItems(), truncated: false, conversationsUrl: null })
+    await refreshWorkFeed(true)
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline') }))
+    await refreshWorkFeed(true)
+    expect(workFeed.get()).toMatchObject({ state: 'failed', reason: 'unreachable' })
+    expect(workFeed.get().items).toHaveLength(3)
+  })
+
   it.each(['timeout', 'unreachable', 'refused', 'unreadable', 'misconfigured'] as const)('keeps the tasks and names the failure: %s', async (reason) => {
     answer({ state: 'failed', reason, conversationsUrl: null })
     await createTask({ title: 'Choose a supplier', labels: [await createLabel({ name: 'Decide' })] })
