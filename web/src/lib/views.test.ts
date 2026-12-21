@@ -621,8 +621,8 @@ describe('evaluateViews', () => {
 })
 
 describe('start view', () => {
-  it('defaults to the Inbox and is stored per device in meta, never in the op log', async () => {
-    expect(await resolveStartView()).toEqual({ kind: 'builtin', view: 'inbox', removed: false })
+  it('defaults to My turn and is stored per device in meta, never in the op log', async () => {
+    expect(await resolveStartView()).toEqual({ kind: 'builtin', view: 'my-turn', removed: false })
     await setStartView('today')
     expect(await resolveStartView()).toEqual({ kind: 'builtin', view: 'today', removed: false })
     const id = await createView({ name: 'Work tomorrow', query: '@work' })

@@ -80,11 +80,11 @@ describe('orderDestinations (sidebar-polish 3.1)', () => {
   it('a move stores the whole order and keeps unknown ids', async () => {
     await applyOps([{ id: 'o1', entity: 'user_prefs', entityId: 'me', field: 'sidebar_order', value: 'today,hologram', ts: Date.now(), device: 'newer' }] as never)
     const row = await db.userPrefs.get('me')
-    expect(destinationOrder(row).slice(0, 3)).toEqual(['today', 'inbox', 'upcoming'])
+    expect(destinationOrder(row).slice(0, 4)).toEqual(['today', 'my-turn', 'inbox', 'upcoming'])
     expect(await moveDestination(row, 'today', -1)).toBe(false)
-    expect(await moveDestination(row, 'calendar', -4)).toBe(true)
+    expect(await moveDestination(row, 'calendar', -5)).toBe(true)
     const stored = (await db.userPrefs.get('me'))!.sidebar_order!.split(',')
-    expect(stored.slice(0, 5)).toEqual(['calendar', 'today', 'inbox', 'upcoming', 'anytime'])
+    expect(stored.slice(0, 6)).toEqual(['calendar', 'today', 'my-turn', 'inbox', 'upcoming', 'anytime'])
     expect(stored.at(-1)).toBe('hologram')
   })
   it('the phone tab bar keeps Inbox, Today and Upcoming in that order, and nothing else', () => {
