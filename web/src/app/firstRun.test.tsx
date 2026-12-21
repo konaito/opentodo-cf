@@ -223,7 +223,7 @@ describe('full-page setup', () => {
     await next('preset')
     expect((await db.userPrefs.get(USER_PREFS_ID))?.method_mode).toBe('first')
     expect((await db.labels.toArray()).map((l) => l.name).sort()).toEqual(['@calls', '@computer', '@errands', '@home'])
-    expect(await getStartView()).toBe('inbox')
+    expect(await getStartView()).toBe('my-turn')
     await r.unmount()
   })
 

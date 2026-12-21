@@ -81,6 +81,7 @@ export function StartViewView({ views, startView, onChange }: { views: View[]; s
           {/* First, outside the groups: the list this device showed last (start-view-last-used). */}
           <option value="last">{t('Last used', { context: 'start view' })}</option>
           <optgroup label={t('Built-in')}>
+            <option value="my-turn">{t('My turn')}</option>
             <option value="inbox">{t('Inbox')}</option>
             <option value="today">{t('Today')}</option>
             <option value="upcoming">{t('Upcoming')}</option>

@@ -119,6 +119,7 @@ const PlanView = lazy(() => import('./PlanView').then((m) => ({ default: m.PlanV
 // Month and Quarter load on first use too (quarter-view-and-plan-spans): several months' grids stay off the first load.
 const MonthView = lazy(() => import('./MonthView').then((m) => ({ default: m.MonthView })))
 const QuarterView = lazy(() => import('./QuarterView'))
+const MyTurnView = lazy(() => import('./my-turn/MyTurnView').then((m) => ({ default: m.MyTurnView })))
 const TriageView = lazy(() => import('./TriageView').then((m) => ({ default: m.TriageView })))
 // In-app Help (user-documentation): the view, the panel and the guide text are
 // chunks of their own, fetched when Help first opens (and precached for offline).
@@ -492,6 +493,8 @@ export function Shell({ user, onLogout }: { user: User; onLogout: () => void }) 
             </Suspense>
           ) : route.view === 'anytime' && route.first ? (
             <Suspense fallback={null}><NextActions /></Suspense>
+          ) : route.view === 'my-turn' ? (
+            <Suspense fallback={SCREEN_LOADING}><MyTurnView project={route.project} /></Suspense>
           ) : route.view === 'waiting' ? (
             <Suspense fallback={null}><WaitingView /></Suspense>
           ) : route.view === 'habits' ? <Suspense fallback={null}>{phoneUi ? <PhoneHabits id={route.id} /> : <HabitsScreen id={route.id} />}</Suspense> : route.view === 'goals' ? <Suspense fallback={null}><GoalsScreen id={route.id} /></Suspense> : route.view === 'stats' ? (

@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Verifies OpenTodo's Workers edition: edge checks with curl, then a browser
 # journey (Access login, first-run setup, quick add, reload, service worker).
-# usage: verify.sh <prod|local> [all|doctor|edge|browser]
+# usage: verify.sh <prod|local> [all|doctor|edge|browser|my-turn]
 # Exit: 0 every check passed, 1 a check failed, 2 the run could not start.
 set -uo pipefail
 
-usage() { echo "usage: $0 <prod|local> [all|doctor|edge|browser]" >&2; }
+usage() { echo "usage: $0 <prod|local> [all|doctor|edge|browser|my-turn]" >&2; }
 target=${1:-}
 mode=${2:-all}
 case $target in prod|local) ;; *) usage; exit 2 ;; esac
-case $mode in all|doctor|edge|browser) ;; *) usage; exit 2 ;; esac
+case $mode in all|doctor|edge|browser|my-turn) ;; *) usage; exit 2 ;; esac
+
+[[ $mode == my-turn && $target != local ]] && { echo 'my-turn runs against the fake observation: local only' >&2; exit 2; }
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../../../.." && pwd)
@@ -36,6 +38,8 @@ secrets=$(mktemp -d)
 chmod 700 "$secrets"
 hdr="$secrets/access-headers"
 dev_pid=""
+fake_pid=""
+fake_env="{}"
 base=""
 expect_email=""
 browser_open=0
@@ -60,7 +64,11 @@ page() {
     | ab eval --stdin 2>>"$log" | jq -c . 2>/dev/null || echo 'null'
 }
 wait_app() {
-  ab wait --fn "!!(document.querySelector('[data-setup]') || document.querySelector('[data-quick-add-row] [role=combobox]'))" --timeout 45000 >/dev/null 2>>"$log"
+  ab wait --fn "!!(document.querySelector('[data-setup]') || document.querySelector('[data-quick-add-row] [role=combobox]') || document.querySelector('[data-lane], [data-my-turn-failure], [data-empty-state=\"my-turn\"]'))" --timeout 45000 >/dev/null 2>>"$log"
+}
+open_inbox() {
+  ab click '[data-sidebar-primary] [data-destination=inbox]' >/dev/null 2>>"$log"
+  ab wait '[data-quick-add-row] [role=combobox]' --timeout 20000 >/dev/null 2>>"$log"
 }
 shot() { ab screenshot "$out/$1.png" >/dev/null 2>>"$log"; }
 aria() { ab snapshot >"$out/$1.aria.txt" 2>>"$log"; }
@@ -78,7 +86,15 @@ launch_local() {
   local port
   port=$(node -e "const s=require('net').createServer();s.listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close()})")
   expect_email="verify-$run_id@example.com"
-  (cd "$repo/worker" && PORT=$port DEV_ACCESS_EMAIL=$expect_email exec node scripts/dev.mjs) >"$out/dev-server.log" 2>&1 &
+  local connect=()
+  if [[ $mode == my-turn ]]; then
+    (cd "$repo/worker" && exec node scripts/fake-observation.mjs empty) >"$secrets/fake.json" 2>>"$log" &
+    fake_pid=$!
+    for _ in $(seq 1 50); do [[ -s "$secrets/fake.json" ]] && break; sleep 0.1; done
+    fake_env=$(cat "$secrets/fake.json")
+    while IFS= read -r line; do connect+=("$line"); done < <(jq -r 'to_entries[] | "\(.key)=\(.value)"' <<<"$fake_env")
+  fi
+  (cd "$repo/worker" && export "${connect[@]:-OTCF_UNCONNECTED=1}" && PORT=$port DEV_ACCESS_EMAIL=$expect_email exec node scripts/dev.mjs) >"$out/dev-server.log" 2>&1 &
   dev_pid=$!
   base="http://127.0.0.1:$port"
   for _ in $(seq 1 90); do
@@ -226,7 +242,7 @@ browser() {
   local state
   state=$(page state.js)
   echo "$state" >"$out/state-after-login.json"
-  if jq -e --arg e "$expect_email" '.me.status == 200 and .me.email == $e and (.setup != null or .quickAdd)' >/dev/null 2>&1 <<<"$state"; then pass=true; else pass=false; fi
+  if jq -e --arg e "$expect_email" '.me.status == 200 and .me.email == $e and (.setup != null or .quickAdd or .myTurn)' >/dev/null 2>&1 <<<"$state"; then pass=true; else pass=false; fi
   record B2 "$pass" "app: signed in as $expect_email and the app shell is up" "$state"
   shot 02-app-after-login
 
@@ -243,12 +259,20 @@ browser() {
   if [[ $(jq -r '.setup // empty' <<<"$state") != "" ]]; then
     ab click '[data-setup-skip]' >/dev/null 2>>"$log"
     skipped_setup=1
-    if ab wait --fn "!document.querySelector('[data-setup]') && !!document.querySelector('[data-quick-add-row] [role=combobox]')" --timeout 20000 >/dev/null 2>>"$log"; then pass=true; else pass=false; fi
+    if ab wait --fn "!document.querySelector('[data-setup]') && !!document.querySelector('[data-page-body]')" --timeout 20000 >/dev/null 2>>"$log"; then pass=true; else pass=false; fi
     record B3 "$pass" "setup: [data-setup-skip] closes the first-run setup" "$(jq -c '{first_run, welcome}' <<<"$prefs")"
   else
     record B3 true "setup: not shown (first_run already done or tasks exist)" "$(jq -c '{first_run, welcome}' <<<"$prefs")"
   fi
 
+  if [[ $target == local ]]; then
+    local first
+    first=$(page my-turn.js)
+    if jq -e '.path == "/my-turn" and .api.state == "off" and .empty and .failure == null' >/dev/null 2>&1 <<<"$first"; then pass=true; else pass=false; fi
+    record M1 "$pass" "my turn: the app opens on it; with nothing connected it is empty and shows no failure" "$first"
+    shot 02b-my-turn-unconnected
+  fi
+  open_inbox
   ab fill '[data-quick-add-row] [role=combobox]' "$title" >/dev/null 2>>"$log" && ab press Enter >/dev/null 2>>"$log"
   local found
   found=$(page find-task.js "$(jq -cn --arg t "$title" '{title: $t, timeoutMs: 20000}')")
@@ -259,6 +283,7 @@ browser() {
 
   ab reload >/dev/null 2>>"$log"
   wait_app
+  open_inbox
   found=$(page find-task.js "$(jq -cn --arg t "$title" '{title: $t, timeoutMs: 20000}')")
   if jq -e '.found' >/dev/null 2>&1 <<<"$found"; then pass=true; else pass=false; fi
   record B5 "$pass" "task: still listed and served by the API after reload" "$found"
@@ -279,6 +304,71 @@ browser() {
   echo "$sw" >"$out/service-worker.json"
   if jq -e '.passed and .registration.active == "activated"' >/dev/null 2>&1 <<<"$sw"; then pass=true; else pass=false; fi
   record B7 "$pass" "service worker: installed, trust lastCheck.passed with no cause" "$sw"
+}
+
+scenario() { curl -s -m 5 "$(jq -r .OBSERVATION_URL <<<"$fake_env")/scenario/$1" >/dev/null; }
+see() {
+  page my-turn.js "$(jq -c --argjson more "${1:-{\}}" '{secrets: [.OBSERVATION_CLIENT_ID, .OBSERVATION_CLIENT_SECRET]} + $more' <<<"$fake_env")"
+}
+expect_my_turn() {
+  local id=$1 name=$2 rule=$3 seen=$4
+  echo "$seen" >"$out/$id.json"
+  if jq -e "(.leaked == 0) and (.pwned | not) and (.markup == 0) and (.overflow | not) and ($rule)" >/dev/null 2>&1 <<<"$seen"; then pass=true; else pass=false; fi
+  record "$id" "$pass" "my turn: $name" "$seen"
+}
+
+my_turn() {
+  local observation size width tabs
+  observation=$(jq -r .OBSERVATION_URL <<<"$fake_env")
+  ab set viewport 1280 800 >/dev/null 2>>"$log"
+  browser_open=1
+  ab open "$base" >/dev/null 2>>"$log"
+  wait_app
+  in_app=1
+  page prefs.js >"$out/prefs-before.json"
+  ab click '[data-setup-skip]' >/dev/null 2>>"$log" && skipped_setup=1
+  expect_my_turn M2 "nothing waiting is an empty page" '.path == "/my-turn" and .api.state == "ready" and .empty and .failure == null' "$(see)"
+  shot m2-empty
+
+  local name reason
+  for name in timeout:timeout down:unreachable forbidden:refused login:refused html:unreadable; do
+    reason=${name#*:} name=${name%%:*}
+    scenario "$name"
+    ab open "$base/my-turn" >/dev/null 2>>"$log"
+    expect_my_turn "M3-$name" "observation $name is shown as $reason" ".api.status == 200 and .failure == \"$reason\" and (.empty | not)" "$(see '{"until":"[data-my-turn-failure]"}')"
+    shot "m3-$name"
+  done
+
+  for size in 1280x800 390x844; do
+    width=${size%x*}
+    ab set viewport "$width" "${size#*x}" >/dev/null 2>>"$log"
+    scenario many
+    ab open "$base/my-turn" >/dev/null 2>>"$log"
+    expect_my_turn "M4-$width" "four items to decide, and the runs, at $width px" '.decide == 4 and .running and .detail == null' "$(see '{"until":"[data-lane=running]"}')"
+    shot "m4-$width-list"
+    ab click '[data-lane=running] button[aria-expanded]' >/dev/null 2>>"$log"
+    shot "m4-$width-background"
+    ab click '[data-work-item="intervention:h_000000000001:1:approval"]' >/dev/null 2>>"$log"
+    ab wait '[data-work-open]' --timeout 10000 >/dev/null 2>>"$log"
+    ab wait 500 >/dev/null 2>>"$log"
+    expect_my_turn "M5-$width" "an item opens with the link to answer it, at $width px" ".detail == \"intervention:h_000000000001:1:approval\" and .answerHref == \"$observation/inbox/h_000000000001%3A1%3Aapproval\"" "$(see)"
+    shot "m5-$width-item"
+    ab click '[data-work-open]' >/dev/null 2>>"$log"
+    ab wait 1000 >/dev/null 2>>"$log"
+    tabs=$(ab tab list 2>>"$log")
+    if grep -qF "$observation/inbox/h_000000000001%3A1%3Aapproval" <<<"$tabs"; then pass=true; else pass=false; fi
+    record "M6-$width" "$pass" "my turn: the link opens the item in observation at $width px" "$(jq -Rsc . <<<"$tabs")"
+  done
+
+  scenario hostile
+  ab set viewport 1280 800 >/dev/null 2>>"$log"
+  ab open "$base/my-turn" >/dev/null 2>>"$log"
+  see '{"until":"[data-work-item]"}' >/dev/null
+  ab click '[data-work-item]' >/dev/null 2>>"$log"
+  ab wait '[data-work-open]' --timeout 10000 >/dev/null 2>>"$log"
+  ab wait 500 >/dev/null 2>>"$log"
+  expect_my_turn M7 "markup and instructions in outside text stay text" '.detail != null and .decide == 1' "$(see)"
+  shot m7-hostile
 }
 
 cleanup_browser() {
@@ -333,6 +423,7 @@ finish() {
     kill -0 "$dev_pid" 2>/dev/null && kill -KILL "$dev_pid" 2>/dev/null
     say "stopped dev.mjs pid $dev_pid"
   fi
+  if [[ -n $fake_pid ]] && kill -0 "$fake_pid" 2>/dev/null; then kill -TERM "$fake_pid"; say "stopped fake-observation.mjs pid $fake_pid"; fi
   rm -rf "$secrets"
   local rc
   if [[ ! -s $checks ]]; then rc=2
@@ -360,4 +451,5 @@ doctor || exit 2
 [[ $mode == doctor ]] && exit 0
 [[ $mode == all || $mode == edge ]] && edge
 [[ $mode == all || $mode == browser ]] && browser
+[[ $mode == my-turn ]] && my_turn
 exit 0

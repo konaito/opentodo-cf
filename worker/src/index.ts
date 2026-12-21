@@ -6,6 +6,7 @@ import { registerAttachmentRoutes } from './routes/attachments.ts';
 import { registerWorkspaceRoutes } from './routes/workspaces.ts';
 import { registerSharingRoutes } from './routes/sharing.ts';
 import { registerCompatRoutes } from './routes/compat.ts';
+import { registerObservationRoutes } from './routes/observation.ts';
 import { registerCollectionRoutes } from './routes/collections.ts';
 import { securityHeadersMiddleware } from './ratelimit.ts';
 import { apiError } from './utils.ts';
@@ -50,6 +51,7 @@ registerAttachmentRoutes(app);
 registerWorkspaceRoutes(app);
 registerSharingRoutes(app);
 registerCompatRoutes(app);
+registerObservationRoutes(app);
 // Generic /:collection routes MUST come after explicit /api/v1/* endpoints.
 registerCollectionRoutes(app);
 

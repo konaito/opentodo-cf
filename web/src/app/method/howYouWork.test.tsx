@@ -35,7 +35,7 @@ describe('Choosing how you work', () => {
     await waitFor(() => radio('first').getAttribute('aria-checked') === 'true')
     expect(readMethodMode(await db.userPrefs.get('me'))).toBe('first')
     expect(document.querySelector('[data-offer="start"]')).toBeNull()
-    expect(await getStartView()).toBe('inbox')
+    expect(await getStartView()).toBe('my-turn')
     await r.unmount()
   })
 

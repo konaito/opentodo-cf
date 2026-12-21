@@ -20,6 +20,10 @@ export interface Env {
   ATTACHMENT_QUOTA_BYTES?: string;
   MAX_OPS_PER_USER?: string;
   VERSION?: WorkerVersionMetadata;
+  OBSERVATION_URL?: string;
+  OBSERVATION_CLIENT_ID?: string;
+  OBSERVATION_CLIENT_SECRET?: string;
+  YONABE_URL?: string;
 }
 
 export interface WorkerExports {

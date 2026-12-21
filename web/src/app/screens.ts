@@ -16,6 +16,7 @@ import type { Route } from './router'
  * without an entry; screens.test.ts names it.
  */
 export const ROUTE_SCREENS: Record<Route['view'], string | null> = {
+  'my-turn': 'my-turn',
   inbox: 'inbox',
   goals: 'goals',
   today: 'today',

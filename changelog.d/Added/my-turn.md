@@ -1,0 +1,1 @@
+- **My turn.** A new first screen lists what needs you, in Decide, Together and In the background. Label a task Decide, Together or Delegated to put it there. On the Workers edition it also shows what waits for you in observation, and opens each item where you answer it.

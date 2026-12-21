@@ -11,7 +11,7 @@ export const LAST_LIST_KEY = 'lastList'
  * remembered, so the list under it stays the last one. A dated page reopens on today.
  */
 const PLAIN_LISTS = [
-  'inbox', 'today', 'upcoming', 'someday', 'anytime', 'completed', 'assigned', 'waiting',
+  'my-turn', 'inbox', 'today', 'upcoming', 'someday', 'anytime', 'completed', 'assigned', 'waiting',
   'projects', 'labels', 'views', 'day', 'week', 'month', 'quarter', 'plan',
 ] as const
 
