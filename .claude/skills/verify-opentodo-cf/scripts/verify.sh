@@ -23,13 +23,21 @@ log="$out/run.log"
 session="otcf-verify-$run_id"
 title_prefix='verify-opentodo-cf '
 title="$title_prefix$run_id"
-prod_base=https://todo.konaito.com
 config_file="$HOME/.config/opentodo-cf/verify.env"
 # shellcheck source=/dev/null
 [[ -z ${OTCF_EMAIL:-} && -r $config_file ]] && source "$config_file"
 prod_email=${OTCF_EMAIL:-}
 export OTCF_EMAIL=$prod_email
-d1_id=22ecd809-b1f9-4aad-a970-352b8f060eb1
+settings=${OTCF_CONFIG:-$repo/worker/opentodo.config.json}
+lock=${OTCF_LOCK:-$repo/worker/void.lock.json}
+prod_base="" team_domain="" d1_id=""
+if [[ $target == prod ]]; then
+  prod_host=$(jq -er .domain "$settings") && team_domain=$(jq -er .access.teamDomain "$settings") \
+    && d1_id=$(jq -er '.resolved.d1_databases[] | select(.binding == "DB") | .database_id' "$lock") \
+    || { echo "prod needs your settings ($settings, or OTCF_CONFIG) and void.lock.json ($lock, or OTCF_LOCK)" >&2; exit 2; }
+  prod_base=https://$prod_host
+  export OTCF_HOST=${OTCF_HOST:-$prod_host}
+fi
 token_file="$HOME/.config/opentodo-cf/deploy-token.json"
 
 secrets=$(mktemp -d)
@@ -142,7 +150,7 @@ edge() {
     loc=$(curl -s -m 20 -o /dev/null -w '%{http_code} %{redirect_url}' "$base/")
     local code=${loc%% *} to
     to=$(origin_of <<<"${loc#* }")
-    if [[ $code == 302 && $to == https://fybejp.cloudflareaccess.com ]]; then pass=true; else pass=false; fi
+    if [[ $code == 302 && $to == "$team_domain" ]]; then pass=true; else pass=false; fi
     record E1 "$pass" "edge: unauthenticated / redirects to the Access login" "$(jq -cn --arg s "$code" --arg t "$to" '{status: $s, to: $t}')"
   fi
 
@@ -194,7 +202,7 @@ login_prod() {
   if [[ $at == "$base" ]]; then
     record B1 true "login: already signed in" null; return 0
   fi
-  [[ $at == https://fybejp.cloudflareaccess.com ]] || { record B1 false "login: / opens the Access login" "\"$at\""; return 1; }
+  [[ $at == "$team_domain" ]] || { record B1 false "login: / opens the Access login" "\"$at\""; return 1; }
   shot 01-access-login
   local since code
   since=$(date +%s)
@@ -266,8 +274,8 @@ browser() {
 
   if [[ $target == prod ]]; then
     local d1
-    d1=$(cf d1 query "$d1_id" --sql "SELECT COUNT(*) AS users, SUM(email = '$prod_email') AS ceo FROM users" 2>>"$log" | jq -c '.[0].results[0]' 2>/dev/null)
-    if jq -e '.ceo == 1' >/dev/null 2>&1 <<<"$d1"; then pass=true; else pass=false; fi
+    d1=$(cf d1 query "$d1_id" --sql "SELECT COUNT(*) AS users, SUM(email = '$prod_email') AS matching FROM users" 2>>"$log" | jq -c '.[0].results[0]' 2>/dev/null)
+    if jq -e '.matching == 1' >/dev/null 2>&1 <<<"$d1"; then pass=true; else pass=false; fi
     record B6 "$pass" "d1: one users row for $prod_email (read-only query)" "${d1:-null}"
   fi
 

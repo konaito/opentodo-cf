@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import { Miniflare } from 'miniflare';
-import voidConfig from '../void.config.ts';
+import { ASSET_ROUTING } from '../lib/settings.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const INDEX = '<!doctype html><html><head></head><body><div id=root></div></body></html>';
@@ -34,7 +34,6 @@ describe('static assets are served as the signed app list expects (signed-web-ap
       conditions: ['workerd', 'worker', 'browser'],
       external: ['cloudflare:*'],
     });
-    const assets = voidConfig.cloudflare?.assets as { html_handling: string; not_found_handling: string };
     mf = new Miniflare({
       modules: true,
       scriptPath: bundleFile,
@@ -44,8 +43,7 @@ describe('static assets are served as the signed app list expects (signed-web-ap
         binding: 'ASSETS',
         routerConfig: { has_user_worker: true, invoke_user_worker_ahead_of_assets: true },
         assetConfig: {
-          html_handling: assets.html_handling as 'none',
-          not_found_handling: assets.not_found_handling as 'single-page-application',
+          ...ASSET_ROUTING,
         },
       },
       d1Databases: { DB: 'test-db' },

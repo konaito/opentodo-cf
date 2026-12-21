@@ -7,7 +7,7 @@ import { exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import { Miniflare } from 'miniflare';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const TEAM_DOMAIN = 'https://fybejp.cloudflareaccess.com';
+const TEAM_DOMAIN = 'https://example.cloudflareaccess.com';
 const AUD_TAG = 'test-access-aud-opentodo';
 
 describe('OpenTodo Cloudflare Worker integration (Cloudflare Access + D1 + DO SQLite + R2)', () => {
@@ -84,6 +84,7 @@ describe('OpenTodo Cloudflare Worker integration (Cloudflare Access + D1 + DO SQ
       bindings: {
         CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
         CF_ACCESS_AUD: AUD_TAG,
+        ACCESS_ALLOWED_EMAILS: 'Alice@example.com,bob@example.com',
         KILL_SWITCH: '0',
         MAX_ATTACHMENT_BYTES: String(1024 * 1024),
         ATTACHMENT_QUOTA_BYTES: String(2 * 1024 * 1024),
@@ -101,9 +102,9 @@ describe('OpenTodo Cloudflare Worker integration (Cloudflare Access + D1 + DO SQ
     const url = await mf.ready;
     baseUrl = url.origin;
     const db = await mf.getD1Database('DB');
-    for (const f of readdirSync(path.join(root, 'worker/migrations')).sort()) {
+    for (const f of readdirSync(path.join(root, 'worker/db/migrations')).sort()) {
       if (!f.endsWith('.sql')) continue;
-      const cleaned = readFileSync(path.join(root, 'worker/migrations', f), 'utf8')
+      const cleaned = readFileSync(path.join(root, 'worker/db/migrations', f), 'utf8')
         .split('\n')
         .filter((l) => !l.trim().startsWith('--'))
         .join('\n');
@@ -167,6 +168,15 @@ describe('OpenTodo Cloudflare Worker integration (Cloudflare Access + D1 + DO SQ
     expect((await req('/healthz', { jwt: svcJwt })).status).toBe(200);
     expect((await req('/api/v1/health', { jwt: svcJwt })).status).toBe(200);
     expect((await req('/api/v1/me', { jwt: svcJwt })).status).toBe(403);
+  });
+
+  it('refuses an email outside ACCESS_ALLOWED_EMAILS that Access let through, and creates no user for it', async () => {
+    const jwt = await signUserJwt('mallory@example.com');
+    expect((await req('/api/v1/me', { jwt })).status).toBe(401);
+    expect((await req('/healthz', { jwt })).status).toBe(401);
+    expect((await req('/api/v1/auth/status', { jwt })).json.authenticated).toBe(false);
+    const db = await mf.getD1Database('DB');
+    expect(await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE email = 'mallory@example.com'`).first('n')).toBe(0);
   });
 
   it('answers the Void deploy readiness check only behind Access', async () => {

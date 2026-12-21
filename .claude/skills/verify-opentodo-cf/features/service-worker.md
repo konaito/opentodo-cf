@@ -24,7 +24,7 @@ Preconditions:
 
 ## Gotchas
 
-- 2026-12-20, prod version `059c47bf-135c-4003-ae3e-6c6b5b69d143`: `B7` fails. `html_handling: auto-trailing-slash` answered `/index.html` with 307, the install's `redirect: 'error'` fetch threw, the install was rejected, and the registration disappeared without a trust record. Commit 492848d84 serves both files with 200; `local` on that commit passes `B7` (`self-built` mode, 612 files). Re-run `prod` after the deploy from `main`.
+- 2026-12-20, prod version `<id>`: `B7` fails. `html_handling: auto-trailing-slash` answered `/index.html` with 307, the install's `redirect: 'error'` fetch threw, the install was rejected, and the registration disappeared without a trust record. Commit 492848d84 serves both files with 200; `local` on that commit passes `B7` (`self-built` mode, 612 files). Re-run `prod` after the deploy from `main`.
 - Never call `navigator.serviceWorker.register` from a check: it hides a page that fails to register on its own.
 - The list is unsigned on this deploy (`version: "0.0.0-dev"`, `mode: "self-built"`, `refuse: false`): a mismatch is recorded, not refused.
 - On 2026-12-20 an `agent-browser eval` that waited 60 s failed after about 30 s with `Failed to read: Resource temporarily unavailable (os error 35)`; 20 s waits passed. Keep page-side waits at 20 s and loop in the shell.

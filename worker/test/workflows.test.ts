@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
-const OWN_WORKFLOWS = ['void-check.yml', 'void-deploy.yml'];
+const OWN_WORKFLOWS = ['void-check.yml'];
 
 test('only this fork\'s workflows are active; move new upstream ones to .github/upstream-workflows', () => {
   const active = readdirSync(new URL('../../.github/workflows', import.meta.url));

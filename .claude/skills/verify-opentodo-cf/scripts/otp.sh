@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints the Cloudflare Access one-time code for todo.konaito.com that Gmail received
+# Prints the Cloudflare Access one-time code for your OpenTodo hostname that Gmail received
 # at or after <since-epoch-seconds>, read from $OTCF_EMAIL's Gmail with gog (read-only).
 # stdout carries only the code; callers must not log it.
 # usage: otp.sh <since-epoch-seconds> [timeout-seconds]
@@ -8,7 +8,7 @@ set -euo pipefail
 since=${1:?since epoch seconds}
 timeout=${2:-120}
 account=${OTCF_MAIL_ACCOUNT:-${OTCF_EMAIL:?set OTCF_EMAIL}}
-host=${OTCF_HOST:-todo.konaito.com}
+host=${OTCF_HOST:?set OTCF_HOST}
 subject="Cloudflare Access login code for $host"
 deadline=$(( $(date +%s) + timeout ))
 

@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 describe('D1 & DO SQLite index audit (EXPLAIN QUERY PLAN)', () => {
   it('verifies core D1 lookups use indexes without full table scans', () => {
     const db = new DatabaseSync(':memory:');
-    const sql = readFileSync(path.join(root, 'worker/migrations/0001_init.sql'), 'utf8');
+    const sql = readFileSync(path.join(root, 'worker/db/migrations/0001_init.sql'), 'utf8');
     db.exec(sql);
 
     const queries: Array<[string, ...string[]]> = [
