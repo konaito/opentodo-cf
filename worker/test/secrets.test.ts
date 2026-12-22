@@ -19,6 +19,6 @@ it('deploys without any secret', async () => {
 });
 
 it('declares no plain Worker variable as a secret, which stops the build', () => {
-  const vars = workerVars(parseSettings(JSON.parse(readFileSync(EXAMPLE_FILE, 'utf8'))));
+  const vars = workerVars(parseSettings({ ...JSON.parse(readFileSync(EXAMPLE_FILE, 'utf8')), sourceUrl: 'https://example.com/source' }));
   expect(Object.keys(schema).filter((name) => name in vars)).toEqual([]);
 });
