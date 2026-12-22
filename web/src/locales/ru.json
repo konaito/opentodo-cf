@@ -8356,7 +8356,7 @@
   "Clear from the list": "Убрать из списка",
   "Cleared from My turn": "Убрано из списка «Мой ход»",
   "Project for {repo}": "Проект для {repo}",
-  "{repo} linked to {name}": "{repo} связан с {name}",
+  "Linked to {name}": "Связано с {name}",
   "{repo} unlinked": "{repo} отвязан",
   "<strong>{email}</strong> is not allowed on this server.": "Адресу <strong>{email}</strong> не разрешён доступ к этому серверу.",
   "Sign in with another email": "Войти с другим адресом почты",

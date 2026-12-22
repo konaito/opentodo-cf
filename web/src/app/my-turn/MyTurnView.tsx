@@ -56,7 +56,8 @@ function WorkItemRow({ item, now, open, onOpen }: { item: WorkItem; now: number;
   const draw = use(ItemRowDrawContext)
   const waits = waitsForRetry(item, now)
   const icon = waits ? 'clock' : ICONS[item.kind]
-  const said = item.question ?? item.error
+  const tone = item.kind === 'failed' && !waits ? 'text-danger' : 'text-muted'
+  const said = waits ? null : item.question ?? item.error
   const lineOf = (...parts: (string | null)[]) => parts.filter(Boolean).join(' · ')
   const line = lineOf(item.repo, said)
   const status = item.kind === 'run' ? runStateName(item) : waits ? t('Retry from {when}', { when: formatInstant(Date.parse(item.retryAt!), 'datetime') }) : item.expiresAt ? t('until {when}', { when: formatInstant(Date.parse(item.expiresAt), 'date') }) : kindName(item.kind)
@@ -65,13 +66,13 @@ function WorkItemRow({ item, now, open, onOpen }: { item: WorkItem; now: number;
     ? <IconButton size="sm" icon="x" label={t('Clear from the list')} data-work-clear onClick={() => clearWithUndo(item)} className={draw ? '' : 'hover-reveal'} />
     : null
   if (draw) {
-    return draw({ id: item.id, title: itemTitle(item), line: lineOf(item.repo, status, said), mark: <Icon name={icon} />, end: clear, selected: open, onHold: show, attrs: { 'data-work-item': item.id } })
+    return draw({ id: item.id, title: itemTitle(item), line: lineOf(item.repo, status, said), mark: <Icon name={icon} className={tone} />, end: clear, selected: open, onHold: show, attrs: { 'data-work-item': item.id } })
   }
   return (
     <li className={`group flex items-start rounded-control hover:bg-hover ${open ? 'bg-selected' : ''}`}>
       <button type="button" data-work-item={item.id} aria-current={open || undefined} onClick={show}
         className="row-inset flex min-h-9 min-w-0 flex-1 items-start gap-3 rounded-control py-2 text-start pointer-coarse:min-h-12">
-        <span className={`flex h-5 shrink-0 items-center ${item.kind === 'failed' && !waits ? 'text-danger' : 'text-muted'}`}><Icon name={icon} /></span>
+        <span className={`flex h-5 shrink-0 items-center ${tone}`}><Icon name={icon} /></span>
         <span className="min-w-0 flex-1">
           <span className="user-text line-clamp-2 text-body text-strong">{itemTitle(item)}</span>
           {line && <span className="user-text line-clamp-1 text-meta text-muted">{line}</span>}

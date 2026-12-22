@@ -8356,7 +8356,7 @@
   "Clear from the list": "Uit de lijst halen",
   "Cleared from My turn": "Uit Mijn beurt gehaald",
   "Project for {repo}": "Project voor {repo}",
-  "{repo} linked to {name}": "{repo} gekoppeld aan {name}",
+  "Linked to {name}": "Gekoppeld aan {name}",
   "{repo} unlinked": "{repo} ontkoppeld",
   "<strong>{email}</strong> is not allowed on this server.": "<strong>{email}</strong> is niet toegestaan op deze server.",
   "Sign in with another email": "Inloggen met een ander e-mailadres",

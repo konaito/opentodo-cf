@@ -8356,7 +8356,7 @@
   "Clear from the list": "从列表中清除",
   "Cleared from My turn": "已从“轮到我”中清除",
   "Project for {repo}": "{repo} 的项目",
-  "{repo} linked to {name}": "已将 {repo} 关联到 {name}",
+  "Linked to {name}": "已关联到 {name}",
   "{repo} unlinked": "已取消关联 {repo}",
   "<strong>{email}</strong> is not allowed on this server.": "<strong>{email}</strong> 无权使用此服务器。",
   "Sign in with another email": "使用其他邮箱登录",

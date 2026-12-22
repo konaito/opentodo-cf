@@ -8356,7 +8356,7 @@
   "Clear from the list": "إزالة من القائمة",
   "Cleared from My turn": "أُزيل من «دوري»",
   "Project for {repo}": "مشروع {repo}",
-  "{repo} linked to {name}": "رُبط {repo} بـ {name}",
+  "Linked to {name}": "رُبط بـ {name}",
   "{repo} unlinked": "أُلغي ربط {repo}",
   "<strong>{email}</strong> is not allowed on this server.": "العنوان <strong>{email}</strong> غير مسموح به على هذا الخادم.",
   "Sign in with another email": "تسجيل الدخول ببريد إلكتروني آخر",

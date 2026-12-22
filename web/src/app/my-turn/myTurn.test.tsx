@@ -247,6 +247,17 @@ describe('failures', () => {
     await r.unmount()
   })
 
+  it('links the title to its source instead of naming it twice', async () => {
+    const same = await render(<WorkItemDetail item={sampleFailure()} />)
+    expect(same.container.querySelector('h3 a')!.getAttribute('href')).toBe('https://github.com/example/app/issues/12')
+    expect(same.container.textContent).not.toContain('Source')
+    await same.unmount()
+    const other = await render(<WorkItemDetail item={sampleItems()[0]} />)
+    expect(other.container.querySelector('h3 a')).toBeNull()
+    expect(other.container.textContent).toContain('Source')
+    await other.unmount()
+  })
+
   it('offers no project for an item without a repository, and says how often the work failed', async () => {
     const r = await render(<WorkItemDetail item={sampleFailure({ repo: null })} />)
     expect(r.container.querySelector('[data-work-project]')).toBeNull()

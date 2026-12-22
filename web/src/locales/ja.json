@@ -8356,7 +8356,7 @@
   "Clear from the list": "一覧から消す",
   "Cleared from My turn": "「自分の番」から消しました",
   "Project for {repo}": "{repo}のプロジェクト",
-  "{repo} linked to {name}": "{repo}を{name}に結び付けました",
+  "Linked to {name}": "{name}に結び付けました",
   "{repo} unlinked": "{repo}の結び付けを外しました",
   "<strong>{email}</strong> is not allowed on this server.": "<strong>{email}</strong>は、このサーバーで許可されていません。",
   "Sign in with another email": "別のメールアドレスでサインイン",

@@ -8356,7 +8356,7 @@
   "Clear from the list": "Aus der Liste entfernen",
   "Cleared from My turn": "Aus „Ich bin dran“ entfernt",
   "Project for {repo}": "Projekt für {repo}",
-  "{repo} linked to {name}": "{repo} mit {name} verknüpft",
+  "Linked to {name}": "Mit {name} verknüpft",
   "{repo} unlinked": "Verknüpfung von {repo} entfernt",
   "<strong>{email}</strong> is not allowed on this server.": "<strong>{email}</strong> ist auf diesem Server nicht zugelassen.",
   "Sign in with another email": "Mit einer anderen E-Mail-Adresse anmelden",

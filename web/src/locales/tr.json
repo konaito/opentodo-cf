@@ -8356,7 +8356,7 @@
   "Clear from the list": "Listeden kaldır",
   "Cleared from My turn": "Sıra bende listesinden kaldırıldı",
   "Project for {repo}": "{repo} projesi",
-  "{repo} linked to {name}": "{repo}, {name} ile bağlandı",
+  "Linked to {name}": "{name} ile bağlandı",
   "{repo} unlinked": "{repo} bağlantısı kaldırıldı",
   "<strong>{email}</strong> is not allowed on this server.": "<strong>{email}</strong> adresine bu sunucuda izin verilmiyor.",
   "Sign in with another email": "Başka bir e-postayla oturum aç",

@@ -8356,7 +8356,7 @@
   "Clear from the list": "Odebrat ze seznamu",
   "Cleared from My turn": "Odebráno ze seznamu Jsem na řadě",
   "Project for {repo}": "Projekt pro {repo}",
-  "{repo} linked to {name}": "{repo} propojeno s {name}",
+  "Linked to {name}": "Propojeno s {name}",
   "{repo} unlinked": "{repo} odpojeno",
   "<strong>{email}</strong> is not allowed on this server.": "<strong>{email}</strong> nemá na tento server povolený přístup.",
   "Sign in with another email": "Přihlásit se jiným e-mailem",
