@@ -11,7 +11,10 @@ import { listOf } from '../lib/lastList'
 import { keysOf } from '../lib/shortcuts'
 import { click, key, minWidthPx, render, type, waitFor } from '../ui/test-utils'
 import { taskDefaults } from './listActions'
+import CommandPalette from './palette/CommandPalette'
+import { addFromBar } from './palette/addFromBar'
 import { resetPanel } from './panel'
+import { withListDefaults } from './QuickAddSheet'
 import { VIEW_QUICK_ADD, navigate, parseRoute, routePath } from './router'
 import { Shell } from './Shell'
 import { Sidebar } from './Sidebar'
@@ -72,7 +75,7 @@ describe('the Urgent destination', () => {
     const r = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
     await waitFor(() => !!row(r.container), 'the destination')
     expect(badge(r.container)).toBeNull()
-    const shared = await createProject({ name: 'Shared' })
+    const shared = await createProject({ name: 'Theirs too' })
     const archived = await createProject({ name: 'Old' })
     await updateProject(archived, { archived: true })
     const parked = await createTask({ title: 'Parked', priority: 1, start: 'someday' })
@@ -81,7 +84,7 @@ describe('the Urgent destination', () => {
     await createTask({ title: 'Hidden', priority: 1, project_id: archived })
     const theirs = await createTask({ title: 'Theirs', priority: 1, project_id: shared, assignee_id: 'bob' })
     await waitFor(() => badge(r.container) === '3', 'three urgent tasks')
-    expect(row(r.container).querySelector('[data-count-tone="danger"]')!.className).toContain('text-danger')
+    expect(row(r.container).querySelector('[data-count-tone="danger"]')!.className).toContain('bg-danger')
     expect(row(r.container).textContent).toContain('3 open tasks')
     await act(async () => { await applyOps([remote('y1', theirs, 'completed_at', Date.now())]) })
     await waitFor(() => badge(r.container) === '2', 'completed on another device')
@@ -112,6 +115,19 @@ describe('Urgent works as the other built-in views', () => {
     expect(await resolveStartView()).toEqual({ kind: 'builtin', view: 'urgent', removed: false })
   })
 
+  it('opens from the command palette', async () => {
+    navigate({ view: 'inbox' })
+    const r = await render(<CommandPalette user={user} onClose={() => {}} showShortcuts={() => {}} />)
+    const field = () => document.querySelector<HTMLInputElement>('[data-palette] input, [data-palette] textarea')!
+    const option = () => [...document.querySelectorAll<HTMLElement>('[data-palette] [role="option"]')].find((o) => o.textContent?.includes('Go to Urgent'))
+    await waitFor(() => !!field(), 'the palette')
+    await type(field(), 'go to urg')
+    await waitFor(() => !!option(), 'Go to Urgent')
+    await click(option()!)
+    await waitFor(() => location.pathname === '/urgent', 'Urgent open')
+    await r.unmount()
+  })
+
   it('opens from the keyboard and by its address, offline', async () => {
     await createTask({ title: 'Now', priority: 1 })
     navigate({ view: 'upcoming' })
@@ -121,6 +137,21 @@ describe('Urgent works as the other built-in views', () => {
     await key(document.body, 'U', { shiftKey: true })
     await waitFor(() => location.pathname === '/urgent' && rowTitles(document).join() === 'Now', 'Urgent open')
     expect(row(document).getAttribute('aria-current')).toBe('page')
+    await r.unmount()
+  })
+
+  it('the add sheet of a phone and the command bar give priority 1 too, and a priority in the line wins', async () => {
+    expect(withListDefaults({ title: 'Sheet' }, { view: 'urgent' })).toMatchObject({ priority: 1 })
+    expect(withListDefaults({ title: 'Sheet', priority: 3 }, { view: 'urgent' })).toMatchObject({ priority: 3 })
+    await addFromBar({ title: 'Bar' }, { view: 'urgent' }, 'me')
+    await addFromBar({ title: 'Bar p3', priority: 3 }, { view: 'urgent' }, 'me')
+    const r = await render(<TaskListView route={{ view: 'urgent' }} userId="me" />)
+    await waitFor(() => rowTitles(r.container).join() === 'Bar', 'only the P1 task')
+    const field = r.container.querySelector<HTMLTextAreaElement>('[data-quick-add-row] [role=combobox]')!
+    await type(field, 'Later p3')
+    await key(field, 'Enter')
+    await waitFor(async () => (await db.tasks.count()) === 3, 'the typed line')
+    expect(Object.fromEntries((await db.tasks.toArray()).map((t) => [t.title, t.priority]))).toEqual({ Bar: 1, 'Bar p3': 3, Later: 3 })
     await r.unmount()
   })
 

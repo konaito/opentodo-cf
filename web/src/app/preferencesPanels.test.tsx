@@ -45,7 +45,7 @@ describe('Preferences rows', () => {
     const { container, unmount } = await render(<StartViewView views={[]} startView="projects" onChange={onChange} />)
     const select = container.querySelector('select[aria-label="Start view on this device"]') as HTMLSelectElement
     const builtIn = [...select.querySelectorAll('optgroup[label="Built-in"] option')].map((o) => o.textContent)
-    expect(builtIn.slice(0, 5)).toEqual(['My turn', 'Inbox', 'Today', 'Upcoming', 'All projects'])
+    expect(builtIn.slice(0, 6)).toEqual(['My turn', 'Inbox', 'Today', 'Upcoming', 'Urgent', 'All projects'])
     expect(select.value).toBe('projects')
     await choose(select, 'today')
     expect(onChange).toHaveBeenCalledWith('today')

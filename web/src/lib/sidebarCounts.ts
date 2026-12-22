@@ -18,7 +18,6 @@ export interface SidebarCounts {
   inbox: ReadonlySet<string>
   today: number
   assigned: number
-  /** The rows of Urgent: deferred and parked ones too (urgent-view D1). */
   urgent: number
   /** Open, active top-level tasks of each project (deferred and parked ones are not counted). */
   own: ReadonlyMap<string, number>

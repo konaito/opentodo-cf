@@ -5460,9 +5460,6 @@
   "Delete workspace": [
     "web/src/lib/settingsCopy.ts"
   ],
-  "Delete your account?": [
-    "web/src/app/AccountSettings.tsx"
-  ],
   "Delete {email}?": [
     "web/src/app/UsersPanel.tsx"
   ],
@@ -5516,9 +5513,6 @@
   ],
   "Deletes earlier (superseded) versions of your titles, descriptions and names from the server's history, including any plaintext from before encryption was on. Revision history for those fields is gone afterwards. Backups made before now, and copies of the database, may still contain plaintext: delete them if that matters to you.": [
     "web/src/app/EncryptionPanel.tsx"
-  ],
-  "Deletes your tasks, notes, workspaces, and uploaded files forever.": [
-    "web/src/lib/settingsCopy.ts"
   ],
   "Deleting…": [
     "web/src/app/AccountSettings.tsx",
@@ -14552,9 +14546,6 @@
   "Permanently delete “{title}”? This cannot be undone.": [
     "web/src/app/TrashView.tsx"
   ],
-  "Permanently erase your account and all synced data from this server.": [
-    "web/src/lib/settingsCopy.ts"
-  ],
   "Permission: {label}": [
     "web/src/app/NotificationsSettings.tsx"
   ],
@@ -21327,9 +21318,6 @@
   "This permanently deletes the account and all of its data on the server: tasks, projects (including projects it shared with others), sessions and tokens. It cannot be undone; only a backup can bring it back. Copies on their own devices are not wiped.": [
     "web/src/app/UsersPanel.tsx"
   ],
-  "This permanently erases your account, tasks, notes, shared project ownership, and attachments from the server. This cannot be undone.": [
-    "web/src/app/AccountSettings.tsx"
-  ],
   "This person is not a member of the workspace. Ask the workspace owner to add them first.": [
     "web/src/lib/i18n/errors.ts"
   ],
@@ -22474,9 +22462,6 @@
   ],
   "Type to find or create a label…": [
     "web/src/app/LabelPicker.tsx"
-  ],
-  "Type {email} to confirm": [
-    "web/src/app/AccountSettings.tsx"
   ],
   "Typed values every task of this project can hold, shown in the task panel, on cards and in the columns layout, and usable in filters. At most {max} fields.": [
     "web/src/app/FieldsDialog.tsx"

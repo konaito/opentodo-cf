@@ -4,7 +4,7 @@
 
 ## D2. The count is a red pill
 
-`SidebarItem` gets `countTone="danger"`, which draws its count as a pill in the existing `danger` on `danger-soft` pair. Its accessible name, the icon rail and the native sidebar use the same count as Inbox and Today. The sidebar counts preference does not change it.
+`SidebarItem` gets `countTone="danger"`, which draws its count in `canvas` on `danger`. The softer `danger-soft` was tried first: on the sidebar it was too close to the background to look like a badge. Its accessible name, the icon rail and the native sidebar use the same count as Inbox and Today. The sidebar counts preference does not change it.
 
 ## D3. The eighth destination
 

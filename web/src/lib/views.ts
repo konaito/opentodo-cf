@@ -39,7 +39,6 @@ type DatedTask = Pick<Task, 'completed_at' | 'due' | 'deadline' | 'start'> & { p
 type StartTask = Pick<Task, 'start' | 'start_time'>
 
 /** Parked in Someday. */
-/** Urgent (urgent-view D1): an open task of the highest priority, whatever its date, start or assignee. */
 export const isUrgent = (item: Pick<Task, 'priority' | 'completed_at'>): boolean => item.priority === 1 && !item.completed_at
 export const isSomeday = (item: StartTask): boolean => item.start === 'someday'
 /** A start today with a time still ahead (start-time D2): deferred until that time. */
