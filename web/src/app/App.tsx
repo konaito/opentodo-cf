@@ -14,8 +14,7 @@ import { requestPersistentStorage } from '../lib/db'
 import { adoptProfile, loadEncryptionState, useEncryption } from '../lib/e2ee'
 import { setCurrentUserId } from '../lib/sharing'
 import { onSignOutElsewhere, setSyncAccount, startSync, stopSync, useSyncStatus } from '../lib/sync'
-import { startRelay } from '../lib/relay'
-import { RelayConfirm } from './RelayConfirm'
+import { RelayConfirm, useRelay } from './relayParts'
 import { AppBadgeSync } from './AppBadgeSync'
 import { ShellChannelGate } from './ShellChannelGate'
 import type { AuthStatus, User } from '../lib/types'
@@ -248,9 +247,7 @@ export function App() {
     if (syncWanted) startSync()
     else stopSync()
   }, [syncWanted])
-  // The device relay answers AI connectors from the syncing tab while this
-  // device is opted in and unlocked (mcp-device-relay).
-  useEffect(() => (syncWanted ? startRelay() : undefined), [syncWanted])
+  useRelay(syncWanted)
 
   // Another tab signed out and cleared the local data: this one reloads to the sign-in screen.
   useEffect(() => onSignOutElsewhere(() => window.location.reload()), [])

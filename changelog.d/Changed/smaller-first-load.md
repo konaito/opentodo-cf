@@ -1,0 +1,1 @@
+- **The first load is about 9 KB smaller.** The row's title editor, the goals strip on Today and the device relay load on their own after the first screen. They are stored with the app, so they work offline as before.

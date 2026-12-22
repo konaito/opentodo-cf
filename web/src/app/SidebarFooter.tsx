@@ -18,7 +18,7 @@ import { NotificationBell } from './NotificationBell'
 import { MoreFeaturesButton } from './MoreFeaturesEntry'
 import { navigate, type Route } from './router'
 import { SyncStatus } from './SyncStatus'
-import { RelayIndicator } from './RelayIndicator'
+import { RelayIndicator } from './relayParts'
 import { BreakPill, RunningPill, TrackingAnnouncer, useBreakShown, useRunning } from './TrackingIndicator'
 import { SidebarBrandLine } from './SidebarBrandLine'
 

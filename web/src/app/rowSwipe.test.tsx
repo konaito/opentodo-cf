@@ -19,6 +19,7 @@ import { UndoToast } from './bulk/UndoToast'
 import { panelTaskId, resetPanel } from './panel'
 import { TaskListView } from './TaskListView'
 import { TaskRow } from './TaskRow'
+import { InlineEditor } from './task-list/useListScreen'
 
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', created_at: 0 } as unknown as User
@@ -77,6 +78,7 @@ async function swipe(el: HTMLElement, xs: number[], { y = 0, ms = 120, settles =
 describe('swipe actions on a touch list', () => {
   it('releasing a short left swipe edits the title immediately', async () => {
     const [a, b] = await inbox('First task', 'Second task')
+    await InlineEditor.preload()
     await swipe(row(b), [-20, -64], { settles: false })
     const editor = row(b).querySelector<HTMLInputElement>('[data-inline-title]')
     expect(editor?.value).toBe('Second task')
