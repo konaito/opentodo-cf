@@ -11,7 +11,7 @@ order: 20
 
 <picture><source srcset="images/my-turn-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/my-turn-light.webp" alt="My turn with the groups Decide, Together and In the background; a question from observation is open in the panel, with Answer in observation and Open conversation at the bottom."></picture>
 
-My turn is the first item in the sidebar and the screen the app opens on, until you [choose another start view](saved-views.md). It lists the work that needs a person, in three groups:
+My turn is the first item in the sidebar and the screen the app opens on, until you [choose another start view](saved-views.md). On a phone it is the first tab. It lists the work that needs a person, in three groups:
 
 | Group | Holds |
 | --- | --- |
@@ -40,6 +40,8 @@ Items from observation don't belong to a project, so they are hidden while a pro
 ## Answer an item
 
 Choose an item from observation to see what is asked, where it came from and what would be sent. **Answer in observation** opens it there, where you answer it. **Open conversation** opens the conversation of its run, when there is one. Nothing is copied into your tasks.
+
+The screen reads at most 200 open items and the 200 newest runs. **Older items are in observation.** under the list means there are more than that.
 
 ## Connect observation
 

@@ -292,10 +292,10 @@ browser() {
 
   ab reload >/dev/null 2>>"$log"
   wait_app
-  open_inbox
+  ab wait 1000 >/dev/null 2>>"$log"
   found=$(page find-task.js "$(jq -cn --arg t "$title" '{title: $t, timeoutMs: 20000}')")
-  if jq -e '.found' >/dev/null 2>&1 <<<"$found"; then pass=true; else pass=false; fi
-  record B5 "$pass" "task: still listed and served by the API after reload" "$found"
+  if jq -e '.found' >/dev/null 2>&1 <<<"$found" && [[ $(ab get url 2>>"$log") == "$base/" ]]; then pass=true; else pass=false; fi
+  record B5 "$pass" "task: a reload stays on the Inbox, with the task still listed and served by the API" "$found"
   shot 04-after-reload
 
   if [[ $target == prod ]]; then
@@ -327,7 +327,7 @@ expect_my_turn() {
 }
 
 my_turn() {
-  local observation size width tabs
+  local observation size width app_tab before opened tab
   observation=$(jq -r .OBSERVATION_URL <<<"$fake_env")
   ab set viewport 1280 800 >/dev/null 2>>"$log"
   browser_open=1
@@ -364,11 +364,15 @@ my_turn() {
     ab wait 500 >/dev/null 2>>"$log"
     expect_my_turn "M5-$width" "an item opens with the link to answer it, at $width px" ".detail == \"intervention:h_000000000001:1:approval\" and .answerHref == \"$observation/inbox/h_000000000001%3A1%3Aapproval\"" "$(see)"
     shot "m5-$width-item"
+    before=$(ab tab list --json 2>>"$log" | jq -c '.data.tabs')
+    app_tab=$(jq -r '.[] | select(.active) | .tabId' <<<"$before")
     ab click '[data-work-open]' >/dev/null 2>>"$log"
     ab wait 1000 >/dev/null 2>>"$log"
-    tabs=$(ab tab list 2>>"$log")
-    if grep -qF "$observation/inbox/h_000000000001%3A1%3Aapproval" <<<"$tabs"; then pass=true; else pass=false; fi
-    record "M6-$width" "$pass" "my turn: the link opens the item in observation at $width px" "$(jq -Rsc . <<<"$tabs")"
+    opened=$(ab tab list --json 2>>"$log" | jq -c --argjson before "$before" '[.data.tabs[] | select(.tabId as $id | $before | all(.tabId != $id)) | {tabId, url}]')
+    if jq -e --arg url "$observation/inbox/h_000000000001%3A1%3Aapproval" 'length == 1 and .[0].url == $url' >/dev/null 2>&1 <<<"$opened"; then pass=true; else pass=false; fi
+    record "M6-$width" "$pass" "my turn: the link opens one new tab, at the item in observation, at $width px" "$opened"
+    ab tab "$app_tab" >/dev/null 2>>"$log"
+    for tab in $(jq -r '.[].tabId' <<<"$opened"); do ab tab close "$tab" >/dev/null 2>>"$log"; done
   done
 
   scenario hostile

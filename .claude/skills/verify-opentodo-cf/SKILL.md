@@ -51,7 +51,7 @@ The map of user-facing features and their checks is in [`features/README.md`](fe
 | B3 | first-run setup | if `[data-setup]` shows: the prior `user_prefs.first_run`/`welcome` are read from `POST /api/v1/sync`, then `[data-setup-skip]` closes it |
 | M1 (local) | My turn is the first screen | the app opens at `/my-turn`; `GET /api/v1/my-turn` answers `off`, the page is `[data-empty-state="my-turn"]` and shows no failure |
 | B4 | quick add | from the Inbox (`[data-destination=inbox]`): the title `verify-opentodo-cf <run>` typed into the quick add + Enter shows `li[data-task-id]` with that `[data-row-title]`, and `GET /api/v1/tasks` returns the same id |
-| B5 | reload | the same row and API entry after a reload |
+| B5 | reload | the app stays on the Inbox, with the same row and API entry |
 | B6 (prod) | D1 | `cf d1 query` (read-only `SELECT`) finds exactly one `users` row for `OTCF_EMAIL` |
 | B7 | service worker | registration `active == "activated"`, IndexedDB `opentodo-app`/`trust`/`record` has `lastCheck.passed === true` with no `cause`. A `changed-file` cause names its path in `changedFile`. `probe` records each root file fetched with `redirect: 'error'`, the way the worker's install fetches them |
 
@@ -65,7 +65,7 @@ The browser runs in a fresh agent-browser session `otcf-verify-<run>` (headless,
 | M3-… | `timeout`, `down`, `forbidden`, `login`, `html` | `[data-my-turn-failure]` names `timeout`, `unreachable`, `refused`, `refused`, `unreadable` |
 | M4-1280, M4-390 | several items | four rows in `[data-lane=decide]`, and `[data-lane=running]` |
 | M5-1280, M5-390 | choosing an item | `[data-work-detail]` opens and `[data-work-open]` links to the item's page in observation |
-| M6-1280, M6-390 | following the link | a tab is open at that address |
+| M6-1280, M6-390 | following the link | exactly one tab more than before the click, at that address; it is closed again |
 | M7 | HTML, Markdown, instructions and `javascript:` links in outside text | shown as text: no element, no script run |
 
 Every check of M2 to M7 also fails when the service token appears in the answer, the page or `localStorage`, or when the page scrolls sideways.

@@ -1,6 +1,4 @@
-// My turn (OpenSpec change my-turn): the work that needs a person, from two places.
-// Tasks are this app's own; the rest is read from observation through the server and
-// kept in memory only, never written to the op log.
+// Privacy: what observation answers stays in memory, never in the op log or on the device.
 import { ApiError, isNetworkError, request } from './api'
 import { getMeta, setMeta } from './db'
 import { labelKey } from './labels'
@@ -22,7 +20,6 @@ export interface WorkItem {
   request: { target: string; method: string; path: string; fields: { name: string; value: string }[] } | null
   artifacts: string[]
   conversationUrl: string | null
-  /** The item's page in observation, where it is answered. */
   url: string
   createdAt: string | null
   expiresAt: string | null
@@ -35,11 +32,9 @@ export type ObservationView = { conversationsUrl: string | null } & (
 )
 
 export interface WorkFeed {
-  /** Null until the server answered once. */
   state: ObservationView['state'] | null
   reason: FailureReason | null
   conversationsUrl: string | null
-  /** The last items read; a failure keeps them. */
   items: WorkItem[]
   truncated: boolean
 }
@@ -68,7 +63,6 @@ async function read(): Promise<void> {
   }
 }
 
-/** Reads the feed, one request at a time and at most once per MIN_GAP_MS; `now` is a person asking. */
 export function refreshWorkFeed(now = false): Promise<void> {
   if (reading) return reading
   if (!now && workFeed.get().state !== null && Date.now() - lastRead < MIN_GAP_MS) return Promise.resolve()
@@ -79,7 +73,6 @@ export function refreshWorkFeed(now = false): Promise<void> {
 
 export type TaskLane = 'decide' | 'together' | 'running'
 
-/** The label names that put a task in a lane, in English and Japanese (my-turn D3). */
 const LANE_LABELS: Readonly<Record<TaskLane, readonly string[]>> = {
   decide: ['Decide', '判断する'],
   together: ['Together', '一緒に作る'],
@@ -87,7 +80,6 @@ const LANE_LABELS: Readonly<Record<TaskLane, readonly string[]>> = {
 }
 const LANE_ORDER: readonly TaskLane[] = ['decide', 'together', 'running']
 
-/** The lane each label puts its tasks in, by label id. */
 export function laneLabels(labels: readonly Label[]): ReadonlyMap<string, TaskLane> {
   const laneOf = new Map<string, TaskLane>()
   for (const lane of LANE_ORDER) {
@@ -97,7 +89,6 @@ export function laneLabels(labels: readonly Label[]): ReadonlyMap<string, TaskLa
   return laneOf
 }
 
-/** The open tasks of each lane; a task with labels of several lanes is in the first one only. */
 export function taskLanes(tasks: readonly Task[], laneOf: ReadonlyMap<string, TaskLane>): Record<TaskLane, Task[]> {
   const out: Record<TaskLane, Task[]> = { decide: [], together: [], running: [] }
   for (const task of tasks) {

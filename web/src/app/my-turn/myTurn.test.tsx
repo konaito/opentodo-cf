@@ -9,7 +9,7 @@ import type { Label, Task } from '../../lib/types'
 import { click, render, waitFor } from '../../ui/test-utils'
 import { parseRoute, routePath } from '../router'
 import { MyTurnView } from './MyTurnView'
-import { sampleItems } from './sampleItems'
+import { sampleItems } from '../stories/sampleWorkItems'
 import { WorkItemDetail } from './WorkItemPanel'
 
 let n = 0
@@ -51,6 +51,14 @@ describe('My turn', () => {
     expect(r.container.textContent).not.toContain('Unlabelled')
     await click(r.container.querySelector<HTMLElement>('[data-empty-action]')!)
     expect(location.pathname).toBe('/today')
+    await r.unmount()
+  })
+
+  it.each([true, false])('says that older items were left out only when they were: %s', async (truncated) => {
+    answer({ state: 'ready', conversationsUrl: null, items: sampleItems(), truncated })
+    const r = await render(<MyTurnView />)
+    await waitFor(() => !!lane(r.container, 'decide'), 'the items')
+    expect(r.container.textContent!.includes('Older items are in observation.')).toBe(truncated)
     await r.unmount()
   })
 

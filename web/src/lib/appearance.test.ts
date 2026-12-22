@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { BUILTIN_THEMES, readThemeChoices, setDefaultThemeChoice, setInstanceThemeChoice, setThemeChoice } from './theme/choice'
 import { NO_INSTANCE_THEMES, parseInstanceThemes, type InstanceThemes } from './theme/choice'
 import type { AppliedTheme } from './theme/apply'
-import { applyAppearance, setAppearanceThemes, CACHE_KEY, cachedCustom, deriveCustom, setCustomAccent, destinationOrder, destinationsIn, lightBar, moveDestination, orderDestinations, readAppearance, readSidebarCounts, setAppearance, setSidebarCounts, tabBarDestinations } from './appearance'
+import { applyAppearance, setAppearanceThemes, CACHE_KEY, cachedCustom, deriveCustom, setCustomAccent, destinationOrder, destinationsIn, lightBar, moveDestination, nativeTabDestinations, orderDestinations, readAppearance, readSidebarCounts, setAppearance, setSidebarCounts, tabBarDestinations } from './appearance'
 import { db } from './db'
 import { applyOps, resetDeviceId } from './ops'
 import { DARK_BAR, DEFAULT_ACCENT, LIGHT_BAR } from '../ui/tokens/accents'
@@ -88,9 +88,12 @@ describe('orderDestinations (sidebar-polish 3.1)', () => {
     expect(stored.at(-1)).toBe('hologram')
   })
   it('the phone tab bar keeps Inbox, Today and Upcoming in that order, and nothing else', () => {
-    expect(tabBarDestinations(null)).toEqual(['inbox', 'today', 'upcoming'])
+    expect(tabBarDestinations(null)).toEqual(['my-turn', 'today', 'upcoming'])
+    expect(tabBarDestinations({ sidebar_order: '' })).toEqual(['my-turn', 'today', 'upcoming'])
+    expect(tabBarDestinations({ sidebar_order: 'inbox,my-turn,today,upcoming,anytime,calendar,views' })).toEqual(['inbox', 'my-turn', 'today'])
     expect(tabBarDestinations({ sidebar_order: 'today,inbox,someday,upcoming,calendar' })).toEqual(['today', 'inbox', 'upcoming'])
-    expect(tabBarDestinations({ sidebar_order: 'calendar,upcoming' })).toEqual(['upcoming', 'inbox', 'today'])
+    expect(nativeTabDestinations(null)).toEqual(['inbox', 'today', 'upcoming'])
+    expect(nativeTabDestinations({ sidebar_order: 'my-turn,calendar,upcoming' })).toEqual(['upcoming', 'inbox', 'today'])
   })
 })
 

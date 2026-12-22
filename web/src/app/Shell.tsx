@@ -15,7 +15,7 @@ import type { User } from '../lib/types'
 import { openStartView, recordList } from './startView'
 import { describeRejected } from '../lib/sharing'
 import { useSyncStatus } from '../lib/sync'
-import { canonicalPath, navigate, offersQuickAdd, useRoute, type Route } from './router'
+import { canonicalPath, inboxWasChosen, navigate, offersQuickAdd, useRoute, type Route } from './router'
 import { useProjectViewMode } from '../lib/liveData'
 import type { ListRoute } from './task-list/useListModel'
 import { SIDEBAR_COLLAPSED_REM, SIDEBAR_DEFAULT_REM, SIDEBAR_MAX_REM, SIDEBAR_MIN_REM, setSidebarCollapsed, setSidebarWidth } from './sidebarLayout'
@@ -342,7 +342,7 @@ export function Shell({ user, onLogout }: { user: User; onLogout: () => void }) 
     const canonical = canonicalPath(location.pathname)
     if (canonical && canonical !== location.pathname) history.replaceState(null, '', `${canonical}${location.search}`)
     if (openAddressItem()) return
-    if (location.pathname !== '/') return
+    if (location.pathname !== '/' || inboxWasChosen()) return
     let cancelled = false
     launching.current = true; void openStartView({ replace: true, still: () => !cancelled && location.pathname === '/' }).finally(() => { launching.current = false })
     return () => {

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The phone drawer (OpenSpec change phone-v2, design D7): below 768 px, under a tab
-// bar with Today, Inbox and Upcoming, the drawer lists only the primary destinations
+// bar with three lists, the drawer lists only the primary destinations
 // the bar lacks, then More, Favourites, Projects, Labels and Filters as 48 px rows in
 // one scroller, with the account footer pinned; choosing a destination closes it.
 import 'fake-indexeddb/auto'
@@ -42,12 +42,12 @@ const primary = () => [...document.querySelectorAll('nav[data-sidebar-primary] [
 
 describe('the phone drawer at 390 px', () => {
   // fewer-destinations D7: the drawer lists what the tab bar lacks, in every mode.
-  it('Anytime, Calendar and Views, and no Today, Inbox or Upcoming (the tab bar has them), in every mode', async () => {
+  it('the Inbox, Anytime, Calendar and Views, and no My turn, Today or Upcoming (the tab bar has them), in every mode', async () => {
     for (const mode of ['companion', 'first'] as const) {
       await setMethodMode(mode)
       const r = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
       await waitFor(() => primary().length >= 3)
-      expect(primary().map((p) => p.split(',')[0])).toEqual(['My turn', 'Anytime', 'Calendar', 'Views'])
+      expect(primary().map((p) => p.split(',')[0])).toEqual(['Inbox', 'Anytime', 'Calendar', 'Views'])
       await r.unmount()
     }
   })

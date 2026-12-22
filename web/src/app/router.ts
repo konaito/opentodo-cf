@@ -13,7 +13,6 @@ export const STATS_PERIODS: readonly DashboardPeriod[] = ['today', 'this-week', 
 
 export type Route =
   | { view: 'inbox' }
-  // My turn (my-turn D1): the work that needs a person, at /my-turn; /my-turn/<project> keeps one project's.
   | { view: 'my-turn'; project?: string }
   | { view: 'today' }
   | { view: 'upcoming' }
@@ -582,6 +581,12 @@ if (typeof window !== 'undefined') {
   })
 }
 
+const CHOSEN_INBOX = 'chosenInbox'
+
+export function inboxWasChosen(): boolean {
+  return !!(history.state as Record<string, unknown> | null)?.[CHOSEN_INBOX]
+}
+
 /** Go to a route; `replace` swaps the current history entry (the start view on launch, leaving the capture screen). */
 export function navigate(r: Route, opts: { replace?: boolean; resetScroll?: boolean } = {}): void {
   // A closed overlay's history.go() is still on its way: it would step back over the new entry.
@@ -593,8 +598,9 @@ export function navigate(r: Route, opts: { replace?: boolean; resetScroll?: bool
   // so Back returns to the page the overlay was opened from, not to a stale marker. (A marker
   // kept across a reload sits over the page's own entry: replacing it leaves Back on that page.)
   const onMarker = ((history.state as { overlay?: number } | null)?.overlay ?? 0) > 0
-  if (opts.replace || onMarker) history.replaceState(null, '', path)
-  else history.pushState(null, '', path)
+  const state = path === '/' ? { [CHOSEN_INBOX]: true } : null
+  if (opts.replace || onMarker) history.replaceState(state, '', path)
+  else history.pushState(state, '', path)
   step = opts.replace ? 'replace' : 'push'
   const from = current
   track(path)

@@ -815,7 +815,6 @@ export function isKnownStartView(v: string, viewIds: readonly string[]): boolean
   return (BUILTIN_START_VIEWS as readonly string[]).includes(v) || Object.hasOwn(FOLDED_START_VIEWS, v)
 }
 
-/** Where a device that never chose opens (my-turn D2). */
 export const DEFAULT_START_VIEW: BuiltinStartView = 'my-turn'
 
 export async function getStartView(): Promise<StartView> {

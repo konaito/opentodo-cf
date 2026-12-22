@@ -9,7 +9,7 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ShellCounts, ShellFindQuery, ShellFrame, ShellListView, ShellNavigate, ShellQuickAdd, ShellQuickAddLine, ShellShortcut, ShellSidebarView, ShellTabPress, ShellTaskIntent, ShellUndo } from '../generated/bridge'
 import { lazy } from '../lib/lazy'
-import { appearanceNow, effectiveSide, onAppearanceApplied, tabBarDestinations } from '../lib/appearance'
+import { appearanceNow, effectiveSide, onAppearanceApplied, nativeTabDestinations } from '../lib/appearance'
 import { useUpdateReason } from '../lib/appUpdate'
 import { encryptionSnapshot, useEncryption } from '../lib/e2ee'
 import { useLiveTasks } from '../lib/liveTasks'
@@ -47,7 +47,7 @@ export function useShellCounts(): ShellCounts | null {
   const today = useToday()
   const enc = useEncryption()
   const locked = enc.enabled && !enc.unlocked
-  const order = tabBarDestinations(useUserPrefsRow()).join()
+  const order = nativeTabDestinations(useUserPrefsRow()).join()
   const [titles, setTitles] = useState(false)
   useEffect(() => {
     let on = true

@@ -14,7 +14,7 @@ import { useRoute } from '../../app/router'
 import { PhoneHeader } from './PhoneHeader'
 
 /** The screens of the tab bar, whose bar offers Search. */
-const TAB_SCREENS = new Set(['today', 'upcoming', 'inbox', 'projects'])
+const TAB_SCREENS = new Set(['my-turn', 'today', 'upcoming', 'inbox', 'projects'])
 
 /** What scrolls `el`: the nearest ancestor that scrolls, or null for the window. */
 export function scrollParent(el: HTMLElement): HTMLElement | null {

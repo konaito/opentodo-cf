@@ -1,6 +1,4 @@
-// One item of observation in the panel slot (OpenSpec change my-turn): what to decide,
-// where it came from and what would be sent, then the link to answer it. Everything it
-// shows was written elsewhere, so it is drawn as text only, never as Markdown.
+// Everything shown here was written outside this app: draw it as text, never as Markdown or HTML.
 import { useEffect, type ReactNode } from 'react'
 import { formatInstant } from '../../lib/dates'
 import { t } from '../../lib/i18n'

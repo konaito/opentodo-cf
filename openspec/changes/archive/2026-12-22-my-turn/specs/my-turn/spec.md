@@ -30,7 +30,11 @@ While My turn is open, choosing a project in the sidebar SHALL narrow the list t
 - **THEN** one control names the three items without a project, and pressing it shows the whole list
 
 ### Requirement: Reading observation
-The Workers edition SHALL serve `GET /api/v1/my-turn` to a signed-in person only. With `OBSERVATION_URL` unset it SHALL answer `off` and make no request. Otherwise it SHALL read observation's pending interventions, executions and hooks once each, without retrying, with one time limit, and SHALL answer `ready` with items or `failed` with one of `timeout`, `unreachable`, `refused`, `unreadable` or `misconfigured`. The service token SHALL never be in a response or a log. The route SHALL store nothing and wake no Durable Object.
+The Workers edition SHALL serve `GET /api/v1/my-turn` to a signed-in person only. With `OBSERVATION_URL` unset it SHALL answer `off` and make no request. Otherwise it SHALL read observation's pending interventions, executions and hooks once each, without retrying, with one time limit, and SHALL answer `ready` with items or `failed` with one of `timeout`, `unreachable`, `refused`, `unreadable` or `misconfigured`. The service token SHALL never be in a response or a log. The route SHALL store nothing and wake no Durable Object. When the interventions or the executions fill the page of 200 it reads, the answer SHALL say so and My turn SHALL say that older items are in observation.
+
+#### Scenario: More runs than one page
+- **WHEN** observation answers 200 executions
+- **THEN** My turn says below the list that older items are in observation
 
 #### Scenario: Token refused
 - **WHEN** observation answers 403, or Cloudflare Access redirects to its login page

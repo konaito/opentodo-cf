@@ -1,6 +1,3 @@
-// My turn (OpenSpec change my-turn): what needs a person, in three groups. Tasks are
-// ordinary rows with the list keys; what observation holds is read through the server
-// (lib/myTurn.ts), opens in the panel slot and is answered in observation.
 import { use, useCallback, useEffect, useMemo, useState } from 'react'
 import { formatInstant } from '../../lib/dates'
 import { blockedMap } from '../../lib/dependencies'
@@ -53,11 +50,11 @@ function failureText(reason: FailureReason): string {
 
 const runStateName = (item: WorkItem) => (item.runState === 'queued' ? t('Queued') : t('Running'))
 
-function WorkItemRow({ item, open }: { item: WorkItem; open: boolean }) {
+function WorkItemRow({ item, open, onOpen }: { item: WorkItem; open: boolean; onOpen: () => void }) {
   const draw = use(ItemRowDrawContext)
   const line = item.kind === 'run' ? null : item.question ?? item.error
   const status = item.kind === 'run' ? runStateName(item) : item.expiresAt ? t('until {when}', { when: formatInstant(Date.parse(item.expiresAt), 'date') }) : kindName(item.kind)
-  const show = () => openPanel(workPanelKey(item.id), () => <WorkItemPanel id={item.id} />)
+  const show = () => { onOpen(); openPanel(workPanelKey(item.id), () => <WorkItemPanel id={item.id} />) }
   if (draw) {
     return draw({ id: item.id, title: itemTitle(item), line: line ? `${status} · ${line}` : status, mark: <Icon name={ICONS[item.kind]} />, end: null, selected: open, onHold: show, attrs: { 'data-work-item': item.id } })
   }
@@ -98,7 +95,6 @@ export function MyTurnView({ project }: { project?: string }) {
     return { decide: keep(all.decide), together: keep(all.together), running: keep(all.running) }
   }, [input, laneOf, project, projects])
 
-  // observation names no project, so its items leave a filtered page and are counted instead.
   const items = project ? NO_ITEMS : feed.items
   const itemsOf = useMemo(() => ({
     decide: items.filter((i) => i.lane === 'decide'),
@@ -150,7 +146,7 @@ export function MyTurnView({ project }: { project?: string }) {
           </div>
           {(lane !== 'running' || runningOpen) && (
             <ul>
-              {itemsOf[lane].map((item) => <WorkItemRow key={item.id} item={item} open={openKey === workPanelKey(item.id)} />)}
+              {itemsOf[lane].map((item) => <WorkItemRow key={item.id} item={item} open={openKey === workPanelKey(item.id)} onOpen={() => setSelected(null)} />)}
               {lanes[lane].map((task) => (
                 <TaskRow key={task.id} task={task} project={task.project_id ? projectMap.get(task.project_id) : undefined}
                   labels={resolveLabels(task.labels, labelMap)} showProject={!project} selected={task.id === selected} timeColumn={timeColumn} slotsOff={slotsOff}

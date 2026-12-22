@@ -185,7 +185,7 @@ async function readObservation(env: Env, now: number): Promise<ObservationView> 
       ...interventions.map((row) => interventionItem(row, origin)),
       ...executions.map((row) => executionItem(row, hookNames, origin, now)),
     ].filter((item) => item !== null);
-    return { conversationsUrl, state: 'ready', items, truncated: interventions.length === PAGE };
+    return { conversationsUrl, state: 'ready', items, truncated: interventions.length === PAGE || executions.length === PAGE };
   } catch (err) {
     if (err instanceof ReadFailure) return { conversationsUrl, state: 'failed', reason: err.reason };
     throw err;

@@ -46,7 +46,7 @@ The sidebar SHALL list the primary destinations that are shown in this order:
 - destinations missing from it follow in the default order;
 - ids a client does not know, and ids of places that are no longer destinations, are ignored and kept.
 
-The order is an additive field of the user's preferences row, separate from the promotion list: written offline through the outbox, converging by last-writer-wins on the whole order, and included in the export. It SHALL apply in every "How you work" mode. On a phone the tab bar lists Inbox, Today and Upcoming in this order, then Search, which is not a destination and stays last; the bar does not gain further destinations. The drawer lists the remaining primary destinations in the stored order and does not repeat the three the bar holds. The bar reads the stored order from the local preferences row, so it is right offline and follows a reorder from another device after sync.
+The order is an additive field of the user's preferences row, separate from the promotion list: written offline through the outbox, converging by last-writer-wins on the whole order, and included in the export. It SHALL apply in every "How you work" mode. On a phone the tab bar holds the first three of My turn, Inbox, Today and Upcoming in this order, or My turn, Today and Upcoming while no order is stored, then Projects, which stays last; the bar does not gain further destinations. The native frame's bar (`native-surfaces`) holds Inbox, Today and Upcoming in this order. The drawer lists the remaining primary destinations in the stored order and does not repeat the three the bar holds. The bar reads the stored order from the local preferences row, so it is right offline and follows a reorder from another device after sync.
 
 #### Scenario: Move Today first
 - **WHEN** the user moves Today above Inbox with Move up in Settings → Appearance
@@ -54,7 +54,7 @@ The order is an additive field of the user's preferences row, separate from the 
 
 #### Scenario: Phone tab bar follows the order
 - **WHEN** the user moved Today above Inbox and opens the app on a 390 px phone
-- **THEN** the tab bar shows Today, Inbox, Upcoming and Search, and the drawer lists My turn, Anytime, Calendar and Views without repeating those three
+- **THEN** the tab bar shows My turn, Today, Inbox and Projects, and the drawer lists Upcoming, Anytime, Calendar and Views without repeating those three
 
 #### Scenario: Keyboard
 - **WHEN** focus is on the Calendar row of the list and the user presses Alt+↑ twice

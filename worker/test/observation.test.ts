@@ -145,11 +145,9 @@ describe('GET /api/v1/my-turn', () => {
     expect(calls).toHaveLength(3);
   }, 20_000);
 
-  it('says older items exist only when the open interventions fill a page', async () => {
-    scenario = 'long-history';
-    expect((await read(connected)).json.truncated).toBe(false);
-    scenario = 'full-inbox';
-    expect((await read(connected)).json.truncated).toBe(true);
+  it.each([['many', false], ['full-inbox', true], ['long-history', true]])('%s: older items were left out is %s', async (name, truncated) => {
+    scenario = name;
+    expect((await read(connected)).json.truncated).toBe(truncated);
   });
 
   it('passes outside text on as text and drops links that are not http', async () => {

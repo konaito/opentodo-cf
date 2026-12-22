@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Start view per device
-The user SHALL be able to choose any built-in or saved view, or a display route (OpenSpec `display-mode`: Today, Upcoming, a project or a saved view in display mode), as the start view that opens on launch. The choice SHALL be a per-device preference that persists across reloads and is not synced. A device that never chose SHALL open on My turn (`my-turn`). If the chosen saved view or project is deleted, the device SHALL fall back to the Inbox.
+The user SHALL be able to choose any built-in or saved view, or a display route (OpenSpec `display-mode`: Today, Upcoming, a project or a saved view in display mode), as the start view that opens on launch. The choice SHALL be a per-device preference that persists across reloads and is not synced. A device that never chose SHALL open on My turn (`my-turn`). A reload of the Inbox the user went to SHALL stay on the Inbox. If the chosen saved view or project is deleted, the device SHALL fall back to the Inbox.
 
 #### Scenario: Open on a saved view
 - **WHEN** the user sets "Work tomorrow" as the start view on their laptop and relaunches the app
