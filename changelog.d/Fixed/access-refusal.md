@@ -1,0 +1,2 @@
+- **An address that isn't allowed is told so (Workers edition).** When Cloudflare Access let you in with an address the server doesn't allow, the sign-in screen kept returning to itself. It now names the address and lets you sign in with another one, and its button reaches the login even when the app is stored on the device.
+- **Signing out signs you out of Cloudflare Access as well (Workers edition).** The app's own Access session stayed after a sign-out. A device that isn't signed in yet also gets the way to the login instead of a message that the server can't be reached.

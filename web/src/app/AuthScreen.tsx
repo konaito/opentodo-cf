@@ -12,6 +12,7 @@ import { InstanceMark, InstanceWordmark, PoweredBy } from './InstanceBrand'
 import { roleName } from '../lib/roleNames'
 import { Button, ErrorText, LinkButton } from '../ui'
 import { inviterName } from '../lib/inviterName'
+import { ACCESS_CONTINUE_URL } from './loginWall'
 
 /** When set, the screen is the acceptance form of an invitation (OpenSpec `invitations`). */
 export interface InviteContext {
@@ -207,21 +208,7 @@ export function AuthScreen({ status, invite, notice, onAuthenticated }: {
     )
   }
 
-  if (status.accessAuth) {
-    return (
-      <AuthCard>
-        {notice && (
-          <p className="mb-4 rounded-control bg-sunken dark:bg-raised p-3 text-body text-muted">{notice}</p>
-        )}
-        <p className="mb-4 text-body text-muted">
-          {t('Sign in with Cloudflare Access to sync your tasks and attachments.')}
-        </p>
-        <Button variant="primary" className="w-full justify-center" onClick={() => window.location.assign('/')}>
-          {t('Continue with Cloudflare Access')}
-        </Button>
-      </AuthCard>
-    )
-  }
+  if (status.accessAuth) return <AuthCard><AccessSignIn refused={status.accessRefused} notice={notice} /></AuthCard>
 
   return (
     <AuthCard>
@@ -348,6 +335,22 @@ export function AuthScreen({ status, invite, notice, onAuthenticated }: {
           </p>
         )}
     </AuthCard>
+  )
+}
+
+function AccessSignIn({ refused, notice }: { refused: AuthStatus['accessRefused']; notice?: string }) {
+  return (
+    <div data-access-refused={refused ? '' : undefined}>
+      {notice && <p className="mb-4 rounded-control bg-sunken dark:bg-raised p-3 text-body text-muted">{notice}</p>}
+      <p className={`mb-4 text-body ${refused ? 'text-default' : 'text-muted'}`}>
+        {refused
+          ? t.rich('<strong>{email}</strong> is not allowed on this server.', { email: refused.email, strong: (chunks) => <strong className="user-text break-words">{chunks}</strong> })
+          : t('Sign in with Cloudflare Access to sync your tasks and attachments.')}
+      </p>
+      <LinkButton variant="primary" className="flex w-full justify-center" href={refused?.signOutUrl ?? ACCESS_CONTINUE_URL}>
+        {refused ? t('Sign in with another email') : t('Continue with Cloudflare Access')}
+      </LinkButton>
+    </div>
   )
 }
 

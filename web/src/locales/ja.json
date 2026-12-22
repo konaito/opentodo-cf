@@ -8349,5 +8349,10 @@
   "until {when}": "{when}まで",
   "{running} running, {queued} queued": "実行中{running}件、順番待ち{queued}件",
   "Tasks labelled Decide, Together or Delegated appear here.": "「判断する」「一緒に作る」「任せる」のラベルを付けたタスクが、ここに並びます。",
-  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, other {案件の無い「判断する」#件を表示}}"
+  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, other {案件の無い「判断する」#件を表示}}",
+  "<strong>{email}</strong> is not allowed on this server.": "<strong>{email}</strong>は、このサーバーで許可されていません。",
+  "Sign in with another email": "別のメールアドレスでサインイン",
+  "Continue with Cloudflare Access": "Cloudflare Accessで続ける",
+  "Sign in with Cloudflare Access to sync your tasks and attachments.": "Cloudflare Accessでサインインすると、タスクと添付ファイルが同期されます。",
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "メールアドレス、同期したタスク、アップロードしたファイルは、端末間で同期するためにCloudflareに保存されます。設定 → アカウントで、いつでも書き出しやアカウントの削除ができます。"
 }

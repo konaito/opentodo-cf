@@ -27,6 +27,7 @@ import { ACCOUNT_CHANGED_EVENT } from './accountChanged'
 import { ReauthHost } from './ReauthDialog'
 import { ENROLMENT_EVENT } from './SyncStatus'
 import { cacheMfa } from './mfaCache'
+import { behindLoginWall } from './loginWall'
 import { navigate, type Route, useRoute } from './router'
 import { Shell } from './Shell'
 import { PhoneFrameSkeleton } from './phoneFrame'
@@ -101,7 +102,9 @@ async function prepareAccount(id: string): Promise<void> {
 /** Server unreachable: trust the last known account so the app still opens offline. */
 async function offlinePhase(cached = localStorage.getItem('opentodo.user')): Promise<Phase> {
   await loadEncryptionState().catch(() => undefined)
-  return cached ? { kind: 'ready', user: JSON.parse(cached) as User } : { kind: 'offline-unknown' }
+  if (cached) return { kind: 'ready', user: JSON.parse(cached) as User }
+  if (!(await behindLoginWall())) return { kind: 'offline-unknown' }
+  return { kind: 'anonymous', status: { accessAuth: true, setupRequired: false, signupAllowed: false, authenticated: false, user: null, version: '' } }
 }
 
 /**

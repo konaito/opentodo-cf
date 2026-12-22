@@ -8349,5 +8349,10 @@
   "until {when}": "截至 {when}",
   "{running} running, {queued} queued": "{running} 个运行中，{queued} 个排队中",
   "Tasks labelled Decide, Together or Delegated appear here.": "带有 Decide、Together 或 Delegated 标签的任务会显示在这里。",
-  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, other {显示 # 个没有项目的待决定事项}}"
+  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, other {显示 # 个没有项目的待决定事项}}",
+  "<strong>{email}</strong> is not allowed on this server.": "<strong>{email}</strong> 无权使用此服务器。",
+  "Sign in with another email": "使用其他邮箱登录",
+  "Continue with Cloudflare Access": "通过 Cloudflare Access 继续",
+  "Sign in with Cloudflare Access to sync your tasks and attachments.": "通过 Cloudflare Access 登录，以同步你的任务和附件。",
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "邮箱、已同步的任务和上传的文件存储在 Cloudflare 上，用于同步你的设备。你可以随时在“设置 → 账户”中导出或删除账户。"
 }

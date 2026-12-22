@@ -72,12 +72,30 @@ function isAllowedEmail(email: string, env: Env): boolean {
   return env.ACCESS_ALLOWED_EMAILS.split(',').some((allowed) => normalizeEmail(allowed) === email);
 }
 
-export async function resolveAccessCaller(req: Request, env: Env): Promise<AccessCaller | null> {
+async function verifiedAccessCaller(req: Request, env: Env): Promise<AccessCaller | null> {
   const assertion = req.headers.get('cf-access-jwt-assertion');
-  if (!assertion) return null;
-  const caller = callerFromPayload(await verifyAccessJwt(assertion, env));
-  if (caller?.kind === 'user' && !isAllowedEmail(caller.email, env)) return null;
-  return caller;
+  return assertion ? callerFromPayload(await verifyAccessJwt(assertion, env)) : null;
+}
+
+const refusedEmail = (caller: AccessCaller | null, env: Env) =>
+  caller?.kind === 'user' && !isAllowedEmail(caller.email, env) ? caller.email : null;
+
+export async function resolveAccessCaller(req: Request, env: Env): Promise<AccessCaller | null> {
+  const caller = await verifiedAccessCaller(req, env);
+  return refusedEmail(caller, env) ? null : caller;
+}
+
+// Each Access sign-out address clears only its own host's cookie:
+// https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/#log-out-as-a-user
+function accessSignOutUrl(req: Request, env: Env): string | null {
+  const teamDomain = normalizeTeamDomain(env.CF_ACCESS_TEAM_DOMAIN ?? '');
+  if (!teamDomain) return null;
+  const { origin } = new URL(req.url);
+  const team = new URL('/cdn-cgi/access/logout', teamDomain);
+  team.searchParams.set('returnTo', `${origin}/api/v1/auth/continue`);
+  const app = new URL('/cdn-cgi/access/logout', origin);
+  app.searchParams.set('returnTo', team.href);
+  return app.href;
 }
 
 function userView(row: { id: string; email: string; name: string; role: string; status: string; created_at: number }): AuthUser {
@@ -155,9 +173,15 @@ export const requireAuth: MiddlewareHandler<{ Bindings: Env; Variables: AuthCont
 };
 
 export function registerAuthRoutes(app: Hono<{ Bindings: Env; Variables: AuthContextVars }>): void {
+  app.get('/api/v1/auth/continue', (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.redirect('/', 302);
+  });
+
   app.get('/api/v1/auth/status', async (c) => {
-    const caller = await resolveAccessCaller(c.req.raw, c.env);
-    if (!caller || caller.kind !== 'user') {
+    const caller = await verifiedAccessCaller(c.req.raw, c.env);
+    const refused = refusedEmail(caller, c.env);
+    if (!caller || caller.kind !== 'user' || refused) {
       return c.json({
         setupRequired: false,
         setupTokenRequired: false,
@@ -170,6 +194,7 @@ export function registerAuthRoutes(app: Hono<{ Bindings: Env; Variables: AuthCon
         passkeyDomain: '',
         oidc: { enabled: false },
         outgoingEmail: { enabled: false },
+        ...(refused ? { accessRefused: { email: refused, signOutUrl: accessSignOutUrl(c.req.raw, c.env) } } : {}),
       });
     }
 
@@ -207,11 +232,8 @@ export function registerAuthRoutes(app: Hono<{ Bindings: Env; Variables: AuthCon
   });
 
   app.post('/api/v1/auth/logout', (c) => {
-    const teamDomain = normalizeTeamDomain(c.env.CF_ACCESS_TEAM_DOMAIN ?? '');
-    if (teamDomain) {
-      return c.json({ redirect: `${teamDomain}/cdn-cgi/access/logout` });
-    }
-    return c.body(null, 204);
+    const redirect = accessSignOutUrl(c.req.raw, c.env);
+    return redirect ? c.json({ redirect }) : c.body(null, 204);
   });
 
   app.get('/api/v1/me', requireAuth, async (c) => {
@@ -251,8 +273,8 @@ export function registerAuthRoutes(app: Hono<{ Bindings: Env; Variables: AuthCon
   });
 
   app.post('/api/v1/me/sign-out-everywhere', requireAuth, (c) => {
-    const teamDomain = normalizeTeamDomain(c.env.CF_ACCESS_TEAM_DOMAIN ?? '');
-    return c.json({ ...(teamDomain ? { redirect: `${teamDomain}/cdn-cgi/access/logout` } : {}) });
+    const redirect = accessSignOutUrl(c.req.raw, c.env);
+    return c.json(redirect ? { redirect } : {});
   });
 
   app.get('/api/v1/me/encryption', requireAuth, async (c) => {

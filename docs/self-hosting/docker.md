@@ -2,7 +2,7 @@
 title: Running with Docker
 summary: Docker Compose and docker run, reverse proxies, push, updates, managing users and recovering owner access.
 audience: admin
-specs: [self-hosting, user-administration, audit-log, invitations]
+specs: [self-hosting, user-administration, audit-log, invitations, cloudflare-access-sign-in]
 screens: []
 order: 10
 ---
@@ -101,6 +101,8 @@ The [command line](../cli.md) and other clients signed in with an API token keep
 ### Behind a login wall (Pangolin, Authelia, Authentik, Cloudflare Access, oauth2-proxy)
 
 OpenTodo has its own sign-in (password, passkeys, two-factor, [single sign-on](sso.md)), so a login wall in front of it is optional. If you keep one, browsers and the installed web app pass it like any other site, and the [Android app](../android-app.md#behind-a-login-page-pangolin-authelia-and-others) signs in to it inside the app. Give the wall a long session, or let it bypass the paths the app fetches without a page (`/healthz`, `/api/*`, the service worker and manifest files); the Android guide lists them. Calendar apps, AI assistants and calendar feeds can't pass a login page at all: bypass `/dav/`, `/.well-known/caldav`, `/mcp` and `/feeds/*` if you use them.
+
+The Cloudflare Workers edition signs in through Cloudflare Access itself. An address that Access lets through but the server doesn't allow is named on the sign-in screen, with a button to sign in with another email.
 
 ### Proxies that answer `/healthz` themselves (Pomerium, Cloud Run)
 

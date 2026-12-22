@@ -8349,5 +8349,10 @@
   "until {when}": "do {when}",
   "{running} running, {queued} queued": "{running} běží, {queued} ve frontě",
   "Tasks labelled Decide, Together or Delegated appear here.": "Zde se zobrazují úkoly se štítkem Decide, Together nebo Delegated.",
-  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, one {Zobrazit # rozhodnutí bez projektu} few {Zobrazit # rozhodnutí bez projektu} many {Zobrazit # rozhodnutí bez projektu} other {Zobrazit # rozhodnutí bez projektu}}"
+  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, one {Zobrazit # rozhodnutí bez projektu} few {Zobrazit # rozhodnutí bez projektu} many {Zobrazit # rozhodnutí bez projektu} other {Zobrazit # rozhodnutí bez projektu}}",
+  "<strong>{email}</strong> is not allowed on this server.": "<strong>{email}</strong> nemá na tento server povolený přístup.",
+  "Sign in with another email": "Přihlásit se jiným e-mailem",
+  "Continue with Cloudflare Access": "Pokračovat přes Cloudflare Access",
+  "Sign in with Cloudflare Access to sync your tasks and attachments.": "Přihlaste se přes Cloudflare Access a synchronizujte své úkoly a přílohy.",
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "E-mail, synchronizované úkoly a nahrané soubory se ukládají u Cloudflare kvůli synchronizaci vašich zařízení. Účet můžete kdykoli exportovat nebo smazat v Nastavení → Účet."
 }

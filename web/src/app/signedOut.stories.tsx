@@ -31,6 +31,12 @@ const workspaceInvite: WorkspaceInvitePreview = { inviterName: 'Robin Owner', wo
 /** Sign-in with sign-up open and email actions on. */
 export const SignIn: StoryObj = { beforeEach: answer(), render: () => <AuthScreen status={status} onAuthenticated={noop} /> }
 
+/** Cloudflare Access let the address through, but the server does not allow it. */
+export const AccessRefused: StoryObj = {
+  beforeEach: answer(),
+  render: () => <AuthScreen status={{ ...status, accessAuth: true, accessRefused: { email: 'grace@example.com', signOutUrl: '#' } }} onAuthenticated={noop} />,
+}
+
 /** The first visit: the owner account is created with the code from the server log. */
 export const OwnerSetup: StoryObj = {
   beforeEach: answer(),
