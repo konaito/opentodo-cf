@@ -7,6 +7,7 @@ The Void project lives in `worker/`, apart from the upstream root (the root `.en
 ## Architecture
 
 - **Settings**: `worker/lib/settings.ts` reads `worker/opentodo.config.json`, stops with a list of every missing or wrong value, and returns the Void configuration. `worker/void.config.ts` only calls it. `OPENTODO_CONFIG` points at a file elsewhere.
+- **Secrets**: `worker/env.ts` declares the names `void secret put` accepts. Keep every one optional, or a deployment without it stops, and never declare a name that `workerVars` in `worker/lib/settings.ts` sets, or the build stops.
 - **Cloudflare Access**: protects the custom domain, with `workers_dev: false` and `preview_urls: false`. The Worker verifies `Cf-Access-Jwt-Assertion` (`iss`, `aud`, signature, expiry) with `jose` against `${CF_ACCESS_TEAM_DOMAIN}/cdn-cgi/access/certs`, refuses an email that is not in `ACCESS_ALLOWED_EMAILS` when that variable is set, and creates the user and their default workspace in D1. A refused address is named on the sign-in screen, which ends the Access session and returns through `/api/v1/auth/continue`, an address the service worker leaves to the server.
 - **Workers + Static Assets (`web/`)**: serves the built React PWA (`index.html`, `t.html`, `sw.js`, `app-manifest.json`). `/api/*`, `/healthz` and `/__void/*` go to the Worker first.
 - **D1**: users, workspaces, the shared project membership index, R2 attachment references and E2EE wrapped key records. Migrations are in `worker/db/migrations`, where `void deploy` applies them.

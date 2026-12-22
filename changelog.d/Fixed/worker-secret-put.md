@@ -1,0 +1,1 @@
+- **The observation token can be stored as the README says (Workers edition).** `void secret put OBSERVATION_CLIENT_ID` and `OBSERVATION_CLIENT_SECRET` stopped with `env.ts is required before setting production values`. Both stay optional, so a deployment without them works as before.

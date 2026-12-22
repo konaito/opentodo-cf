@@ -168,6 +168,8 @@ bunx void secret put OBSERVATION_CLIENT_ID
 bunx void secret put OBSERVATION_CLIENT_SECRET
 ```
 
+Each command asks for the value. On a computer where you have not done step 5, run `bunx void connect --platform cloudflare` first.
+
 On observation's side, add the Client ID to `access.apiClientIds`, and add the token to the **Service Auth** policy in Access.
 
 **Everyone who can sign in to this OpenTodo can read the work waiting for approval in observation.** It is made for one person. Do not connect it if other people can sign in.

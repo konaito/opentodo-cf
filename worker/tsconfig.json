@@ -17,6 +17,7 @@
     "src/**/*.ts",
     "lib/**/*.ts",
     "void.config.ts",
+    "env.ts",
     "test/**/*.ts"
   ]
 }
