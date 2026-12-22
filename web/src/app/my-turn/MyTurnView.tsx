@@ -4,12 +4,13 @@ import { blockedMap } from '../../lib/dependencies'
 import { t } from '../../lib/i18n'
 import { resolveLabels } from '../../lib/labels'
 import { useAllLabels, useProjectRepos, useProjects, useUserPrefsRow } from '../../lib/localData'
-import { canClear, isCleared, itemLane, laneLabels, readCleared, refreshWorkFeed, taskLanes, waitsForRetry, workFeed, type FailureReason, type TaskLane, type WorkItem } from '../../lib/myTurn'
+import { laneLabels, refreshWorkFeed, taskLanes, workFeed, type FailureReason, type TaskLane, type WorkItem } from '../../lib/myTurn'
 import { buildProjectTree } from '../../lib/projects'
 import { listSlotsOff } from '../../lib/rowSlots'
 import { hasTimeColumn } from '../../lib/rowTime'
 import { flattenTree } from '../../lib/tree'
 import type { Task } from '../../lib/types'
+import { canClear, isCleared, itemLane, readCleared, waitsForRetry } from '../../lib/workItems'
 import { useRefreshWhileVisible } from '../../lib/useRefreshWhileVisible'
 import { Button, EmptyState, Icon, IconButton, type IconName, LinkButton, ListGroupHeader, MenuItem, Notice, PageBody, PageHeader, Skeleton, StatusIndicator } from '../../ui'
 import { act } from '../actionError'
@@ -21,10 +22,10 @@ import { openFromRow, useSidePanelChosen } from '../sidePanel'
 import { ItemRowDrawContext } from '../task-list/rowDraw'
 import { TaskRow } from '../TaskRow'
 import { openTaskPage } from '../taskTrail'
-import { clearFailureWithUndo, completeWithUndo } from '../undoable'
+import { completeWithUndo } from '../undoable'
 import { useListKeys, useListState } from '../useListKeys'
 import { useMethodInput } from '../method/useMethodInput'
-import { itemTitle, kindName, WorkItemPanel, workPanelKey } from './WorkItemPanel'
+import { clearWithUndo, itemTitle, kindName, WorkItemPanel, workPanelKey } from './WorkItemPanel'
 
 const REFRESH_MS = 120_000
 const CLOCK_MS = 30_000
@@ -61,7 +62,7 @@ function WorkItemRow({ item, now, open, onOpen }: { item: WorkItem; now: number;
   const status = item.kind === 'run' ? runStateName(item) : waits ? t('Retry from {when}', { when: formatInstant(Date.parse(item.retryAt!), 'datetime') }) : item.expiresAt ? t('until {when}', { when: formatInstant(Date.parse(item.expiresAt), 'date') }) : kindName(item.kind)
   const show = () => { onOpen(); openPanel(workPanelKey(item.id), () => <WorkItemPanel id={item.id} />) }
   const clear = canClear(item)
-    ? <IconButton size="sm" icon="x" label={t('Clear from the list')} data-work-clear onClick={() => act(clearFailureWithUndo(item))} className={draw ? '' : 'hover-reveal'} />
+    ? <IconButton size="sm" icon="x" label={t('Clear from the list')} data-work-clear onClick={() => clearWithUndo(item)} className={draw ? '' : 'hover-reveal'} />
     : null
   if (draw) {
     return draw({ id: item.id, title: itemTitle(item), line: lineOf(item.repo, status, said), mark: <Icon name={icon} />, end: clear, selected: open, onHold: show, attrs: { 'data-work-item': item.id } })

@@ -407,6 +407,15 @@ my_turn_failures() {
     shot "m8-$width-limited"
   done
 
+  open_scenario retry-past
+  expect_my_turn M8-past "a failure whose time to retry has passed is to decide" '.decide == 1 and (.running | not)' "$(see)"
+  open_scenario repeated
+  ab click '[data-lane=decide] li [data-work-clear]' >/dev/null 2>>"$log"
+  expect_my_turn M9-390 "one tap clears a failure on a phone and opens nothing" '.empty and .detail == null' "$(see '{"until":"[data-empty-state=\"my-turn\"]"}')"
+  shot m9-390-cleared
+  ab click '[data-toast-undo]' >/dev/null 2>>"$log"
+  expect_my_turn M9-390-undo "Undo in the toast brings it back" '.decide == 1 and .detail == null' "$(see '{"until":"[data-lane=decide]"}')"
+
   ab set viewport 1280 800 >/dev/null 2>>"$log"
   open_scenario repeated
   ab hover "$failed" >/dev/null 2>>"$log"

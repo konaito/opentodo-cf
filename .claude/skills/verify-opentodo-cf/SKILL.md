@@ -68,7 +68,8 @@ The browser runs in a fresh agent-browser session `otcf-verify-<run>` (headless,
 | M6-1280, M6-390 | following the link | exactly one tab more than before the click, at that address; it is closed again |
 | M7 | HTML, Markdown, instructions and `javascript:` links in outside text | shown as text: no element, no script run |
 | M8-1280, M8-390 | five failures of three issues, four with a time to retry | one row in Decide, two in the background once it is opened |
-| M9-… | clearing a failure | gone after one press, gone in a second browser session, listed again when the same run or a new run fails |
+| M8-past | a failure whose time to retry has passed | it is in Decide |
+| M9-… | clearing a failure | gone after one press (also at 390 px, where Undo in the toast brings it back), gone in a second browser session, listed again when the same run or a new run fails |
 | M10 | 200 failures of 100 issues | 100 rows |
 
 Every check of M2 to M10 also fails when the service token appears in the answer, the page or `localStorage`, or when the page scrolls sideways.

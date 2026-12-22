@@ -24,8 +24,6 @@ import { uuid } from './ids'
 import { linkChanges } from './linkAttachment'
 import { originOf } from './taskOrigin'
 import { labelKey } from './labels'
-import { clearedValue, readCleared, workFeed, type WorkItem } from './myTurn'
-import { USER_PREFS_ID } from './userPrefs'
 import { descendants } from './tree'
 import { dayPartFields, dayPartName, dayPartOf, doOnPatch, type DayPart, type DoOnChoice } from './dayParts'
 import { energyName, type Energy } from './energy'
@@ -615,26 +613,6 @@ export async function reviewEveryUndoable(projectId: string, every: string, labe
   await getDeviceId()
   const entry = await applyBatch([{ entity: 'project_prefs', entityId: projectId, patch: { review_every: every }, base: { review_every: '' } }], { source: 'action', label })
   return { entry, label }
-}
-
-/** Clear a failure from My turn (my-turn-work-items D3): one personal op, with Undo. */
-export async function clearFailureUndoable(item: WorkItem, now = Date.now()): Promise<UndoableResult> {
-  await getDeviceId()
-  const cleared = readCleared(await db.userPrefs.get(USER_PREFS_ID))
-  const label = t('Cleared from My turn')
-  const patch = { my_turn_cleared: clearedValue(cleared, item, workFeed.get().items, now) }
-  const entry = await applyBatch([{ entity: 'user_prefs', entityId: USER_PREFS_ID, patch, base: { my_turn_cleared: '' } }], { source: 'action', label })
-  return { entry, label }
-}
-
-/** Link a repository to one project, or to none (my-turn-work-items D4): personal ops, one step with Undo. */
-export async function linkRepoUndoable(repo: string, projectId: string | null, label: string): Promise<UndoableResult> {
-  await getDeviceId()
-  const reposOf = new Map((await db.prefs.toArray()).map((p) => [p.id, p.repos ?? []]))
-  const next = new Map([...reposOf].filter(([, repos]) => repos.includes(repo)).map(([id, repos]) => [id, repos.filter((r) => r !== repo)]))
-  if (projectId) next.set(projectId, [...(next.get(projectId) ?? reposOf.get(projectId) ?? []), repo])
-  const changes = [...next].map(([entityId, repos]) => ({ entity: 'project_prefs' as const, entityId, patch: { repos }, base: { repos: [] } }))
-  return { entry: await applyBatch(changes, { source: 'action', label }), label }
 }
 
 /**

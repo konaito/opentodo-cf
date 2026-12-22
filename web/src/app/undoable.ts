@@ -2,10 +2,9 @@
 // task-list-presentation "Completion feedback", "Single-action undo"): the list,
 // the panel and the calendar call these instead of the plain ops, so every
 // complete, delete, move, date change and park shows the same toast.
-import { assigneeUndoable, calendarEditUndoable, clearFailureUndoable, completeUndoable, deadlineUndoable, doOnUndoable, dueUndoable, estimateUndoable, moveTaskByUndoable, moveTaskUndoable, moveToNewProjectUndoable, moveUndoable, parkUndoable, rescheduleUndoable, sectionMoveUndoable, spanUndoable, trashUndoable, type UndoableResult } from '../lib/undoActions'
+import { assigneeUndoable, calendarEditUndoable, completeUndoable, deadlineUndoable, doOnUndoable, dueUndoable, estimateUndoable, moveTaskByUndoable, moveTaskUndoable, moveToNewProjectUndoable, moveUndoable, parkUndoable, rescheduleUndoable, sectionMoveUndoable, spanUndoable, trashUndoable, type UndoableResult } from '../lib/undoActions'
 import type { Step, TaskTarget } from '../lib/move'
 import type { DoOnChoice } from '../lib/dayParts'
-import type { WorkItem } from '../lib/myTurn'
 import type { Task } from '../lib/types'
 import { hideBulkToast, showActionToast, showBulkToast, showUndoToast, TIP_TOAST_MS } from './bulk/toastStore'
 import { habitsChoice } from '../lib/habits'
@@ -153,8 +152,4 @@ export async function sectionMoveWithUndo(id: string, sectionId: string | null, 
 export async function withUndoToast(run: Promise<UndoableResult>): Promise<void> {
   const r = await run
   if (r.entry) showUndoToast(r.label, r.entry.id)
-}
-
-export async function clearFailureWithUndo(item: WorkItem): Promise<void> {
-  await withUndoToast(withListTransition(1, () => clearFailureUndoable(item)))
 }

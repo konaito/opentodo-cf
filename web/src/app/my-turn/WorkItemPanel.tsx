@@ -3,14 +3,15 @@ import { useEffect, type ReactNode } from 'react'
 import { formatInstant } from '../../lib/dates'
 import { t } from '../../lib/i18n'
 import { useProjectRepos, useProjects, useUserPrefsRow } from '../../lib/localData'
-import { canClear, isCleared, readCleared, waitsForRetry, workFeed, type WorkItem } from '../../lib/myTurn'
-import { linkRepoUndoable } from '../../lib/undoActions'
+import { workFeed, type WorkItem } from '../../lib/myTurn'
+import { canClear, clearFailureUndoable, isCleared, linkRepoUndoable, readCleared, waitsForRetry } from '../../lib/workItems'
 import { Button, LinkButton } from '../../ui'
 import { act } from '../actionError'
 import { closePanel } from '../panel'
 import { PanelFrame } from '../PanelFrame'
 import { ProjectPickerField } from '../ProjectPickerField'
-import { clearFailureWithUndo, withUndoToast } from '../undoable'
+import { withListTransition } from '../motion'
+import { withUndoToast } from '../undoable'
 
 export const workPanelKey = (id: string) => `my-turn:${id}`
 
@@ -40,6 +41,8 @@ const TEXT = 'user-text whitespace-pre-wrap text-body text-default'
 function WebLink({ href, children }: { href: string; children: ReactNode }) {
   return <a href={href} target="_blank" rel="noopener noreferrer" className="user-text block rounded-chip text-body text-accent underline underline-offset-2 pointer-coarse:min-h-11">{children}</a>
 }
+
+export const clearWithUndo = (item: WorkItem) => act(withUndoToast(withListTransition(1, () => clearFailureUndoable(item))))
 
 function RepoProject({ repo }: { repo: string }) {
   const projects = useProjects()
@@ -103,7 +106,7 @@ export function WorkItemDetail({ item }: { item: WorkItem }) {
         <div className="sticky -bottom-3 -mx-4 -mb-3 flex flex-wrap gap-2 border-t border-default bg-surface px-4 py-3">
           <LinkButton variant={answers ? 'primary' : 'secondary'} external href={item.url} data-work-open>{answers ? t('Answer in observation') : t('Open in observation')}</LinkButton>
           {item.conversationUrl && <LinkButton external href={item.conversationUrl} data-work-conversation>{t('Open conversation')}</LinkButton>}
-          {canClear(item) && <Button data-work-clear onClick={() => act(clearFailureWithUndo(item))}>{t('Clear from the list')}</Button>}
+          {canClear(item) && <Button data-work-clear onClick={() => clearWithUndo(item)}>{t('Clear from the list')}</Button>}
         </div>
       </div>
     </PanelFrame>
