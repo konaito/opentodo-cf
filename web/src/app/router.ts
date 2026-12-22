@@ -582,6 +582,12 @@ if (typeof window !== 'undefined') {
 }
 
 const CHOSEN_INBOX = 'chosenInbox'
+let shellOpen = false
+
+export function trackChosenInbox(): () => void {
+  shellOpen = true
+  return () => { shellOpen = false }
+}
 
 export function inboxWasChosen(): boolean {
   return !!(history.state as Record<string, unknown> | null)?.[CHOSEN_INBOX]
@@ -598,7 +604,7 @@ export function navigate(r: Route, opts: { replace?: boolean; resetScroll?: bool
   // so Back returns to the page the overlay was opened from, not to a stale marker. (A marker
   // kept across a reload sits over the page's own entry: replacing it leaves Back on that page.)
   const onMarker = ((history.state as { overlay?: number } | null)?.overlay ?? 0) > 0
-  const state = path === '/' ? { [CHOSEN_INBOX]: true } : null
+  const state = shellOpen && path === '/' ? { [CHOSEN_INBOX]: true } : null
   if (opts.replace || onMarker) history.replaceState(state, '', path)
   else history.pushState(state, '', path)
   step = opts.replace ? 'replace' : 'push'

@@ -42,21 +42,19 @@ async function openByClick(title: string) {
 }
 
 describe('the app at its root', () => {
-  it('opens the start view on a launch, and keeps an Inbox the person chose on a reload', async () => {
+  it('opens the start view on a launch, also after a screen shown before the shell, and keeps a chosen Inbox on a reload', async () => {
     await db.meta.put({ key: START_VIEW_KEY, value: 'today' })
     navigate({ view: 'upcoming' })
     navigate({ view: 'inbox' })
-    const inbox = history.state
     let r = await render(<Shell user={user} onLogout={() => {}} />)
+    await waitFor(() => location.pathname === '/today', 'the start view')
+    navigate({ view: 'inbox' })
     await waitFor(() => !!document.querySelector('[data-quick-add-row]'), 'the Inbox')
-    await waitFor(() => launchPending() === null, 'the launch settled')
-    expect(location.pathname).toBe('/')
     await r.unmount()
 
-    expect(inbox).not.toBeNull()
-    history.replaceState(null, '', '/')
     r = await render(<Shell user={user} onLogout={() => {}} />)
-    await waitFor(() => location.pathname === '/today', 'the start view')
+    await waitFor(() => launchPending() === null, 'the launch settled')
+    expect(location.pathname).toBe('/')
     await r.unmount()
   })
 })

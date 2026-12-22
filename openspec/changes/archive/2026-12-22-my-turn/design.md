@@ -4,7 +4,7 @@
 
 ## D2. Seventh destination, first screen
 
-My turn is the seventh primary destination and `MAX_PRIMARY_DESTINATIONS` rises from six to seven. The other six stay: each is used on its own, and moving one to More would change every existing sidebar for a screen some people will not connect. A device that never chose a start view opens on My turn; a stored choice wins. The Inbox lives at `/`, where a launch opens the start view, so the history entry of an Inbox the person went to is marked and a reload of it stays.
+My turn is the seventh primary destination and `MAX_PRIMARY_DESTINATIONS` rises from six to seven. The other six stay: each is used on its own, and moving one to More would change every existing sidebar for a screen some people will not connect. A device that never chose a start view opens on My turn; a stored choice wins. The Inbox lives at `/`, where a launch opens the start view, so the history entry of an Inbox the person went to inside the app is marked and a reload of it stays.
 
 The phone bar keeps four tabs. My turn takes the first and the Inbox moves to the drawer. A stored destination order decides the three lists instead, first three first, so an order from before this change keeps its tabs. The native apps' bar stays as it is: their contract has no such tab. When nothing is connected and no task has a lane label, the page says how a task gets there and its one action opens Today.
 

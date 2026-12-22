@@ -53,10 +53,7 @@ beforeEach(async () => {
 })
 afterEach(() => { window.matchMedia = original; vi.unstubAllGlobals() })
 
-const launch = () => {
-  history.replaceState(null, '', location.href)
-  return render(<Shell user={user} onLogout={() => {}} />)
-}
+const launch = () => render(<Shell user={user} onLogout={() => {}} />)
 
 describe('the Last used start view on launch', () => {
   it('reopens the last list when the app opens at its root', async () => {
