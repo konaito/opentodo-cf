@@ -6,7 +6,7 @@
 // so neither holds list logic of its own.
 import { useWithMethod } from '../help/MethodLink'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { lazy } from '../../lib/lazy'
+import { lazy, preloadable } from '../../lib/lazy'
 import { useListExtras } from './listExtras'
 import { t } from '../../lib/i18n'
 import { useMembershipMap } from '../../lib/localData'
@@ -41,7 +41,6 @@ import { useCollapsedGroups } from '../collapsedGroups'
 import { taskDefaults } from '../listActions'
 import { panelTaskId, usePanelHasTask, setPanelTaskId as setOpenId, sidePanelDocks } from '../panel'
 import { useClickAway } from './useClickAway'
-import { InlineEditor } from './InlineEditor'
 import { holdSelect } from './RowSwipe'
 import { type QuickAddInput } from '../QuickAdd'
 import { useSelection } from '../selection'
@@ -67,6 +66,7 @@ import { addManyToList, createUnlessReused } from '../reuseAdd'
 
 // The Completed view's controls load with the view (completed-view-review: bundle budget).
 const CompletedOptions = lazy(() => import('../completed/CompletedBar').then((m) => ({ default: m.CompletedOptions })))
+export const InlineEditor = preloadable(() => import('./InlineEditor').then((m) => ({ default: m.InlineEditor })))
 const CompletedSearch = lazy(() => import('../completed/CompletedBar').then((m) => ({ default: m.CompletedSearch })))
 
 /** Transient UI of the list: pickers, prompts, quick adds and the actions menu. */
@@ -270,8 +270,9 @@ export function useListScreen(route: ListRoute, userId?: string, userRole?: Acco
     setSelectedId(null)
     if (panelTaskId() && !sidePanelDocks()) setOpenId(null)
   })
+  useEffect(() => { InlineEditor.preload().catch(() => undefined) }, [])
   const renderInline = useCallback((task: Task) => (
-    <InlineEditor key={task.id} task={task} caret={inline?.caret} compact={inline?.compact} projects={m.projects} labelMap={m.labelMap}
+    <Suspense key={task.id} fallback={<span className="min-w-0 flex-1 truncate">{task.title}</span>}><InlineEditor task={task} caret={inline?.caret} compact={inline?.compact} projects={m.projects} labelMap={m.labelMap}
       onFollow={(id) => setSelectedId(id)}
       onDone={(details) => {
         setInline((editing) => editing?.id === task.id ? null : editing)
@@ -281,7 +282,7 @@ export function useListScreen(route: ListRoute, userId?: string, userRole?: Acco
           const row = listRoot.current?.querySelector<HTMLButtonElement>(`[data-task-id="${CSS.escape(task.id)}"] [data-row-open]`)
           row?.focus({ preventScroll: true })
         })
-      }} />
+      }} /></Suspense>
   ), [inline, setInline, m.projects, m.labelMap])
   /** Vim `o` (vim-keybindings): the task the next quick-add entry is placed after, if any. */
   const insertAfter = useRef<string | null>(null)

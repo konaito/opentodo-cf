@@ -6,7 +6,8 @@
 // and so does a Focus break's (focus-break-visible D2).
 // Under the row, the brand line: the app's mark, name and version (sidebar-brand-and-row-grid D1).
 // While sync needs attention, its status takes the brand line's place (sync-indicator-attention D2).
-import { useState } from 'react'
+import { Suspense, useState, type ComponentType } from 'react'
+import { lazy } from '../lib/lazy'
 import { PersonAvatar } from './PersonAvatar'
 import { IconButton, Menu, MenuItem, MenuSeparator } from '../ui'
 import { keysOf } from '../lib/shortcuts'
@@ -18,9 +19,10 @@ import { NotificationBell } from './NotificationBell'
 import { MoreFeaturesButton } from './MoreFeaturesEntry'
 import { navigate, type Route } from './router'
 import { SyncStatus } from './SyncStatus'
-import { RelayIndicator } from './RelayIndicator'
 import { BreakPill, RunningPill, TrackingAnnouncer, useBreakShown, useRunning } from './TrackingIndicator'
 import { SidebarBrandLine } from './SidebarBrandLine'
+
+const RelayIndicator = lazy((): Promise<{ default: ComponentType }> => import('./RelayIndicator').then((m) => ({ default: m.RelayIndicator }), () => ({ default: () => null })))
 
 const ACTIVE = 'bg-selected font-medium text-strong'
 const IDLE = 'text-faint hover:bg-sunken hover:text-default dark:hover:bg-raised'
@@ -78,7 +80,7 @@ export function SidebarFooter({ route, user, collapsed, onShortcuts, onFeedback 
         {/* What is off, in sight without opening Settings (start-guide-discovery D6). */}
         <MoreFeaturesButton compact={collapsed} />
         <NotificationBell compact={collapsed} />
-        <RelayIndicator />
+        <Suspense fallback={null}><RelayIndicator /></Suspense>
       </div>
       {/* The brand line ends the sidebar (sidebar-brand-and-row-grid D1): quiet, it opens About. A sync
           that needs attention takes its slot, the same height, so nothing moves (sync-indicator-attention D2). */}

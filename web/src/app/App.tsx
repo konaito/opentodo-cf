@@ -1,4 +1,4 @@
-import { type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { type ComponentType, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { lazy, preloadable } from '../lib/lazy'
 import { Button, ErrorText, Skeleton } from '../ui'
 import { AppearanceProvider } from './AppearanceProvider'
@@ -14,8 +14,7 @@ import { requestPersistentStorage } from '../lib/db'
 import { adoptProfile, loadEncryptionState, useEncryption } from '../lib/e2ee'
 import { setCurrentUserId } from '../lib/sharing'
 import { onSignOutElsewhere, setSyncAccount, startSync, stopSync, useSyncStatus } from '../lib/sync'
-import { startRelay } from '../lib/relay'
-import { RelayConfirm } from './RelayConfirm'
+import { useRelay } from './useRelay'
 import { AppBadgeSync } from './AppBadgeSync'
 import { ShellChannelGate } from './ShellChannelGate'
 import type { AuthStatus, User } from '../lib/types'
@@ -65,6 +64,7 @@ const AuthScreen = preloadable(() => import('./AuthScreen').then((m) => ({ defau
 const InviteScreen = lazy(() => import('./InviteScreen').then((m) => ({ default: m.InviteScreen })))
 const ProjectInviteScreen = lazy(() => import('./ProjectInviteScreen').then((m) => ({ default: m.ProjectInviteScreen })))
 const WorkspaceInviteScreen = lazy(() => import('./WorkspaceInviteScreen').then((m) => ({ default: m.WorkspaceInviteScreen })))
+const RelayConfirm = lazy((): Promise<{ default: ComponentType }> => import('./RelayConfirm').then((m) => ({ default: m.RelayConfirm }), () => ({ default: () => null })))
 const DisplayScreen = lazy(() => import('./display/DisplayScreen').then((m) => ({ default: m.DisplayScreen })))
 
 /**
@@ -248,9 +248,7 @@ export function App() {
     if (syncWanted) startSync()
     else stopSync()
   }, [syncWanted])
-  // The device relay answers AI connectors from the syncing tab while this
-  // device is opted in and unlocked (mcp-device-relay).
-  useEffect(() => (syncWanted ? startRelay() : undefined), [syncWanted])
+  useRelay(syncWanted)
 
   // Another tab signed out and cleared the local data: this one reloads to the sign-in screen.
   useEffect(() => onSignOutElsewhere(() => window.location.reload()), [])
@@ -410,7 +408,7 @@ export function App() {
         ) : (
           <Shell user={phase.user} onLogout={logout} />
         )}
-        <RelayConfirm /><OAuthConsentHost /><AppBadgeSync /><ShellChannelGate />
+        <Suspense fallback={null}><RelayConfirm /></Suspense><OAuthConsentHost /><AppBadgeSync /><ShellChannelGate />
       </>
     )
   }
