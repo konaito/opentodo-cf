@@ -27,6 +27,7 @@ import { ACCOUNT_CHANGED_EVENT } from './accountChanged'
 import { ReauthHost } from './ReauthDialog'
 import { ENROLMENT_EVENT } from './SyncStatus'
 import { cacheMfa } from './mfaCache'
+import { passLoginWall } from './loginWall'
 import { navigate, type Route, useRoute } from './router'
 import { Shell } from './Shell'
 import { PhoneFrameSkeleton } from './phoneFrame'
@@ -363,7 +364,7 @@ export function App() {
         <Centered>
           <p className="font-medium">{t('OpenTodo can\'t reach the server.')}</p>
           <p className="text-body text-muted">{t('Sign in once while online; after that the app works offline.')}</p>
-          <Button variant="primary" className="mt-4" onClick={() => void refresh()}>{t('Retry')}</Button>
+          <Button variant="primary" className="mt-4" onClick={() => void passLoginWall().then((left) => left ? undefined : refresh())}>{t('Retry')}</Button>
         </Centered>
       )
     }

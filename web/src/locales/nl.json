@@ -8349,5 +8349,10 @@
   "until {when}": "tot {when}",
   "{running} running, {queued} queued": "{running} bezig, {queued} in de wachtrij",
   "Tasks labelled Decide, Together or Delegated appear here.": "Taken met het label Decide, Together of Delegated verschijnen hier.",
-  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, one {# beslissing zonder project tonen} other {# beslissingen zonder project tonen}}"
+  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, one {# beslissing zonder project tonen} other {# beslissingen zonder project tonen}}",
+  "<strong>{email}</strong> is not allowed on this server.": "<strong>{email}</strong> is niet toegestaan op deze server.",
+  "Sign in with another email": "Inloggen met een ander e-mailadres",
+  "Continue with Cloudflare Access": "Doorgaan met Cloudflare Access",
+  "Sign in with Cloudflare Access to sync your tasks and attachments.": "Log in met Cloudflare Access om je taken en bijlagen te synchroniseren.",
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "E-mailadres, gesynchroniseerde taken en geüploade bestanden worden bij Cloudflare opgeslagen om je apparaten te synchroniseren. Exporteer of verwijder je account wanneer je wilt via Instellingen → Account."
 }

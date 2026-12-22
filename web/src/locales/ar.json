@@ -8349,5 +8349,10 @@
   "until {when}": "حتى {when}",
   "{running} running, {queued} queued": "{running} قيد التشغيل، {queued} في الانتظار",
   "Tasks labelled Decide, Together or Delegated appear here.": "تظهر هنا المهام التي تحمل التصنيف Decide أو Together أو Delegated.",
-  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, zero {لا توجد قرارات بلا مشروع} one {عرض قرار واحد بلا مشروع} two {عرض قرارين بلا مشروع} few {عرض # قرارات بلا مشروع} many {عرض # قرارًا بلا مشروع} other {عرض # قرار بلا مشروع}}"
+  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, zero {لا توجد قرارات بلا مشروع} one {عرض قرار واحد بلا مشروع} two {عرض قرارين بلا مشروع} few {عرض # قرارات بلا مشروع} many {عرض # قرارًا بلا مشروع} other {عرض # قرار بلا مشروع}}",
+  "<strong>{email}</strong> is not allowed on this server.": "العنوان <strong>{email}</strong> غير مسموح به على هذا الخادم.",
+  "Sign in with another email": "تسجيل الدخول ببريد إلكتروني آخر",
+  "Continue with Cloudflare Access": "المتابعة عبر Cloudflare Access",
+  "Sign in with Cloudflare Access to sync your tasks and attachments.": "سجّل الدخول عبر Cloudflare Access لمزامنة مهامك ومرفقاتك.",
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "يُخزَّن البريد الإلكتروني والمهام المتزامنة والملفات المرفوعة على Cloudflare لمزامنة أجهزتك. يمكنك تصدير حسابك أو حذفه في أي وقت من الإعدادات ← الحساب."
 }

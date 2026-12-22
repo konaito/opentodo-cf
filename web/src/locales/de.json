@@ -8349,5 +8349,10 @@
   "until {when}": "bis {when}",
   "{running} running, {queued} queued": "{running} laufen, {queued} in Warteschlange",
   "Tasks labelled Decide, Together or Delegated appear here.": "Aufgaben mit dem Label Decide, Together oder Delegated erscheinen hier.",
-  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, one {# Entscheidung ohne Projekt anzeigen} other {# Entscheidungen ohne Projekt anzeigen}}"
+  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, one {# Entscheidung ohne Projekt anzeigen} other {# Entscheidungen ohne Projekt anzeigen}}",
+  "<strong>{email}</strong> is not allowed on this server.": "<strong>{email}</strong> ist auf diesem Server nicht zugelassen.",
+  "Sign in with another email": "Mit einer anderen E-Mail-Adresse anmelden",
+  "Continue with Cloudflare Access": "Weiter mit Cloudflare Access",
+  "Sign in with Cloudflare Access to sync your tasks and attachments.": "Melde dich mit Cloudflare Access an, um deine Aufgaben und Anhänge zu synchronisieren.",
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "E-Mail-Adresse, synchronisierte Aufgaben und hochgeladene Dateien werden bei Cloudflare gespeichert, um deine Geräte zu synchronisieren. Unter Einstellungen → Konto kannst du dein Konto jederzeit exportieren oder löschen."
 }

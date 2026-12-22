@@ -8349,5 +8349,10 @@
   "until {when}": "till {when}",
   "{running} running, {queued} queued": "{running} pågår, {queued} i kö",
   "Tasks labelled Decide, Together or Delegated appear here.": "Uppgifter med etiketten Decide, Together eller Delegated visas här.",
-  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, one {Visa # beslut utan projekt} other {Visa # beslut utan projekt}}"
+  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": "{n, plural, one {Visa # beslut utan projekt} other {Visa # beslut utan projekt}}",
+  "<strong>{email}</strong> is not allowed on this server.": "<strong>{email}</strong> är inte tillåten på den här servern.",
+  "Sign in with another email": "Logga in med en annan e-postadress",
+  "Continue with Cloudflare Access": "Fortsätt med Cloudflare Access",
+  "Sign in with Cloudflare Access to sync your tasks and attachments.": "Logga in med Cloudflare Access för att synka dina uppgifter och bilagor.",
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "E-postadress, synkade uppgifter och uppladdade filer lagras hos Cloudflare för att synka dina enheter. Exportera eller radera ditt konto när som helst i Inställningar → Konto."
 }
