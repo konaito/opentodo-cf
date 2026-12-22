@@ -92,6 +92,7 @@ export function screens(ids, base) {
     // The method lists, the reviews, Habits and Focus (phone-rest): the screens the check did not open.
     // Anytime's next actions (fewer-destinations D1), once the Next view.
     { name: 'next', path: '/anytime/first', ready: heading('Anytime') },
+    { name: 'urgent', path: '/urgent', ready: heading('Urgent') },
     { name: 'my-turn', path: '/my-turn', ready: heading('My turn') },
     { name: 'waiting', path: '/waiting', ready: heading('Waiting') },
     { name: 'review', path: '/review', ready: (p) => p.locator('[data-review-step]').waitFor() },

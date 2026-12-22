@@ -121,7 +121,7 @@ Every change that touches a screen states in its design how it stays inside thes
 | Rows of chrome above a list's first item | 2 elements (the header, with its lead line inside, and quick add) in every layout of a project too, a layout's own rows above its grid included; nothing under the quick add, first-run guidance only as an overlay | `budget.test.tsx`, audit (M2) |
 | Visible actions in a page header (besides its menus and Help) | 2 | `budget.test.tsx`, audit (M2) |
 | Fact rows on an empty task's page, every one with a value (the rest in one Add menu); fact groups × rows on the task page | 7; 4 × 6 | `budget.test.tsx` (task-full-page), audit (M3: a row's metadata line) |
-| Primary sidebar destinations | 7 | `budget.test.tsx` (with the navigation change), audit (M4) |
+| Primary sidebar destinations | 8 | `budget.test.tsx` (with the navigation change), audit (M4) |
 | New shortcuts | registered, no conflict | the shortcut registry test |
 
 The limits live in `web/src/app/budget.json`, read by the tests and by the interface audit, which measures them on the built app at three widths ([Design system](design-system.md#the-interface-audit)).

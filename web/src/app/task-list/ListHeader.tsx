@@ -19,7 +19,7 @@ import { useToday } from '../useViews'
 
 /** The guide section of each list page (user-documentation "Contextual help"); projects use their header's. */
 const HELP_SCREENS: Partial<Record<Route['view'], string>> = {
-  inbox: 'inbox', today: 'today', upcoming: 'upcoming', anytime: 'anytime', someday: 'someday', completed: 'completed', assigned: 'assigned', label: 'label',
+  inbox: 'inbox', today: 'today', upcoming: 'upcoming', urgent: 'urgent', anytime: 'anytime', someday: 'someday', completed: 'completed', assigned: 'assigned', label: 'label',
 }
 
 /**

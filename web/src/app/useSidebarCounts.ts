@@ -59,7 +59,7 @@ export function useSidebarCounts({ userId, tree, collapsed, views, labels, allPr
     (prev, changes, tasks, today, _zone, userId, archived) => patchSidebarCounts(prev, changes, tasks, today, userId, countLookups(tasks, archived)),
   )).current
   const own = countsOf.get(live, today, zone, userId, archived)
-  const counts = useMemo(() => ({ inbox: own.inbox.size, today: own.today, assigned: own.assigned, byProject: rollUpCounts(own.own, tree, collapsed) }), [own, tree, collapsed])
+  const counts = useMemo(() => ({ inbox: own.inbox.size, today: own.today, assigned: own.assigned, urgent: own.urgent, byProject: rollUpCounts(own.own, tree, collapsed) }), [own, tree, collapsed])
   // Every saved view with its live open-task count (the Filters group lists them all,
   // sidebar-favourites): each list view's compiled query runs over the open tasks this
   // sidebar already observes, in one pass.

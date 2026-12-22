@@ -35,7 +35,7 @@ const ANYTIME_DROP = { 'data-task-drop': taskDrop.anytime, className: 'data-drop
  */
 export function useDestinations({ route, collapsed, drawer, hints, prefsRow, today, counts, shared, unreadTotal, on, all = false }: {
   route: Route; collapsed: boolean; drawer: boolean; hints: boolean; prefsRow: UserPrefs | null | undefined; today: string
-  counts: { inbox?: number; today?: number }; shared: boolean; unreadTotal: number; on: (id: FeatureId | null | undefined) => boolean
+  counts: { inbox?: number; today?: number; urgent?: number }; shared: boolean; unreadTotal: number; on: (id: FeatureId | null | undefined) => boolean
   /** All workspaces: Today, Upcoming and the Calendar only (all-workspaces D8). */
   all?: boolean
 }) {
@@ -53,7 +53,7 @@ export function useDestinations({ route, collapsed, drawer, hints, prefsRow, tod
     const active = calendar(r.view) ? calendar(route.view) : r.view === 'views' ? VIEWS_PAGES.has(route.view) : r.view === 'anytime' || r.view === 'stats' || r.view === 'my-turn' ? route.view === r.view : r.view === 'notes' && route.view === 'notes' ? (r.day ? route.day === r.day : r.resurface ? !!route.resurface : r.journal ? !!route.journal : !route.day && !route.resurface && !route.journal && !!r.graph === !!route.graph) : JSON.stringify(r) === JSON.stringify(route)
     // With "Show shortcut hints" on, the destination prints its `g` key (keyboard-shortcuts "Hints preference").
     const go = hints && !collapsed && badge == null ? GO_KEYS[r.view] : undefined
-    const node = <SidebarItem key={label} icon={icon} label={label} count={count} countLabel={openTasksLabel(count)} badge={go ? <Kbd k={go} only data-go-hint /> : badge} active={active} collapsed={collapsed} onClick={() => navigateFromSidebar(r)} data-destination={r.view} aria-description={tip && badge == null ? tip : undefined} {...(r.view === 'inbox' ? INBOX_DROP : r.view === 'today' ? TODAY_DROP : r.view === 'anytime' ? ANYTIME_DROP : {})} />
+    const node = <SidebarItem key={label} icon={icon} label={label} count={count} countTone={r.view === 'urgent' ? 'danger' : undefined} countLabel={openTasksLabel(count)} badge={go ? <Kbd k={go} only data-go-hint /> : badge} active={active} collapsed={collapsed} onClick={() => navigateFromSidebar(r)} data-destination={r.view} aria-description={tip && badge == null ? tip : undefined} {...(r.view === 'inbox' ? INBOX_DROP : r.view === 'today' ? TODAY_DROP : r.view === 'anytime' ? ANYTIME_DROP : {})} />
     // Every destination with a `g` sequence names it in its tooltip (precision-shell D4).
     const goKey = GO_KEYS[r.view]
     return (tip || goKey) && !collapsed ? <Tooltip key={label} label={tip ?? t('Go to {page}', { page: label })} shortcut={goKey} side="right">{node}</Tooltip> : node
@@ -151,7 +151,7 @@ function reviewMarker(review: Review | null | undefined, method: MethodMode, tod
 type PrimaryRow = { id: string; node: ReactNode; view: Route['view']; route: Route; label: string; icon: IconName; count?: number }
 
 /**
- * The primary destinations as drawn (sidebar-polish D3): the fixed seven and the promoted
+ * The primary destinations as drawn (sidebar-polish D3): the fixed eight and the promoted
  * ones follow the user's order; the phone drawer then leaves out what the tab bar holds.
  */
 function orderedPrimary(rows: PrimaryRow[], order: string, inTabBar: readonly string[]): PrimaryRow[] {
@@ -165,14 +165,16 @@ const VIEWS_PAGES = new Set<Route['view']>(['views', 'filter', 'waiting', 'somed
 
 /**
  * The primary destinations (app-shell "Sidebar structure", fewer-destinations D7), in
- * every "How you work" mode: My turn, Inbox, Today, Upcoming, Anytime, Calendar and Views.
+ * every "How you work" mode: My turn, Inbox, Today, Upcoming, Urgent, Anytime, Calendar
+ * and Views.
  */
-function primaryDestinations(calendarMode: Route['view'], counts: { inbox?: number; today?: number }): { id: string; route: Route; label: string; icon: IconName; count?: number }[] {
+function primaryDestinations(calendarMode: Route['view'], counts: { inbox?: number; today?: number; urgent?: number }): { id: string; route: Route; label: string; icon: IconName; count?: number }[] {
   return [
     { id: 'my-turn', route: { view: 'my-turn' }, label: t('My turn'), icon: 'user-check' },
     { id: 'inbox', route: { view: 'inbox' }, label: t('Inbox'), icon: 'inbox', count: counts.inbox },
     { id: 'today', route: { view: 'today' }, label: t('Today'), icon: 'calendar-check', count: counts.today },
     { id: 'upcoming', route: { view: 'upcoming' }, label: t('Upcoming'), icon: 'calendar-days' },
+    { id: 'urgent', route: { view: 'urgent' }, label: t('Urgent'), icon: 'flag', count: counts.urgent },
     { id: 'anytime', route: { view: 'anytime' }, label: t('Anytime'), icon: 'coffee' },
     { id: 'calendar', route: { view: calendarMode } as Route, label: t('Calendar'), icon: 'calendar-range' },
     { id: 'views', route: { view: 'views' }, label: t('Views'), icon: 'rows-3' },

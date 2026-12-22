@@ -13,7 +13,9 @@ import type { ShellCounts } from '../generated/bridge'
 import { useSettledValue } from '../lib/useSettledValue'
 import { useToday } from './useViews'
 
-export function useTabCounts(): { inbox: number; today: number } {
+export interface TabCounts { inbox: number; today: number; urgent: number }
+
+export function useTabCounts(): TabCounts {
   const open = useOpenTasks()
   const live = useSettledValue(useLiveTasks() ?? open)
   const today = useToday()
@@ -24,11 +26,11 @@ export function useTabCounts(): { inbox: number; today: number } {
   return useMemo(() => tabCountsOf(live, today, me, all, archived), [live, today, me, all, archived])
 }
 
-/** The tab bar's two numbers for `live`, worked out as `useTabCounts` does. */
-export function tabCountsOf(live: readonly Task[], today: string, me: string | null, all: boolean, archived: ReadonlySet<string> = new Set()): { inbox: number; today: number } {
-  if (!me) return { inbox: 0, today: 0 }
+/** The tab bar's numbers for `live`, worked out as `useTabCounts` does. */
+export function tabCountsOf(live: readonly Task[], today: string, me: string | null, all: boolean, archived: ReadonlySet<string> = new Set()): TabCounts {
+  if (!me) return { inbox: 0, today: 0, urgent: 0 }
   const c = sidebarCounts(live, today, me, countLookups(live, archived))
-  return { inbox: all ? 0 : c.inbox.size, today: c.today }
+  return { inbox: all ? 0 : c.inbox.size, today: c.today, urgent: c.urgent }
 }
 
 /**

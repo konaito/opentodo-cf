@@ -5,7 +5,7 @@ import { TaskListView } from '../TaskListView'
 import { NextActions as AnytimeNextActions, WaitingView } from './MethodListView'
 import { seedInbox, seeded, storyUser, withSeed } from '../stories/fixtures'
 
-// Core screens of the method views over one seed: Anytime's next actions, Waiting, Someday and Anytime
+// Core screens of the method views over one seed: Anytime's next actions, Waiting, Someday, Anytime and Urgent
 // (OpenSpec change ux-audit-three-widths task 5.4; weekly in the inventory).
 async function seedMethod() {
   await seedInbox()
@@ -14,6 +14,7 @@ async function seedMethod() {
   await updateTask(fitters, { blocked_by: [quotes] })
   await createTask({ title: 'Learn the cello', start: 'someday' })
   await createTask({ title: 'Repaint the garden shed', project_id: seeded.home, start: 'someday' })
+  await createTask({ title: 'Renew the building permit', project_id: seeded.home, priority: 1, due: { date: '2020-03-02' } })
   await createTask({ title: 'Sort the photo archive', project_id: seeded.home })
 }
 
@@ -24,7 +25,7 @@ function Column({ children }: { children: ReactNode }) {
   return <div className="-m-4 h-[48rem] overflow-y-auto bg-canvas">{children}</div>
 }
 
-const list = (view: 'someday' | 'anytime') => () => <Column><TaskListView route={{ view }} userId={storyUser.id} userRole={storyUser.role} /></Column>
+const list = (view: 'someday' | 'anytime' | 'urgent') => () => <Column><TaskListView route={{ view }} userId={storyUser.id} userRole={storyUser.role} /></Column>
 
 /** Anytime with First task per project: the next actions by context. */
 export const NextActions: StoryObj = { render: () => <Column><AnytimeNextActions /></Column> }
@@ -34,3 +35,5 @@ export const Waiting: StoryObj = { render: () => <Column><WaitingView /></Column
 export const Someday: StoryObj = { render: list('someday') }
 /** Anytime: undated tasks ready to do. */
 export const Anytime: StoryObj = { render: list('anytime') }
+/** Urgent: every open P1 task, by project. */
+export const Urgent: StoryObj = { render: list('urgent') }

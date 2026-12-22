@@ -18,7 +18,7 @@ import { playHaptic } from '../lib/haptics'
 import { useOpenTasks } from '../lib/liveTasks'
 import { logicalToday } from '../lib/dates'
 import { requestQuickAddSheet } from './QuickAddSheet'
-import { nextTimedToday, useTabCounts } from './tabCounts'
+import { nextTimedToday, type TabCounts, useTabCounts } from './tabCounts'
 import { openTaskPage } from './taskTrail'
 import { navigate, type Route } from './router'
 import { TAB_FRAME, TAB_HEIGHT, tabBarFrame } from './phoneFrame'
@@ -59,6 +59,7 @@ const TABS: { id: string; label: () => string; icon: IconName; route?: Route }[]
   { id: 'inbox', label: () => t('Inbox', { context: 'tab' }), icon: 'inbox', route: { view: 'inbox' } },
   { id: 'today', label: () => t('Today'), icon: 'sun', route: { view: 'today' } },
   { id: 'upcoming', label: () => t('Upcoming', { context: 'tab' }), icon: 'calendar-days', route: { view: 'upcoming' } },
+  { id: 'urgent', label: () => t('Urgent'), icon: 'flag', route: { view: 'urgent' } },
   { id: 'projects', label: () => t('Projects'), icon: 'folder', route: { view: 'projects' } },
   // A native frame from before calm-mobile ends its bar with Search: its tap still opens it.
   { id: 'search', label: () => t('Search'), icon: 'search' },
@@ -126,14 +127,14 @@ export function TabBar({ route, onSearch, withAdd = false }: { route: Route; onS
         const active = !!item.route && (route.view === item.route.view || (item.id === 'projects' && route.view === 'project'))
         const onClick = () => { if (hold.held.current) { hold.held.current = false; return } tapTab(item.id) }
         // The current tab's screen lists its tasks: no count there (phone-calm D8).
-        const count = active ? 0 : item.id === 'inbox' ? counts.inbox : item.id === 'today' ? counts.today : 0
+        const count = active ? 0 : counts[item.id as keyof TabCounts] ?? 0
         return (
           <button key={item.id} type="button" onClick={onClick} {...hold.props(holds[item.id])} data-tab={item.id} data-focus-key={`tab-${item.id}`} aria-current={active ? 'page' : undefined}
             className={`${TAB_FRAME} text-hint press-selected select-none [-webkit-touch-callout:none] ${TAB_HEIGHT} ${active ? 'bg-raised text-accent shadow-2' : 'text-muted'}`}>
             <span className="relative flex">
               <Icon name={item.icon} size="md" />
               {/* Open tasks there: one accent dot on the icon, never a filled count (state-fixes); the name says the number. */}
-              {count > 0 && <span aria-hidden data-tab-count={count} data-dot className="absolute -top-0.5 -end-1 h-1.5 w-1.5 rounded-full bg-accent" />}
+              {count > 0 && <span aria-hidden data-tab-count={count} data-dot className={`absolute -top-0.5 -end-1 h-1.5 w-1.5 rounded-full ${item.id === 'urgent' ? 'bg-danger' : 'bg-accent'}`} />}
             </span>
             {/* The tabs are icons (calm-mobile D2): the word stays the tab's name for assistive technology. */}
             <span data-tab-label className="sr-only">{item.label()}</span>
@@ -163,12 +164,12 @@ export function TabletRail({ route, onMenu, onSearch, onAdd }: { route: Route; o
       <span aria-hidden className="my-1 w-6 border-t border-soft" />
       {tabs.map((item) => {
         const active = !!item.route && (route.view === item.route.view || (item.id === 'projects' && route.view === 'project'))
-        const count = active ? 0 : item.id === 'inbox' ? counts.inbox : item.id === 'today' ? counts.today : 0
+        const count = active ? 0 : counts[item.id as keyof TabCounts] ?? 0
         return (
           <button key={item.id} type="button" onClick={() => item.route && navigate(item.route)} data-rail-tab={item.id} aria-current={active ? 'page' : undefined}
             className={`${button} relative ${active ? 'bg-raised text-accent shadow-2 dark:bg-surface' : 'text-muted'}`}>
             <Icon name={item.icon} size="md" />
-            {count > 0 && <span aria-hidden data-dot className="absolute top-2.5 end-2.5 h-1.5 w-1.5 rounded-full bg-accent" />}
+            {count > 0 && <span aria-hidden data-dot className={`absolute top-2.5 end-2.5 h-1.5 w-1.5 rounded-full ${item.id === 'urgent' ? 'bg-danger' : 'bg-accent'}`} />}
             <span className="sr-only">{item.label()}{count > 0 ? `, ${t('{n, plural, one {# task} other {# tasks}}', { n: count })}` : ''}</span>
           </button>
         )

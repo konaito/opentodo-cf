@@ -11,13 +11,14 @@ import { taskIndexOf } from './liveTasks'
 import { liveProgress } from './subtasks'
 import type { TaskChange } from './taskDelta'
 import type { Task } from './types'
-import { inToday, openCount } from './views'
+import { inToday, isUrgent, openCount } from './views'
 
 export interface SidebarCounts {
   /** The top-level open tasks in the Inbox (its subtasks are under them). */
   inbox: ReadonlySet<string>
   today: number
   assigned: number
+  urgent: number
   /** Open, active top-level tasks of each project (deferred and parked ones are not counted). */
   own: ReadonlyMap<string, number>
 }
@@ -64,16 +65,18 @@ export function sidebarCounts(live: readonly Task[], today: string, userId: stri
   const inbox = new Set<string>()
   let todayN = 0
   let assigned = 0
+  let urgent = 0
   const own = new Map<string, number>()
   for (const task of live) {
     if (task.completed_at || !listed(task, look.archived)) continue
     if (inboxRow(task, look)) inbox.add(task.id)
     if (inToday(task, today) && !assignedToSomeoneElse(task, userId)) todayN++
+    if (isUrgent(task)) urgent++
     if (!openCount(task, today)) continue
     if (task.assignee_id === userId) assigned++
     if (projectRow(task, today, look)) own.set(task.project_id!, (own.get(task.project_id!) ?? 0) + 1)
   }
-  return { inbox, today: todayN, assigned, own }
+  return { inbox, today: todayN, assigned, urgent, own }
 }
 
 /** What a task's subtasks read of it: whether they are top-level rows depends on these. */
@@ -97,10 +100,12 @@ export function patchSidebarCounts(prev: SidebarCounts, changes: readonly TaskCh
   const inbox = new Set(prev.inbox)
   let todayN = prev.today
   let assigned = prev.assigned
+  let urgent = prev.urgent
   const own = new Map(prev.own)
   const count = (task: Task | undefined, n: number) => {
     if (!task || task.completed_at || !listed(task, look.archived)) return
     if (inToday(task, today) && !assignedToSomeoneElse(task, userId)) todayN += n
+    if (isUrgent(task)) urgent += n
     if (!openCount(task, today)) return
     if (task.assignee_id === userId) assigned += n
     if (projectRow(task, today, look)) {
@@ -115,7 +120,7 @@ export function patchSidebarCounts(prev: SidebarCounts, changes: readonly TaskCh
     inbox.delete(c.id)
     if (c.after && inboxRow(c.after, look)) inbox.add(c.id)
   }
-  return { inbox, today: todayN, assigned, own }
+  return { inbox, today: todayN, assigned, urgent, own }
 }
 
 /** Open tasks of each label (the sidebar and the Labels page), tasks of archived projects left out. */

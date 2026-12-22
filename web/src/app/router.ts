@@ -16,6 +16,7 @@ export type Route =
   | { view: 'my-turn'; project?: string }
   | { view: 'today' }
   | { view: 'upcoming' }
+  | { view: 'urgent' }
   | { view: 'someday' }
   // Anytime (fewer-destinations D1): `first` lists each project's next action, the list once called Next, at /anytime/first;
   // left out, the choice last made on this device.
@@ -102,7 +103,7 @@ export type Route =
  * does every screen whose own action ends the page: see `offersQuickAdd`.
  */
 export const VIEW_QUICK_ADD: Readonly<Record<Route['view'], boolean>> = {
-  'my-turn': true, inbox: true, today: true, upcoming: true, someday: true, anytime: true,
+  'my-turn': true, inbox: true, today: true, upcoming: true, urgent: true, someday: true, anytime: true,
   day: true, week: true, month: true, quarter: true, plan: true,
   completed: true, assigned: true, project: true, task: true, label: true, labels: true,
   places: true, place: true, projects: true, filter: true, views: true, view: true,
@@ -207,6 +208,8 @@ export function parseRoute(pathname: string): Route {
       return { view: 'today' }
     case 'upcoming':
       return { view: 'upcoming' }
+    case 'urgent':
+      return { view: 'urgent' }
     case 'someday':
       return { view: 'someday' }
     case 'anytime':

@@ -41,7 +41,7 @@ A button that only dismisses a sheet, popover, panel or mode says **Close**. **D
 
 ## Where an item goes in the sidebar
 
-The top of the sidebar holds destinations: places a person goes to and works in, at most seven. The footer holds what is about the app rather than the work: notifications, the button that shows what else OpenTodo can do, the account. A count or a nudge never becomes a destination row.
+The top of the sidebar holds destinations: places a person goes to and works in, at most eight. The footer holds what is about the app rather than the work: notifications, the button that shows what else OpenTodo can do, the account. A count or a nudge never becomes a destination row.
 
 ## One feature, one place
 

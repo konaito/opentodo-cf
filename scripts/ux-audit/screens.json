@@ -458,6 +458,16 @@
   "ready": "main h1"
  },
  {
+  "id": "urgent",
+  "route": "urgent",
+  "kind": "screen",
+  "seed": "layout-check",
+  "frequency": "daily",
+  "core": true,
+  "layoutCheck": "urgent",
+  "story": "Screens/Method views"
+ },
+ {
   "id": "anytime",
   "route": "anytime",
   "kind": "screen",

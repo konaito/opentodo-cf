@@ -70,7 +70,7 @@ export function startsWithScreenshot(body) {
  * lean-chrome D1, documentation "Contextual help"): the quick add has no help link of
  * its own, so the page header's Help section is one activation away from the syntax.
  */
-export const LIST_SCREENS = ['inbox', 'today', 'upcoming', 'anytime', 'someday', 'assigned', 'completed', 'project', 'label']
+export const LIST_SCREENS = ['inbox', 'today', 'upcoming', 'urgent', 'anytime', 'someday', 'assigned', 'completed', 'project', 'label']
 const QUICK_ADD_LINK = /\]\((?:\.\/)?quick-add\.md(?:#[^)]*)?\)/
 
 /** The text of a page's section with heading id `anchor`, up to the next heading (its opening paragraphs). */

@@ -17,14 +17,14 @@ From 768 px wide the shell SHALL fill the viewport height with the sidebar and t
 - **THEN** it fails if more than three elements can scroll vertically, naming the screen and the extra element
 
 ### Requirement: Sidebar structure
-The sidebar SHALL show, top to bottom: the workspace control (the current workspace's picture and name, opening the workspace switcher, see "Workspace picture") with a search button beside it (search and commands), pinned at the top; then, in one scroller, the primary destinations My turn (`my-turn`), Inbox, Today, Upcoming, Anytime, Calendar (Day, Week, Month, Quarter or Plan, as last used) and Views, then a "More" group collapsed by default (Completed, Review, Statistics, Focus, Habits while on, Updates when a project is shared, Locations, Routines, Trash, New view, Ask when available, then Add features while the current workspace has a feature off, opening Settings → Features), the Favourites group when the user has pinned anything in the current workspace, then Projects, Labels and Views, each collapsible with its state remembered on the device and its item count on the header while collapsed; then one pinned footer row holding the account (avatar and name, opening the account menu), the assistant launcher when the assistant is available, notifications; then, under it, the brand line (see "Brand line in the sidebar footer"), whose place the sync status takes while it needs attention (see "Sync status is quiet"). Every group, row and count SHALL be those of the current workspace. On a device that has not stored a state for a group, Projects SHALL start open and Labels and Views SHALL start closed. From 768 px with a fine pointer, More SHALL instead be a row after the primary destinations that opens a menu of those destinations, carrying the same marker on the row. Only the workspace control, and the footer with the day's schedule above it, SHALL be pinned, so promoted destinations never take the scroller's room; on a screen where everything fits, nothing scrolls. The Views group SHALL be shown only once the user has a saved view in the current workspace and the Labels group only once the user has a label there; an empty group shows nothing, not a placeholder sentence.
+The sidebar SHALL show, top to bottom: the workspace control (the current workspace's picture and name, opening the workspace switcher, see "Workspace picture") with a search button beside it (search and commands), pinned at the top; then, in one scroller, the primary destinations My turn (`my-turn`), Inbox, Today, Upcoming, Urgent, Anytime, Calendar (Day, Week, Month, Quarter or Plan, as last used) and Views, then a "More" group collapsed by default (Completed, Review, Statistics, Focus, Habits while on, Updates when a project is shared, Locations, Routines, Trash, New view, Ask when available, then Add features while the current workspace has a feature off, opening Settings → Features), the Favourites group when the user has pinned anything in the current workspace, then Projects, Labels and Views, each collapsible with its state remembered on the device and its item count on the header while collapsed; then one pinned footer row holding the account (avatar and name, opening the account menu), the assistant launcher when the assistant is available, notifications; then, under it, the brand line (see "Brand line in the sidebar footer"), whose place the sync status takes while it needs attention (see "Sync status is quiet"). Every group, row and count SHALL be those of the current workspace. On a device that has not stored a state for a group, Projects SHALL start open and Labels and Views SHALL start closed. From 768 px with a fine pointer, More SHALL instead be a row after the primary destinations that opens a menu of those destinations, carrying the same marker on the row. Only the workspace control, and the footer with the day's schedule above it, SHALL be pinned, so promoted destinations never take the scroller's room; on a screen where everything fits, nothing scrolls. The Views group SHALL be shown only once the user has a saved view in the current workspace and the Labels group only once the user has a label there; an empty group shows nothing, not a placeholder sentence.
 
-The primary destinations SHALL be the same seven in every "How you work" mode, within the interface budget of seven (`web/src/app/budget.json`), and SHALL be listed in the user's destination order (`appearance-preferences` "Primary destination order"); the list above gives the default order. All projects is opened from the Projects group's "All" action and `g Shift+P`, not from an eighth destination. Waiting, Someday and Assigned to me are built-in views on the Views page (`custom-views` "Built-in views"), pinned to Favourites like any view; the Loop home, Next, the Daily check and the Calendar's Year are not destinations (their addresses open Today, Anytime, Today and Month).
+The primary destinations SHALL be the same eight in every "How you work" mode, within the interface budget of eight (`web/src/app/budget.json`), and SHALL be listed in the user's destination order (`appearance-preferences` "Primary destination order"); the list above gives the default order. All projects is opened from the Projects group's "All" action and `g Shift+P`, not from a ninth destination. Waiting, Someday and Assigned to me are built-in views on the Views page (`custom-views` "Built-in views"), pinned to Favourites like any view; the Loop home, Next, the Daily check and the Calendar's Year are not destinations (their addresses open Today, Anytime, Today and Month).
 
 Counts SHALL follow the user's sidebar counts preference (`appearance-preferences` "Sidebar counts preference").
 
 With the default (Inbox and Today):
-- counts SHALL be visible at all times on Inbox, Today and collapsed group headers only;
+- counts SHALL be visible at all times on Inbox, Today, Urgent and collapsed group headers only;
 - a project's count SHALL be visible while its row is hovered or focused, and at all times on a coarse pointer;
 - favourites follow the rule of their own kind;
 - view rows and label rows SHALL show no count.
@@ -33,13 +33,15 @@ With every count on:
 - project, label and saved-view rows and their favourites SHALL show their open-task count at all times, and no number while the count is zero; dashboards show none;
 - on a fine pointer, while such a row is hovered or focused, its menu button SHALL take the count's place without the row growing.
 
+With either choice, Urgent SHALL show its count in a red pill at all times, and nothing at zero; it is the only filled count of open tasks (`urgent` "Urgent count").
+
 Every row that has a count SHALL carry it in its accessible name. The unread badges of shared projects and of Updates are governed by `activity-feed` and are unchanged. The workspace control SHALL carry one accent dot while another workspace has unread updates, with the workspace names in its tooltip and accessible name.
 
-Promoted destinations (`appearance-preferences` "Sidebar destinations preference") SHALL follow the seven and leave the More group. The workspace control is not a destination and SHALL not count against the seven. A stored promotion or order entry naming a destination that no longer exists SHALL be ignored and kept in the row unchanged.
+Promoted destinations (`appearance-preferences` "Sidebar destinations preference") SHALL follow the eight and leave the More group. The workspace control is not a destination and SHALL not count against the eight. A stored promotion or order entry naming a destination that no longer exists SHALL be ignored and kept in the row unchanged.
 
 #### Scenario: Default sidebar
 - **WHEN** a user with projects, labels, saved views and no favourites opens the app on a 1280×800 screen on a device that never stored a group state
-- **THEN** the workspace control, seven primary destinations and the More group are visible above Projects (open), Labels (closed, "Labels 3") and Views (closed, "Views 2"), no Favourites group is shown, the footer is one row that is visible without scrolling, and only the part between the workspace control and the footer scrolls when the project tree is long
+- **THEN** the workspace control, eight primary destinations and the More group are visible above Projects (open), Labels (closed, "Labels 3") and Views (closed, "Views 2"), no Favourites group is shown, the footer is one row that is visible without scrolling, and only the part between the workspace control and the footer scrolls when the project tree is long
 
 #### Scenario: One workspace
 - **WHEN** an account that never created a workspace opens the app
@@ -50,7 +52,7 @@ Promoted destinations (`appearance-preferences` "Sidebar destinations preference
 - **THEN** the Projects group lists Work's six projects, no Labels or Views group is shown, the Favourites group shows Work's pinned items or nothing, and Inbox and Today show Work's counts
 
 #### Scenario: Only two numbers at rest
-- **WHEN** the same user has 8 Inbox tasks, 10 due today, projects with open tasks, labels in use and saved views with matches, and nothing is hovered or focused
+- **WHEN** the same user has 8 Inbox tasks, 10 due today, projects with open tasks, labels in use and saved views with matches, no open task with priority 1, and nothing is hovered or focused
 - **THEN** the only visible counts in the sidebar are "8" on Inbox and "10" on Today (plus the item counts on the closed Labels and Views headers), and the Upcoming and Anytime rows show no number
 
 #### Scenario: Labels are reachable
@@ -59,7 +61,7 @@ Promoted destinations (`appearance-preferences` "Sidebar destinations preference
 
 #### Scenario: Promote a destination
 - **WHEN** the user turns on "Show in sidebar" for Completed in Settings → Appearance
-- **THEN** Completed appears after the seven primary destinations on every device of that user after sync, and leaves the More group
+- **THEN** Completed appears after the eight primary destinations on every device of that user after sync, and leaves the More group
 
 #### Scenario: Collapse a group
 - **WHEN** the user has six saved views and collapses the Views group, then reloads the app on the same device
@@ -91,15 +93,15 @@ Promoted destinations (`appearance-preferences` "Sidebar destinations preference
 
 #### Scenario: Open Loops first sidebar
 - **WHEN** a user picks Open Loops first and opens the app on a 1280×800 screen
-- **THEN** the primary destinations are My turn, Inbox, Today, Upcoming, Anytime, Calendar and Views, as in every mode, and the Review entry is in the More group with its rhythm marker as a dot
+- **THEN** the primary destinations are My turn, Inbox, Today, Upcoming, Urgent, Anytime, Calendar and Views, as in every mode, and the Review entry is in the More group with its rhythm marker as a dot
 
 #### Scenario: Promotions kept across modes
 - **WHEN** a user who promoted Completed switches to Open Loops first and later back to Companion
-- **THEN** Completed follows the seven primary destinations in both modes, on every device after sync, and the stored promotion list is unchanged
+- **THEN** Completed follows the eight primary destinations in both modes, on every device after sync, and the stored promotion list is unchanged
 
 #### Scenario: A removed destination was promoted
 - **WHEN** a user had promoted Loop home, Next and Someday before this version and opens the app
-- **THEN** the primary destinations are the seven, Someday is listed in the Favourites group as a pinned built-in view, nothing names the Loop home or Next, and the stored promotion list is unchanged
+- **THEN** the primary destinations are the eight, Someday is listed in the Favourites group as a pinned built-in view, nothing names the Loop home or Next, and the stored promotion list is unchanged
 
 #### Scenario: Unread in another workspace
 - **WHEN** the user is in "Personal" and a shared project in "Work" receives activity the user has not seen
@@ -127,7 +129,7 @@ Promoted destinations (`appearance-preferences` "Sidebar destinations preference
 
 #### Scenario: Reordered destinations
 - **WHEN** a user moved Today above Inbox and Views above Upcoming in Settings → Appearance
-- **THEN** the primary destinations read Today, Inbox, Views, Upcoming, Anytime, Calendar on every device after sync, in every "How you work" mode
+- **THEN** the primary destinations read My turn, Today, Inbox, Views, Upcoming, Urgent, Anytime, Calendar on every device after sync, in every "How you work" mode
 
 #### Scenario: Many destinations on a short screen
 - **WHEN** a user who promoted every destination, pinned favourites and has fourteen projects, labels and saved views opens the app on a 1024×600 screen with a mouse, or opens the drawer on a 390×640 phone
@@ -327,7 +329,7 @@ Wherever a task docks, the panel's left edge SHALL be a resize handle. Dragging 
 - **THEN** the panel stops at the window's width less 38 rem, and the list's rows drop their right-hand cells as their width requires
 
 ### Requirement: Phone navigation
-Below 768 px the shell SHALL show a bottom tab bar with three lists, then Projects. With no stored destination order the lists SHALL be My turn, Today and Upcoming, and the Inbox is in the drawer; with one they SHALL be the first three of My turn, Inbox, Today and Upcoming in that order (`appearance-preferences` "Primary destination order"), so an order stored before My turn existed keeps its tabs. Projects SHALL stay last, is current on the Projects page and on any project, and the bar SHALL NOT gain further destinations. Each tab SHALL show only its icon, with its name as its accessible name. Search SHALL sit at the top-left of the bar of the four tab screens, beside the menu button, and SHALL open the search palette. The phone drawer opens from the shell bar's menu button (see "Phone drawer"). The bar SHALL float as a rounded capsule inset from the sides and above the bottom safe area, with the content scrolling on under it. The bar SHALL mark the current tab with its icon in the accent on a raised pill, and a round add button beside the bar's end, at its height, SHALL open quick add as a bottom sheet with the keyboard up; where the button is not offered the bar SHALL take its place. The bar and the button SHALL hide while a sheet is open and on the task page, which has its own bar with Back and the task's menu; the next and previous task are items of that menu. Tabs SHALL be at least 48 px tall and SHALL respect the bottom safe area. Every list SHALL reserve the bar's and the button's footprint under its last row, so neither covers a row or its metadata at the end of the list. The bar and the button SHALL stay in place while the content scrolls, at full size, without moving or animating. The Inbox tab, while the bar holds it, and the Today tab SHALL show their open counts, the numbers the drawer shows, on the tab's icon, hidden at zero and on the current tab, whose screen already shows its tasks, and the count SHALL be part of the tab's accessible name while it shows. The content scrolling under the bar SHALL fade into the page's background behind it, so a row's text does not show through the bar. A hold on the Today tab SHALL open the first open task due today at a time still ahead (Today itself when there is none), and a hold on the Inbox tab SHALL open the Inbox with quick add open; a tap keeps its meaning. This is presentation only; every action behind the bar and the button is the same local operation offline.
+Below 768 px the shell SHALL show a bottom tab bar with three lists, then Projects. With no stored destination order the lists SHALL be My turn, Today and Upcoming, and the Inbox is in the drawer; with one they SHALL be the first three of My turn, Inbox, Today, Upcoming and, once the stored order names it, Urgent in that order (`appearance-preferences` "Primary destination order"), so an order stored before My turn or Urgent existed keeps its tabs. Projects SHALL stay last, is current on the Projects page and on any project, and the bar SHALL NOT gain further destinations. Each tab SHALL show only its icon, with its name as its accessible name. Search SHALL sit at the top-left of the bar of the four tab screens, beside the menu button, and SHALL open the search palette. The phone drawer opens from the shell bar's menu button (see "Phone drawer"). The bar SHALL float as a rounded capsule inset from the sides and above the bottom safe area, with the content scrolling on under it. The bar SHALL mark the current tab with its icon in the accent on a raised pill, and a round add button beside the bar's end, at its height, SHALL open quick add as a bottom sheet with the keyboard up; where the button is not offered the bar SHALL take its place. The bar and the button SHALL hide while a sheet is open and on the task page, which has its own bar with Back and the task's menu; the next and previous task are items of that menu. Tabs SHALL be at least 48 px tall and SHALL respect the bottom safe area. Every list SHALL reserve the bar's and the button's footprint under its last row, so neither covers a row or its metadata at the end of the list. The bar and the button SHALL stay in place while the content scrolls, at full size, without moving or animating. The Inbox tab, while the bar holds it, the Today tab and the Urgent tab SHALL show their open counts, the numbers the drawer shows, on the tab's icon, hidden at zero and on the current tab, whose screen already shows its tasks, and the count SHALL be part of the tab's accessible name while it shows. The content scrolling under the bar SHALL fade into the page's background behind it, so a row's text does not show through the bar. A hold on the Today tab SHALL open the first open task due today at a time still ahead (Today itself when there is none), and a hold on the Inbox tab SHALL open the Inbox with quick add open; a tap keeps its meaning. This is presentation only; every action behind the bar and the button is the same local operation offline.
 
 #### Scenario: Two taps to any primary view
 - **WHEN** the user is in a project on a phone and taps Today in the bar
@@ -646,15 +648,15 @@ From 768 px with a fine pointer the sidebar's background SHALL be the sidebar su
 - **THEN** the drawer has the surface colour, not the sidebar tint
 
 ### Requirement: Phone drawer
-Below 768 px, the menu button at the start of the shell's bar SHALL open a drawer from the left edge, at most 85 percent of the viewport width and at most 20 rem, over a scrim that closes it on tap. The drawer SHALL NOT repeat the tab bar's destinations. It SHALL show, top to bottom, in one scroller: the find field, the primary destinations the tab bar does not hold (the Inbox, Anytime, Calendar and Views until the order is changed, in the user's destination order, in every "How you work" mode), the More group, then Favourites, Projects, Labels and Filters as rows at least 48 px tall following the sidebar's counts and grouping rules; then a pinned footer with the account row (opening Settings, Help, Something isn't working, Keyboard shortcuts and Sign out), the assistant launcher when the assistant is available, notifications and the sync status. Choosing a destination SHALL close the drawer. The drawer SHALL use the sidebar's tones. The page behind the drawer SHALL NOT scroll while it is open.
+Below 768 px, the menu button at the start of the shell's bar SHALL open a drawer from the left edge, at most 85 percent of the viewport width and at most 20 rem, over a scrim that closes it on tap. The drawer SHALL NOT repeat the tab bar's destinations. It SHALL show, top to bottom, in one scroller: the find field, the primary destinations the tab bar does not hold (the Inbox, Urgent, Anytime, Calendar and Views until the order is changed, in the user's destination order, in every "How you work" mode), the More group, then Favourites, Projects, Labels and Filters as rows at least 48 px tall following the sidebar's counts and grouping rules; then a pinned footer with the account row (opening Settings, Help, Something isn't working, Keyboard shortcuts and Sign out), the assistant launcher when the assistant is available, notifications and the sync status. Choosing a destination SHALL close the drawer. The drawer SHALL use the sidebar's tones. The page behind the drawer SHALL NOT scroll while it is open.
 
 #### Scenario: No repeated destinations
 - **WHEN** a user in Companion mode opens the drawer on a 390 px phone
-- **THEN** the Inbox, Anytime, Calendar and Views are the first destinations, My turn, Today and Upcoming are not listed, and the More group follows
+- **THEN** the Inbox, Urgent, Anytime, Calendar and Views are the first destinations, My turn, Today and Upcoming are not listed, and the More group follows
 
 #### Scenario: Open Loops first on a phone
 - **WHEN** a user in Open Loops first mode opens the drawer
-- **THEN** it lists the Inbox, Anytime, Calendar and Views as in every mode, and My turn, Today and Upcoming are not listed, since the tab bar holds them
+- **THEN** it lists the Inbox, Urgent, Anytime, Calendar and Views as in every mode, and My turn, Today and Upcoming are not listed, since the tab bar holds them
 
 #### Scenario: Forty projects
 - **WHEN** a user with forty projects opens the drawer and swipes up

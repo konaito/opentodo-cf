@@ -1,6 +1,6 @@
 ---
 title: The built-in views
-summary: What Inbox, Today, Upcoming, Anytime, Someday, Waiting, Assigned to me, Calendar, Completed, New view, Trash and Updates show, their shortcuts, and the duration filter.
+summary: What Inbox, Today, Upcoming, Urgent, Anytime, Someday, Waiting, Assigned to me, Calendar, Completed, New view, Trash and Updates show, their shortcuts, and the duration filter.
 audience: user
 section: Guides
 specs: [web-app]
@@ -11,17 +11,18 @@ order: 21
 
 <picture><source srcset="images/sidebar-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/sidebar-light.webp" alt="The sidebar with Inbox, Today, Upcoming and Calendar at the top, counts only next to Inbox and Today, then the Projects, Labels and Filters groups and one footer row with your name."></picture>
 
-Each view works offline, from your device's tasks. Today and Upcoming have [a page of their own](today-and-upcoming.md); [Display options](arrange-built-in-views.md) arrange them and the Inbox. For your own views, see [Saved views](saved-views.md).
+Each view works offline. Today and Upcoming have [their own page](today-and-upcoming.md); [Display options](arrange-built-in-views.md) arrange them and the Inbox. For your own views, see [Saved views](saved-views.md).
 
 ## What each view shows
 
-[Quick add](quick-add.md) at the top of a list adds to it. To open a view, press <kbd>g</kbd>, then the letter:
+[Quick add](quick-add.md) at the top of a list adds to it. Press <kbd>g</kbd>, then the letter:
 
 | View | Shows | Shortcut |
 | --- | --- | --- |
-| **Inbox** | Tasks that aren't in a project yet; **Process** [walks them one at a time](process-the-inbox.md) | <kbd>g</kbd> <kbd>i</kbd> |
+| **Inbox** | Tasks without a project; **Process** [walks them one at a time](process-the-inbox.md) | <kbd>g</kbd> <kbd>i</kbd> |
 | **Today** | Tasks due today or with a deadline today, earlier ones first | <kbd>g</kbd> <kbd>t</kbd> |
 | **Upcoming** | Tasks due after today, and undated tasks with a deadline ahead, grouped by day | <kbd>g</kbd> <kbd>u</kbd> |
+| **[Urgent](urgent.md)** | Every open task with priority 1 | <kbd>g</kbd> <kbd>Shift+U</kbd> |
 | **Anytime** | Open tasks with no date and no start: things to do whenever there is time | <kbd>g</kbd> <kbd>n</kbd> |
 | **Someday** | Tasks you parked for later, by project | <kbd>g</kbd> <kbd>o</kbd> |
 | **Waiting** | Tasks [waiting](method/places.md) on someone or something | <kbd>g</kbd> <kbd>Shift+W</kbd> |
@@ -36,7 +37,7 @@ Each view works offline, from your device's tasks. Today and Upcoming have [a pa
 
 Today, Upcoming, Anytime and Someday leave out tasks [assigned to someone else](roles-and-assignments.md#assign-tasks).
 
-The sidebar keeps Inbox, Today, Upcoming, Anytime, Calendar and **Views** at the top. Waiting, Someday and Assigned to me are on the **Views** page; the rest are in **More**. Inbox and Today show open-task counts.
+The sidebar keeps Inbox, Today, Upcoming, Urgent, Anytime, Calendar and **Views** at the top. Waiting, Someday and Assigned to me are on the **Views** page; the rest are in **More**. Inbox, Today and Urgent show open-task counts.
 
 Each project can also be shown three ways: as a **List**, as a **Board** with a column per section, or as a **Timeline** of its dates with arrows between tasks that wait for each other. Press <kbd>v</kbd> to cycle through them; see [Sections and boards](sections-and-boards.md).
 

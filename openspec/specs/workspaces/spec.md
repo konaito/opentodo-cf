@@ -469,7 +469,7 @@ Every workspace SHALL carry `features`, a map from feature id to a boolean, for 
 
 #### Scenario: A new account starts with the core
 - **WHEN** Ada signs up on a server and her device syncs
-- **THEN** her default workspace carries `features` with `notes`, `habits`, `time-tracking`, `focus`, `routines`, `reviews` and `locations` false and no `calendar` key, and the sidebar shows the seven primary destinations with no Notes or Habits space
+- **THEN** her default workspace carries `features` with `notes`, `habits`, `time-tracking`, `focus`, `routines`, `reviews` and `locations` false and no `calendar` key, and the sidebar shows the eight primary destinations with no Notes or Habits space
 
 #### Scenario: Demo sandbox keeps everything
 - **WHEN** a visitor opens a demo instance and gets a sandbox account

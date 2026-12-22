@@ -39,6 +39,7 @@ type DatedTask = Pick<Task, 'completed_at' | 'due' | 'deadline' | 'start'> & { p
 type StartTask = Pick<Task, 'start' | 'start_time'>
 
 /** Parked in Someday. */
+export const isUrgent = (item: Pick<Task, 'priority' | 'completed_at'>): boolean => item.priority === 1 && !item.completed_at
 export const isSomeday = (item: StartTask): boolean => item.start === 'someday'
 /** A start today with a time still ahead (start-time D2): deferred until that time. */
 function timeAhead(item: StartTask, today: string): boolean {
@@ -793,7 +794,7 @@ export const START_VIEW_KEY = 'startView'
  * this device (OpenSpec change start-view-last-used), `view:<id>` for a saved view
  * and `display:<path>` for a display route with its options (OpenSpec `display-mode`).
  */
-export const BUILTIN_START_VIEWS = ['my-turn', 'inbox', 'today', 'upcoming', 'anytime', 'projects', 'completed', 'filter', 'waiting'] as const
+export const BUILTIN_START_VIEWS = ['my-turn', 'inbox', 'today', 'upcoming', 'urgent', 'anytime', 'projects', 'completed', 'filter', 'waiting'] as const
 /** Start views of places folded into others (fewer-destinations): a device that chose one opens the replacement. */
 const FOLDED_START_VIEWS: Readonly<Record<string, BuiltinStartView>> = { next: 'anytime', loop: 'today' }
 export type BuiltinStartView = (typeof BUILTIN_START_VIEWS)[number]

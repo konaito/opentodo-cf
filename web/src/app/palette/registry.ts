@@ -131,6 +131,7 @@ const ROUTES: RouteCommand[] = translatedList<RouteCommand, 'label'>([
   { label: msg('Go to Inbox'), route: { view: 'inbox' }, icon: 'inbox', shortcut: keysOf('go.inbox') },
   { label: msg('Go to Today'), route: { view: 'today' }, icon: 'calendar-check', shortcut: keysOf('go.today') },
   { label: msg('Go to Upcoming'), route: { view: 'upcoming' }, icon: 'calendar-days', shortcut: keysOf('go.upcoming') },
+  { label: msg('Go to Urgent'), route: { view: 'urgent' }, icon: 'flag', shortcut: keysOf('go.urgent'), keywords: 'priority 1 p1' },
   { label: msg('Go to Anytime'), route: { view: 'anytime' }, icon: 'coffee', shortcut: keysOf('go.anytime') },
   // The list once called Next (fewer-destinations D1): Anytime's First task per project.
   { label: msg('Go to next actions'), route: { view: 'anytime', first: true }, icon: 'arrow-right', keywords: 'next actions first task per project contexts open loops' },

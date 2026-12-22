@@ -127,7 +127,7 @@ export function setSidebarCounts(value: SidebarCounts): Promise<void> {
 }
 
 /** The destinations that are always primary, in the default order (app-shell "Sidebar structure", fewer-destinations D7). */
-export const FIXED_DESTINATIONS = ['my-turn', 'inbox', 'today', 'upcoming', 'anytime', 'calendar', 'views'] as const
+export const FIXED_DESTINATIONS = ['my-turn', 'inbox', 'today', 'upcoming', 'urgent', 'anytime', 'calendar', 'views'] as const
 export type DestinationId = (typeof FIXED_DESTINATIONS)[number] | Promotable
 
 const splitIds = (s: string | null | undefined) => (s ?? '').split(',').map((x) => x.trim()).filter(Boolean)
@@ -136,32 +136,36 @@ const splitIds = (s: string | null | undefined) => (s ?? '').split(',').map((x) 
  * The primary destinations in the user's order (sidebar-polish D3): the ids of the
  * stored order that are in `primary` come first, in the stored order; the others
  * follow in their order in `primary` (the default order). Unknown stored ids are
- * ignored here and kept in the row.
+ * ignored here and kept in the row. Urgent is the exception: an order stored without it
+ * lists it after Upcoming, its default place, not last (urgent-view D3).
  */
 export function orderDestinations<T extends string>(primary: readonly T[], stored: string | null | undefined): T[] {
+  const ids = splitIds(stored)
+  if (ids.includes('upcoming') && !ids.includes('urgent')) ids.splice(ids.indexOf('upcoming') + 1, 0, 'urgent')
   const present = new Set<string>(primary)
   const seen = new Set<string>()
   const first: T[] = []
-  for (const id of splitIds(stored)) {
+  for (const id of ids) {
     if (present.has(id) && !seen.has(id)) { seen.add(id); first.push(id as T) }
   }
   return [...first, ...primary.filter((id) => !seen.has(id))]
 }
 
-/** Every destination that can be primary, in the user's order: the fixed seven and the promotable ones. */
+/** Every destination that can be primary, in the user's order: the fixed eight and the promotable ones. */
 export function destinationOrder(row: Partial<UserPrefs> | null | undefined): DestinationId[] {
   return orderDestinations<DestinationId>([...FIXED_DESTINATIONS, ...PROMOTABLE], row?.sidebar_order)
 }
 
 const NATIVE_TAB_DESTINATIONS = ['inbox', 'today', 'upcoming'] as const
 export type NativeTabDestination = (typeof NATIVE_TAB_DESTINATIONS)[number]
-export type TabBarDestination = 'my-turn' | NativeTabDestination
+export type TabBarDestination = 'my-turn' | 'urgent' | NativeTabDestination
 const TAB_BAR_PLACES = 3
 const DEFAULT_TABS: readonly TabBarDestination[] = ['my-turn', 'today', 'upcoming']
 
 export function tabBarDestinations(row: Partial<UserPrefs> | null | undefined): TabBarDestination[] {
-  if (splitIds(row?.sidebar_order).length === 0) return [...DEFAULT_TABS]
-  return orderDestinations<TabBarDestination>(['my-turn', ...NATIVE_TAB_DESTINATIONS], row?.sidebar_order).slice(0, TAB_BAR_PLACES)
+  const stored = splitIds(row?.sidebar_order)
+  if (stored.length === 0) return [...DEFAULT_TABS]
+  return orderDestinations<TabBarDestination>(['my-turn', ...NATIVE_TAB_DESTINATIONS, ...(stored.includes('urgent') ? ['urgent' as const] : [])], row?.sidebar_order).slice(0, TAB_BAR_PLACES)
 }
 
 // The installed apps draw these three only: mobile/contract/schema/channel.json has no other tab.

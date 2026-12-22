@@ -42,12 +42,12 @@ const primary = () => [...document.querySelectorAll('nav[data-sidebar-primary] [
 
 describe('the phone drawer at 390 px', () => {
   // fewer-destinations D7: the drawer lists what the tab bar lacks, in every mode.
-  it('the Inbox, Anytime, Calendar and Views, and no My turn, Today or Upcoming (the tab bar has them), in every mode', async () => {
+  it('the Inbox, Urgent, Anytime, Calendar and Views, and no My turn, Today or Upcoming (the tab bar has them), in every mode', async () => {
     for (const mode of ['companion', 'first'] as const) {
       await setMethodMode(mode)
       const r = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
       await waitFor(() => primary().length >= 3)
-      expect(primary().map((p) => p.split(',')[0])).toEqual(['Inbox', 'Anytime', 'Calendar', 'Views'])
+      expect(primary().map((p) => p.split(',')[0])).toEqual(['Inbox', 'Urgent', 'Anytime', 'Calendar', 'Views'])
       await r.unmount()
     }
   })
@@ -57,7 +57,7 @@ describe('the phone drawer at 390 px', () => {
     await applyOps([{ id: 'o1', entity: 'user_prefs', entityId: 'me', field: 'sidebar_order', value: 'today,inbox,views,upcoming,calendar', ts: Date.now() + 1000, device: 'laptop' }] as never)
     const r = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
     await waitFor(() => primary().length >= 3 && primary()[0].startsWith('Views'))
-    expect(primary().map((p) => p.split(',')[0])).toEqual(['Views', 'Calendar', 'My turn', 'Anytime'])
+    expect(primary().map((p) => p.split(',')[0])).toEqual(['Views', 'Urgent', 'Calendar', 'My turn', 'Anytime'])
     await r.unmount()
   })
 

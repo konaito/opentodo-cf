@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Verifies OpenTodo's Workers edition: edge checks with curl, then a browser
 # journey (Access login, first-run setup, quick add, reload, service worker).
-# usage: verify.sh <prod|local> [all|doctor|edge|browser|my-turn]
+# usage: verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent]
 # Exit: 0 every check passed, 1 a check failed, 2 the run could not start.
 set -uo pipefail
 
-usage() { echo "usage: $0 <prod|local> [all|doctor|edge|browser|my-turn]" >&2; }
+usage() { echo "usage: $0 <prod|local> [all|doctor|edge|browser|my-turn|urgent]" >&2; }
 target=${1:-}
 mode=${2:-all}
 case $target in prod|local) ;; *) usage; exit 2 ;; esac
-case $mode in all|doctor|edge|browser|my-turn) ;; *) usage; exit 2 ;; esac
+case $mode in all|doctor|edge|browser|my-turn|urgent) ;; *) usage; exit 2 ;; esac
 
+[[ $mode == urgent && $target != local ]] && { echo 'urgent creates and completes tasks: local only' >&2; exit 2; }
 [[ $mode == my-turn && $target != local ]] && { echo 'my-turn runs against the fake observation: local only' >&2; exit 2; }
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -435,6 +436,87 @@ my_turn_failures() {
   shot m10-full
 }
 
+urgent_write() {
+  page urgent.js "$(jq -cn --arg m "$1" --arg p "$2" --argjson b "$3" '{write: {method: $m, path: $p, body: $b}}')"
+}
+urgent_task() {
+  urgent_write POST /api/v1/tasks "$(jq -cn --arg t "$title $1" --argjson more "$2" '{title: $t} + $more')" | jq -r '.id // empty'
+}
+expect_urgent() {
+  local id=$1 name=$2 rule=$3 want=$4 seen
+  for _ in 1 2 3; do
+    seen=$(page urgent.js "$(jq -cn --arg p "$title" --argjson w "$want" '{prefix: $p} + $w')")
+    jq -e '.asExpected' >/dev/null 2>&1 <<<"$seen" && break
+  done
+  echo "$seen" >"$out/$id.json"
+  if jq -e ".asExpected and (.overflow | not) and ($rule)" >/dev/null 2>&1 <<<"$seen"; then pass=true; else pass=false; fi
+  record "$id" "$pass" "urgent: $name" "$seen"
+}
+
+urgent() {
+  local undated late parent sub other second="$session-b"
+  ab set viewport 1280 800 >/dev/null 2>>"$log"
+  browser_open=1
+  ab open "$base" >/dev/null 2>>"$log"
+  wait_app
+  in_app=1
+  page prefs.js >"$out/prefs-before.json"
+  ab wait '[data-setup-skip]' --timeout 20000 >/dev/null 2>>"$log"
+  ab click '[data-setup-skip]' >/dev/null 2>>"$log" && skipped_setup=1
+  ab wait --fn "!document.querySelector('[data-setup]')" --timeout 20000 >/dev/null 2>>"$log"
+
+  ab open "$base/urgent" >/dev/null 2>>"$log"
+  ab wait '[data-empty-state="urgent"]' --timeout 20000 >/dev/null 2>>"$log"
+  expect_urgent U1 "its address opens an empty list, between Upcoming and Anytime, with no count" \
+    '.path == "/urgent" and .empty and (.destinations | .[index("urgent") - 1] == "upcoming" and .[index("urgent") + 1] == "anytime")' '{"titles":[],"pill":null}'
+  shot u1-empty
+
+  undated=$(urgent_task undated '{"priority":1}')
+  late=$(urgent_task late '{"priority":1,"due":{"date":"2020-03-02"}}')
+  parent=$(urgent_task ordinary '{"priority":2}')
+  sub=$(urgent_task subtask "$(jq -cn --arg p "$parent" '{priority: 1, parent_id: $p}')")
+  other=$(urgent_task done '{"priority":1}')
+  urgent_write PATCH "/api/v1/tasks/$other" "{\"completed_at\":$(date +%s)000}" >/dev/null
+  ab reload >/dev/null 2>>"$log"
+  expect_urgent U2 "tasks made over the API with priority 1 are listed and counted; P2 and completed ones are not" 'true' '{"titles":["undated","late","subtask"],"pill":3}'
+  shot u2-1280
+
+  ab fill '[data-quick-add-row] [role=combobox]' "$title added" >/dev/null 2>>"$log" && ab press Enter >/dev/null 2>>"$log"
+  ab wait 1500 >/dev/null 2>>"$log"
+  expect_urgent U3 "a task added in Urgent gets priority 1, on the server too" '.task.priority == 1' '{"titles":["undated","late","subtask","added"],"pill":4,"api":"added"}'
+
+  agent-browser --session "$second" set viewport 390 844 >/dev/null 2>>"$log"
+  agent-browser --session "$second" open "$base/urgent" >/dev/null 2>>"$log"
+  session=$second expect_urgent U4 "a second device at 390 px lists the same tasks; the tabs are the default ones" '.tabs == ["my-turn","today","upcoming","projects"]' '{"titles":["undated","late","subtask","added"]}'
+  session=$second shot u4-390
+  agent-browser --session "$second" click "[data-task-id=\"$undated\"] [data-check-mark]" >/dev/null 2>>"$log"
+  session=$second expect_urgent U5-here "completing a task there takes it off" 'true' '{"titles":["late","subtask","added"]}'
+  expect_urgent U5-device "it leaves the first device too, and its count" '.task.completed' '{"titles":["late","subtask","added"],"pill":3,"api":"undated"}'
+
+  urgent_write PATCH "/api/v1/tasks/$late" '{"priority":4}' >/dev/null
+  expect_urgent U6 "priority 4 over the API takes a task off" '.task.priority == 4' '{"titles":["subtask","added"],"pill":2,"api":"late"}'
+
+  ab wait --fn "navigator.serviceWorker.controller != null" --timeout 30000 >/dev/null 2>>"$log"
+  ab set offline on >/dev/null 2>>"$log"
+  ab reload >/dev/null 2>>"$log"
+  expect_urgent U7-offline "offline, a reload of its address shows the list" '.online | not' '{"titles":["subtask","added"],"pill":2}'
+  ab click "[data-task-id=\"$sub\"] [data-check-mark]" >/dev/null 2>>"$log"
+  expect_urgent U7-complete "a task completed offline leaves at once" '.online | not' '{"titles":["added"],"pill":1}'
+  shot u7-offline
+  ab set offline off >/dev/null 2>>"$log"
+  ab reload >/dev/null 2>>"$log"
+  ab wait 3000 >/dev/null 2>>"$log"
+  expect_urgent U7-online "back online, the server has it completed" '.online and .task.completed' '{"titles":["added"],"pill":1,"api":"subtask"}'
+
+  ab press g >/dev/null 2>>"$log"; ab press i >/dev/null 2>>"$log"
+  ab wait --fn "location.pathname !== '/urgent'" --timeout 5000 >/dev/null 2>>"$log"
+  ab press g >/dev/null 2>>"$log"; ab press Shift+U >/dev/null 2>>"$log"
+  ab wait --fn "location.pathname === '/urgent'" --timeout 5000 >/dev/null 2>>"$log"
+  expect_urgent U8 "g then Shift+U opens it from the Inbox" '.path == "/urgent"' '{"titles":["added"],"pill":1}'
+  ab open "$base" >/dev/null 2>>"$log"
+  wait_app
+}
+
 cleanup_browser() {
   [[ $browser_open == 1 ]] || return 0
   if [[ $in_app != 1 ]]; then ab close >/dev/null 2>&1; return 0; fi
@@ -517,4 +599,5 @@ doctor || exit 2
 [[ $mode == all || $mode == edge ]] && edge
 [[ $mode == all || $mode == browser ]] && browser
 [[ $mode == my-turn ]] && my_turn
+[[ $mode == urgent ]] && urgent
 exit 0

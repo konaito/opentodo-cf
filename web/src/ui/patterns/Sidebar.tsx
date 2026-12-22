@@ -33,6 +33,7 @@ export interface SidebarItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonEl
    * with a fine pointer; the slot is kept while there is no count.
    */
   countMode?: 'always' | 'hover' | 'hidden' | 'swap'
+  countTone?: 'danger'
   /** The count as words ("5 open tasks"), part of the row's accessible name. */
   countLabel?: string
   /** A badge (unread changes) or a small marker (shared), before the count. */
@@ -55,13 +56,13 @@ export interface SidebarItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonEl
 
 /** A destination or an entity in the sidebar: icon or leading, label, badge, count. */
 export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(function SidebarItem(
-  { label, icon, leading, count, countMode = 'always', countLabel, badge, reveal, trail = 'inline', active = false, depth, collapsed = false, className, type = 'button', ...rest },
+  { label, icon, leading, count, countMode = 'always', countTone, countLabel, badge, reveal, trail = 'inline', active = false, depth, collapsed = false, className, type = 'button', ...rest },
   ref,
 ) {
   const room = trail === 'room' && countMode !== 'swap'
   // In the room trail the trail decides when the count shows, so it is not a reveal of its own.
   const quiet = countMode === 'hover' ? (room ? '' : ' ui-reveal') : countMode === 'hidden' ? ' sr-only' : countMode === 'swap' ? ' ui-swap-count' : ''
-  const countEl = count ? <span className={`text-meta tabular-nums ${active ? 'text-muted' : 'text-faint'}${quiet}`} data-count data-open-count={count} aria-hidden={countLabel ? true : undefined}>{count}</span> : null
+  const countEl = count ? <span className={`tabular-nums ${countTone ? 'rounded-full bg-danger px-1.5 text-hint font-semibold leading-4 text-canvas' : `text-meta ${active ? 'text-muted' : 'text-faint'}`}${quiet}`} data-count data-count-tone={countTone} data-open-count={count} aria-hidden={countLabel ? true : undefined}>{count}</span> : null
   const button = (
     <button ref={ref} type={type} aria-current={active ? 'page' : undefined} data-sidebar-item data-depth={depth} data-tone={active ? 'active' : 'quiet'}
       className={`flex min-h-9 w-full min-w-0 items-center gap-2 rounded-control py-1.5 text-start text-body transition-[transform,box-shadow] duration-(--duration-emphasis) ease-calm press-selected pointer-fine:min-h-8 pointer-fine:py-1 ${collapsed ? 'justify-center px-0' : 'px-2'} ${active ? ACTIVE : IDLE}${className ? ` ${className}` : ''}`}

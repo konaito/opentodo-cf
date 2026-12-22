@@ -77,6 +77,7 @@ On a Mac, use <kbd>⌘</kbd> where this page says <kbd>Ctrl</kbd>, and <kbd>Opti
 | <kbd>g</kbd> then <kbd>i</kbd> | Go to Inbox |
 | <kbd>g</kbd> then <kbd>t</kbd> | Go to Today |
 | <kbd>g</kbd> then <kbd>u</kbd> | Go to Upcoming |
+| <kbd>g</kbd> then <kbd>Shift+U</kbd> | Go to Urgent |
 | <kbd>g</kbd> then <kbd>n</kbd> | Go to Anytime |
 | <kbd>g</kbd> then <kbd>o</kbd> | Go to Someday |
 | <kbd>g</kbd> then <kbd>a</kbd> | Go to Assigned to me |
