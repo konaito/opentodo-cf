@@ -27,7 +27,7 @@ import { ACCOUNT_CHANGED_EVENT } from './accountChanged'
 import { ReauthHost } from './ReauthDialog'
 import { ENROLMENT_EVENT } from './SyncStatus'
 import { cacheMfa } from './mfaCache'
-import { passLoginWall } from './loginWall'
+import { behindLoginWall } from './loginWall'
 import { navigate, type Route, useRoute } from './router'
 import { Shell } from './Shell'
 import { PhoneFrameSkeleton } from './phoneFrame'
@@ -102,7 +102,9 @@ async function prepareAccount(id: string): Promise<void> {
 /** Server unreachable: trust the last known account so the app still opens offline. */
 async function offlinePhase(cached = localStorage.getItem('opentodo.user')): Promise<Phase> {
   await loadEncryptionState().catch(() => undefined)
-  return cached ? { kind: 'ready', user: JSON.parse(cached) as User } : { kind: 'offline-unknown' }
+  if (cached) return { kind: 'ready', user: JSON.parse(cached) as User }
+  if (!(await behindLoginWall())) return { kind: 'offline-unknown' }
+  return { kind: 'anonymous', status: { accessAuth: true, setupRequired: false, signupAllowed: false, authenticated: false, user: null, version: '' } }
 }
 
 /**
@@ -364,7 +366,7 @@ export function App() {
         <Centered>
           <p className="font-medium">{t('OpenTodo can\'t reach the server.')}</p>
           <p className="text-body text-muted">{t('Sign in once while online; after that the app works offline.')}</p>
-          <Button variant="primary" className="mt-4" onClick={() => void passLoginWall().then((left) => left ? undefined : refresh())}>{t('Retry')}</Button>
+          <Button variant="primary" className="mt-4" onClick={() => void refresh()}>{t('Retry')}</Button>
         </Centered>
       )
     }

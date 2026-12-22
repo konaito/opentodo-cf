@@ -181,13 +181,18 @@ describe('OpenTodo Cloudflare Worker integration (Cloudflare Access + D1 + DO SQ
     expect(await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE email = 'mallory@example.com'`).first('n')).toBe(0);
   });
 
-  it('sends a refused email through both Access sign-outs and back to the login', async () => {
-    const status = await req('/api/v1/auth/status', { jwt: await signUserJwt('mallory@example.com') });
-    const appSignOut = new URL(status.json.accessRefused.signOutUrl);
-    expect(appSignOut.origin + appSignOut.pathname).toBe(`${baseUrl}/cdn-cgi/access/logout`);
-    const teamSignOut = new URL(appSignOut.searchParams.get('returnTo')!);
-    expect(teamSignOut.origin + teamSignOut.pathname).toBe(`${TEAM_DOMAIN}/cdn-cgi/access/logout`);
-    expect(teamSignOut.searchParams.get('returnTo')).toBe(`${baseUrl}/api/v1/auth/continue`);
+  it('ends the Access session on the app host, then on the team host, then returns to the login', async () => {
+    const refused = await req('/api/v1/auth/status', { jwt: await signUserJwt('mallory@example.com') });
+    const jwt = await signUserJwt('alice@example.com');
+    const signOut = await req('/api/v1/auth/logout', { method: 'POST', jwt });
+    const everywhere = await req('/api/v1/me/sign-out-everywhere', { method: 'POST', jwt });
+    for (const url of [refused.json.accessRefused.signOutUrl, signOut.json.redirect, everywhere.json.redirect]) {
+      const appSignOut = new URL(url);
+      expect(appSignOut.origin + appSignOut.pathname).toBe(`${baseUrl}/cdn-cgi/access/logout`);
+      const teamSignOut = new URL(appSignOut.searchParams.get('returnTo')!);
+      expect(teamSignOut.origin + teamSignOut.pathname).toBe(`${TEAM_DOMAIN}/cdn-cgi/access/logout`);
+      expect(teamSignOut.searchParams.get('returnTo')).toBe(`${baseUrl}/api/v1/auth/continue`);
+    }
   });
 
   it('names a refused email only from a verified user token', async () => {
@@ -229,10 +234,6 @@ describe('OpenTodo Cloudflare Worker integration (Cloudflare Access + D1 + DO SQ
     // Profile indicates Cloudflare Access manages email
     const profA = await req('/api/v1/me/profile', { jwt: jwtA });
     expect(profA.json.emailManagedBy).toBe('Cloudflare Access');
-
-    // Logout points to Access end-session URL
-    const outRes = await req('/api/v1/auth/logout', { method: 'POST', jwt: jwtA });
-    expect(outRes.json.redirect).toBe(`${TEAM_DOMAIN}/cdn-cgi/access/logout`);
 
     // 2. Alice pushes project + task
     const syncA1 = await req('/api/v1/sync', {

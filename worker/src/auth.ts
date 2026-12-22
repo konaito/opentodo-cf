@@ -85,13 +85,13 @@ export async function resolveAccessCaller(req: Request, env: Env): Promise<Acces
   return refusedEmail(caller, env) ? null : caller;
 }
 
-const teamSignOutUrl = (teamDomain: string) => `${teamDomain}/cdn-cgi/access/logout`;
-
 // Each Access sign-out address clears only its own host's cookie:
 // https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/#log-out-as-a-user
-function switchAccountUrl(req: Request, env: Env): string {
+function accessSignOutUrl(req: Request, env: Env): string | null {
+  const teamDomain = normalizeTeamDomain(env.CF_ACCESS_TEAM_DOMAIN ?? '');
+  if (!teamDomain) return null;
   const { origin } = new URL(req.url);
-  const team = new URL(teamSignOutUrl(normalizeTeamDomain(env.CF_ACCESS_TEAM_DOMAIN ?? '')));
+  const team = new URL('/cdn-cgi/access/logout', teamDomain);
   team.searchParams.set('returnTo', `${origin}/api/v1/auth/continue`);
   const app = new URL('/cdn-cgi/access/logout', origin);
   app.searchParams.set('returnTo', team.href);
@@ -194,7 +194,7 @@ export function registerAuthRoutes(app: Hono<{ Bindings: Env; Variables: AuthCon
         passkeyDomain: '',
         oidc: { enabled: false },
         outgoingEmail: { enabled: false },
-        ...(refused ? { accessRefused: { email: refused, signOutUrl: switchAccountUrl(c.req.raw, c.env) } } : {}),
+        ...(refused ? { accessRefused: { email: refused, signOutUrl: accessSignOutUrl(c.req.raw, c.env) } } : {}),
       });
     }
 
@@ -232,11 +232,8 @@ export function registerAuthRoutes(app: Hono<{ Bindings: Env; Variables: AuthCon
   });
 
   app.post('/api/v1/auth/logout', (c) => {
-    const teamDomain = normalizeTeamDomain(c.env.CF_ACCESS_TEAM_DOMAIN ?? '');
-    if (teamDomain) {
-      return c.json({ redirect: teamSignOutUrl(teamDomain) });
-    }
-    return c.body(null, 204);
+    const redirect = accessSignOutUrl(c.req.raw, c.env);
+    return redirect ? c.json({ redirect }) : c.body(null, 204);
   });
 
   app.get('/api/v1/me', requireAuth, async (c) => {
@@ -276,8 +273,8 @@ export function registerAuthRoutes(app: Hono<{ Bindings: Env; Variables: AuthCon
   });
 
   app.post('/api/v1/me/sign-out-everywhere', requireAuth, (c) => {
-    const teamDomain = normalizeTeamDomain(c.env.CF_ACCESS_TEAM_DOMAIN ?? '');
-    return c.json({ ...(teamDomain ? { redirect: teamSignOutUrl(teamDomain) } : {}) });
+    const redirect = accessSignOutUrl(c.req.raw, c.env);
+    return c.json(redirect ? { redirect } : {});
   });
 
   app.get('/api/v1/me/encryption', requireAuth, async (c) => {
