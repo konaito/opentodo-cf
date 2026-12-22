@@ -45,7 +45,7 @@ An item from a run has the title of the issue or message that started it, and it
 
 ## Failures
 
-When observation knows when a failed run can be retried, for example after a usage limit, the failure waits under **In the background** with that time. When the time has passed it moves to **Decide**.
+When observation knows when a failed run can be retried, for example after a usage limit, the failure waits under **In the background** with that time, then moves to **Decide**. Nothing retries it for you.
 
 **Clear from the list**, the cross at the end of a failure or the button in its panel, takes it off the list on all your devices. **Undo** brings it back. It is listed again when the same work fails again. Approvals, results and questions can't be cleared: they stay until you answer them in observation.
 

@@ -1,0 +1,1 @@
+- **My turn says when a failure can be retried, not that it will be.** A failure that waits for a time says “Can be retried from” that time, and once the time has passed the row and the panel say “Can be retried now”. Nothing is retried for you.

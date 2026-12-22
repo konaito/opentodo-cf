@@ -3148,6 +3148,12 @@
   "Calls to return": [
     "web/src/lib/review.ts"
   ],
+  "Can be retried from {when}": [
+    "web/src/app/my-turn/WorkItemPanel.tsx"
+  ],
+  "Can be retried now": [
+    "web/src/app/my-turn/WorkItemPanel.tsx"
+  ],
   "Can make changes": [
     "web/src/app/AssistantsPanel.tsx",
     "web/src/app/ConnectedApps.tsx",
@@ -16424,10 +16430,6 @@
     "web/src/app/calendar/EventEditor.tsx",
     "web/src/app/my-turn/MyTurnView.tsx"
   ],
-  "Retry from {when}": [
-    "web/src/app/my-turn/MyTurnView.tsx",
-    "web/src/app/my-turn/WorkItemPanel.tsx"
-  ],
   "Retry now": [
     "web/src/app/EmailScreens.tsx",
     "web/src/app/LinkCard.tsx"
@@ -28246,6 +28248,9 @@
   "{n} applied, {m} skipped": [
     "web/src/lib/rules/proposal.ts"
   ],
+  "{n} can’t be retried yet": [
+    "web/src/app/my-turn/MyTurnView.tsx"
+  ],
   "{n} clients": [
     "web/src/app/OAuthClients.tsx"
   ],
@@ -28367,9 +28372,6 @@
   ],
   "{n} to create": [
     "web/src/app/ImportScreen.tsx"
-  ],
-  "{n} to retry later": [
-    "web/src/app/my-turn/MyTurnView.tsx"
   ],
   "{n} to sort": [
     "web/src/app/surfaces/useListView.ts",
