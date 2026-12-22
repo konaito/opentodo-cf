@@ -26,7 +26,7 @@ Every list shows the same tasks, groups and order as on a computer.
 - **Adding.** The add button adds to the list on screen; a list has no add field of its own. A task's menu has **Add task below** and **Add subtask**.
 - **Each list's own parts** stay, such as Today's briefing and the Inbox's **Process**.
 - **At a glance.** Today opens with cards for what is up next, done and late, Upcoming with the next seven days. Tap one to go there; **Reschedule** moves all late tasks. **Display options** › **Cards** hides Today's here.
-- **Shortcuts.** Drag a task onto a day of Upcoming's week. Hold **Today** in the tab bar for the day's next task, **Inbox** to add one.
+- **Shortcuts.** Drag a task onto a day of Upcoming's week. Hold **Today** in the tab bar for its next task, an **Inbox** tab to add one.
 
 ## The task page
 

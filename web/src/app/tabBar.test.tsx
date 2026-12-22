@@ -19,6 +19,7 @@ import { openTaskPanel, resetPanel } from './panel'
 import { frameActions, setFrameOut, setFrameState } from './nativeFrame'
 import { navigate, NOTES_VIEW_KEY } from './router'
 import { Shell } from './Shell'
+import { START_VIEW_KEY } from '../lib/views'
 
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', created_at: 0 } as unknown as User
@@ -29,6 +30,7 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   resetPanel()
   window.matchMedia = ((q: string) => ({
     matches: minWidthPx(q) <= width, media: q, onchange: null,
@@ -43,15 +45,16 @@ const bar = () => document.querySelector('[data-tab-bar]')
 const tab = (id: string) => document.querySelector<HTMLButtonElement>(`[data-tab="${id}"]`)!
 
 describe('the tab bar', () => {
-  it('offers Inbox, Today, Upcoming and Projects as icons, marks the current view in the accent on a pill and is at least 44 px tall', async () => {
+  it('offers My turn, Today, Upcoming and Projects as icons, marks the current view in the accent on a pill and is at least 44 px tall', async () => {
     const r = await render(<Shell user={user} onLogout={() => {}} />)
     await waitFor(() => document.querySelectorAll('[data-tab]').length === 4, 'the tab bar')
-    expect([...document.querySelectorAll('[data-tab]')].map((t) => t.textContent)).toEqual(['Inbox', 'Today', 'Upcoming', 'Projects'])
+    expect([...document.querySelectorAll('[data-tab]')].map((t) => t.textContent)).toEqual(['My turn', 'Today', 'Upcoming', 'Projects'])
     // The names are for assistive technology only (calm-mobile D2).
     for (const l of document.querySelectorAll('[data-tab-label]')) expect(l.className).toContain('sr-only')
-    expect(tab('inbox').getAttribute('aria-current')).toBe('page')
-    expect(tab('inbox').className).toContain('text-accent')
-    expect(tab('inbox').className).toContain('bg-raised')
+    await act(async () => { navigate({ view: 'my-turn' }) })
+    await waitFor(() => tab('my-turn').getAttribute('aria-current') === 'page', 'My turn open')
+    expect(tab('my-turn').className).toContain('text-accent')
+    expect(tab('my-turn').className).toContain('bg-raised')
     expect(tab('today').className).not.toContain('text-accent')
     expect(tab('today').getAttribute('aria-current')).toBeNull()
     // 56 px, important: the touch rule that makes a button at least 44 px would replace it.
@@ -76,10 +79,11 @@ describe('the tab bar', () => {
   })
 
   it('gives a long name its short tab word and keeps the full name elsewhere (#2267)', async () => {
+    await applyOps([{ id: 'o1', entity: 'user_prefs', entityId: 'me', field: 'sidebar_order', value: 'inbox,today,upcoming', ts: Date.now(), device: 'laptop' }] as never)
     applyCatalog('fr', 'fr', fr as Record<string, string>)
     try {
       const r = await render(<Shell user={user} onLogout={() => {}} />)
-      await waitFor(() => document.querySelectorAll('[data-tab]').length === 4, 'the tab bar')
+      await waitFor(() => !!tab('inbox'), 'the tab bar')
       expect([...document.querySelectorAll('[data-tab-label]')].map((t) => t.textContent)).toEqual(['Réception', 'Aujourd’hui', 'À venir', 'Projets'])
       expect(t('Inbox')).toBe('Boîte de réception')
       await r.unmount()

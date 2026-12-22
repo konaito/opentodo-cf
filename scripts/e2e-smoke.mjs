@@ -284,13 +284,13 @@ await page.locator('[data-triage-start]').waitFor()
 
 step('Open Loops (open-loops-method, fewer-destinations): the same six destinations in every mode, the walk, a focus on Today')
 const primary = () => page.locator('nav[data-sidebar-primary] [data-sidebar-item]').evaluateAll((els) => els.map((e) => e.getAttribute('data-destination')))
-const SIX = ['inbox', 'today', 'upcoming', 'anytime', 'day', 'views']
+const SEVEN = ['my-turn', 'inbox', 'today', 'upcoming', 'anytime', 'day', 'views']
 await page.goto(`${base}/settings/account/profile`)
 await page.locator('[data-method-mode="first"]').click()
 await page.locator('[data-offer="contexts"]').getByRole('button', { name: 'Create them' }).click()
 await page.locator('[data-offer="contexts"]').waitFor({ state: 'detached' })
 const firstNav = await primary()
-if (JSON.stringify(firstNav.map((d) => (['week', 'month', 'quarter', 'plan'].includes(d) ? 'day' : d))) !== JSON.stringify(SIX)) throw new Error(`Open Loops first sidebar: ${firstNav}`)
+if (JSON.stringify(firstNav.map((d) => (['week', 'month', 'quarter', 'plan'].includes(d) ? 'day' : d))) !== JSON.stringify(SEVEN)) throw new Error(`Open Loops first sidebar: ${firstNav}`)
 // The Loop home's address opens Today (fewer-destinations D4).
 await page.goto(`${base}/loop`)
 await page.waitForURL(`${base}/today`)
@@ -311,7 +311,7 @@ if (await page.locator('[data-group="today"] [data-task-id]').count()) {
 await page.goto(`${base}/settings/account/profile`)
 await page.locator('[data-method-mode="lists"]').click()
 const listsNav = await primary()
-if (listsNav.length !== 6 || JSON.stringify(listsNav.slice(0, 4)) !== JSON.stringify(['inbox', 'today', 'upcoming', 'anytime'])) throw new Error(`Lists only sidebar: ${listsNav}`)
+if (listsNav.length !== 7 || JSON.stringify(listsNav.slice(0, 5)) !== JSON.stringify(['my-turn', 'inbox', 'today', 'upcoming', 'anytime'])) throw new Error(`Lists only sidebar: ${listsNav}`)
 
 step('settings + export')
 await page.keyboard.press('Escape')

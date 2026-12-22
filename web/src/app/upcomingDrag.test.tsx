@@ -13,6 +13,7 @@ import { hideBulkToast } from './bulk/toastStore'
 import { resetPanel } from './panel'
 import { navigate } from './router'
 import { Shell } from './Shell'
+import { START_VIEW_KEY } from '../lib/views'
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', createdAt: 0 } as User
 
@@ -23,6 +24,7 @@ beforeEach(async () => {
   await db.open()
   await db.meta.put({ key: 'userId', value: 'u1' })
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   resetPanel()
   hideBulkToast()
   localStorage.clear()

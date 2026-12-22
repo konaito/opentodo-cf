@@ -15,7 +15,7 @@ import type { User } from '../lib/types'
 import { openStartView, recordList } from './startView'
 import { describeRejected } from '../lib/sharing'
 import { useSyncStatus } from '../lib/sync'
-import { canonicalPath, navigate, offersQuickAdd, useRoute, type Route } from './router'
+import { canonicalPath, inboxWasChosen, navigate, offersQuickAdd, trackChosenInbox, useRoute, type Route } from './router'
 import { useProjectViewMode } from '../lib/liveData'
 import type { ListRoute } from './task-list/useListModel'
 import { SIDEBAR_COLLAPSED_REM, SIDEBAR_DEFAULT_REM, SIDEBAR_MAX_REM, SIDEBAR_MIN_REM, setSidebarCollapsed, setSidebarWidth } from './sidebarLayout'
@@ -119,6 +119,7 @@ const PlanView = lazy(() => import('./PlanView').then((m) => ({ default: m.PlanV
 // Month and Quarter load on first use too (quarter-view-and-plan-spans): several months' grids stay off the first load.
 const MonthView = lazy(() => import('./MonthView').then((m) => ({ default: m.MonthView })))
 const QuarterView = lazy(() => import('./QuarterView'))
+const MyTurnView = lazy(() => import('./my-turn/MyTurnView').then((m) => ({ default: m.MyTurnView })))
 const TriageView = lazy(() => import('./TriageView').then((m) => ({ default: m.TriageView })))
 // In-app Help (user-documentation): the view, the panel and the guide text are
 // chunks of their own, fetched when Help first opens (and precached for offline).
@@ -331,6 +332,7 @@ export function Shell({ user, onLogout }: { user: User; onLogout: () => void }) 
   useEffect(() => watchViewerZone(), [])
   // Offline doubles converge: one running time entry (time-tracking D2), one item per title in a reusable list (reusable-lists D4).
   useRunningRepair(); useDuplicateCollapse(); const launching = useRef(false) // the root shown while the start view resolves
+  useEffect(trackChosenInbox, [])
   // Start view (per device, OpenSpec `custom-views`): applied once per launch, and only
   // when the app opens at its root, so deep links and reloads keep their page.
   useEffect(() => {
@@ -341,12 +343,10 @@ export function Shell({ user, onLogout }: { user: User; onLogout: () => void }) 
     const canonical = canonicalPath(location.pathname)
     if (canonical && canonical !== location.pathname) history.replaceState(null, '', `${canonical}${location.search}`)
     if (openAddressItem()) return
-    if (location.pathname !== '/') return
+    if (location.pathname !== '/' || inboxWasChosen()) return
     let cancelled = false
     launching.current = true; void openStartView({ replace: true, still: () => !cancelled && location.pathname === '/' }).finally(() => { launching.current = false })
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
   }, [])
 
   useEffect(() => {
@@ -492,7 +492,7 @@ export function Shell({ user, onLogout }: { user: User; onLogout: () => void }) 
             </Suspense>
           ) : route.view === 'anytime' && route.first ? (
             <Suspense fallback={null}><NextActions /></Suspense>
-          ) : route.view === 'waiting' ? (
+          ) : route.view === 'my-turn' ? <Suspense fallback={SCREEN_LOADING}><MyTurnView project={route.project} /></Suspense> : route.view === 'waiting' ? (
             <Suspense fallback={null}><WaitingView /></Suspense>
           ) : route.view === 'habits' ? <Suspense fallback={null}>{phoneUi ? <PhoneHabits id={route.id} /> : <HabitsScreen id={route.id} />}</Suspense> : route.view === 'goals' ? <Suspense fallback={null}><GoalsScreen id={route.id} /></Suspense> : route.view === 'stats' ? (
             <Suspense fallback={<p className="px-4 py-6 text-body text-muted" role="status">{t('Loading statistics…')}</p>}><StatsView /></Suspense>

@@ -17,6 +17,7 @@ import { resetPanel } from '../panel'
 import { navigate } from '../router'
 import { Shell } from '../Shell'
 import { breakSession, pauseSession, resumeSession } from '../../lib/focus/session'
+import { START_VIEW_KEY } from '../../lib/views'
 
 // The background noise's generator, recorded (focus-everywhere 3.3): the shell's
 // timer controller decides when it plays.
@@ -36,6 +37,7 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   resetPanel()
   localStorage.clear()
   await setCurrentUserId('u1')

@@ -223,7 +223,7 @@ describe('full-page setup', () => {
     await next('preset')
     expect((await db.userPrefs.get(USER_PREFS_ID))?.method_mode).toBe('first')
     expect((await db.labels.toArray()).map((l) => l.name).sort()).toEqual(['@calls', '@computer', '@errands', '@home'])
-    expect(await getStartView()).toBe('inbox')
+    expect(await getStartView()).toBe('my-turn')
     await r.unmount()
   })
 
@@ -288,7 +288,14 @@ describe('full-page setup', () => {
     await r.unmount()
   })
 
-  it('opens only on the Inbox', async () => {
+  it('opens on My turn, where a new device starts (my-turn)', async () => {
+    navigate({ view: 'my-turn' })
+    const r = await render(<FirstRunGuide />)
+    await waitFor(() => stepOf() === 'welcome')
+    await r.unmount()
+  })
+
+  it('opens on no other list', async () => {
     navigate({ view: 'today' })
     const r = await render(<><TaskListView route={{ view: 'today' }} /><FirstRunGuide /></>)
     await settled()

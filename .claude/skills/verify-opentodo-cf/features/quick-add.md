@@ -16,7 +16,7 @@ A person types a title into the quick add at the top of the Inbox and presses En
 
 Preconditions:
 
-- Signed in and the setup closed (`B3` passed).
+- Signed in and the setup closed (`B3` passed). The app opens on My turn, which has no quick add, so the script opens the Inbox from the sidebar first.
 
 - **Create.** The script fills `[data-quick-add-row] [role=combobox]` with `verify-opentodo-cf <run>` and presses Enter. `scripts/js/find-task.js` polls for up to 20 s until a `li[data-task-id]` whose `[data-row-title]` equals the title exists and `GET /api/v1/tasks` returns that id with `deleted_at == null`. `B4` passes on both.
 - **Reload.** `agent-browser reload`, wait for the app shell, then the same check. `B5` passes on both.

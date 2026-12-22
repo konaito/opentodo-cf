@@ -35,6 +35,7 @@ import { hideBulkToast } from '../app/bulk/toastStore'
 import { navigate, routePath, type Route } from '../app/router'
 import { Shell } from '../app/Shell'
 import { setDueWithUndo } from '../app/undoable'
+import { START_VIEW_KEY } from '../lib/views'
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', created_at: 0 } as unknown as User
 const original = window.matchMedia
@@ -43,6 +44,7 @@ const today = logicalToday()
 beforeEach(async () => {
   await db.delete()
   await db.open()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   // Folds are kept per device: Done today's in this key (the collapsed groups' store resets itself).
   removeItem('opentodo.collapsed')
   window.matchMedia = ((q: string) => ({

@@ -102,6 +102,7 @@ The automated gate runs on every pull request; "not toured" screens are only rea
 <!-- accessibility:results -->
 | Screen | Use | Automated gate | Manual audit |
 |---|---|---|---|
+| `my-turn` | core | pass | 0 of 6 passes done, 6 pending |
 | `inbox` | core | pass | 2 of 6 passes done, 4 pending |
 | `today` | core | pass | 2 of 6 passes done, 4 pending |
 | `upcoming` | core | pass | 2 of 6 passes done, 4 pending |

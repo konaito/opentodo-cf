@@ -17,6 +17,7 @@ import { Shell } from '../Shell'
 import { Sidebar } from '../Sidebar'
 import { setMethodMode } from '../../lib/method/mode'
 import { HINTS_KEY, setShortcutHints } from '../../lib/shortcutHints'
+import { START_VIEW_KEY } from '../../lib/views'
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', createdAt: 0 } as User
 const NOW = new Date(2026, 9, 14, 12, 0) // Wednesday 14 October 2026
@@ -29,6 +30,7 @@ beforeEach(async () => {
   await db.open()
   await db.meta.put({ key: 'userId', value: 'u1' })
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   resetPanel()
   localStorage.clear()
   setDateTime({ date_format: 'day-month', time_format: '24h', week_start: 'mon' }, { order: 'DM', hour12: false, weekStart: 1 })

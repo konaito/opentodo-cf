@@ -222,9 +222,9 @@ export function ProjectsGroup({ route, collapsed, drawer, tree, projects, collap
                 data-find-active={isActiveMatch('project', n.id) || undefined}
                 className={isActiveMatch('project', n.id) ? 'ring-2 ring-focus' : found && !found.matched.has(n.id) ? 'text-faint' : undefined}
                 depth={n.depth}
-                active={route.view === 'project' && route.id === n.id}
+                active={(route.view === 'project' && route.id === n.id) || (route.view === 'my-turn' && route.project === n.id)}
                 collapsed={collapsed}
-                onClick={() => navigateFromSidebar({ view: 'project', id: n.id })}
+                onClick={() => navigateFromSidebar(route.view !== 'my-turn' ? { view: 'project', id: n.id } : route.project === n.id ? { view: 'my-turn' } : { view: 'my-turn', project: n.id })}
                 onKeyDown={(e: KeyboardEvent<HTMLButtonElement>) => onRowKey(e, n)}
                 label={p.name}
                 title={collapsed ? undefined : projectPath(p, projectById)}

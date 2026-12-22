@@ -793,7 +793,7 @@ export const START_VIEW_KEY = 'startView'
  * this device (OpenSpec change start-view-last-used), `view:<id>` for a saved view
  * and `display:<path>` for a display route with its options (OpenSpec `display-mode`).
  */
-export const BUILTIN_START_VIEWS = ['inbox', 'today', 'upcoming', 'anytime', 'projects', 'completed', 'filter', 'waiting'] as const
+export const BUILTIN_START_VIEWS = ['my-turn', 'inbox', 'today', 'upcoming', 'anytime', 'projects', 'completed', 'filter', 'waiting'] as const
 /** Start views of places folded into others (fewer-destinations): a device that chose one opens the replacement. */
 const FOLDED_START_VIEWS: Readonly<Record<string, BuiltinStartView>> = { next: 'anytime', loop: 'today' }
 export type BuiltinStartView = (typeof BUILTIN_START_VIEWS)[number]
@@ -815,8 +815,10 @@ export function isKnownStartView(v: string, viewIds: readonly string[]): boolean
   return (BUILTIN_START_VIEWS as readonly string[]).includes(v) || Object.hasOwn(FOLDED_START_VIEWS, v)
 }
 
+export const DEFAULT_START_VIEW: BuiltinStartView = 'my-turn'
+
 export async function getStartView(): Promise<StartView> {
-  return getMeta<StartView>(START_VIEW_KEY, 'inbox')
+  return getMeta<StartView>(START_VIEW_KEY, DEFAULT_START_VIEW)
 }
 
 export async function setStartView(v: StartView): Promise<void> {
@@ -886,5 +888,5 @@ export async function resolveStartView(): Promise<ResolvedStart> {
 
 /** This device's start view (local meta, never synced). */
 export function useStartView(): StartView {
-  return useLiveQuery(() => getStartView(), [], 'inbox' as StartView)
+  return useLiveQuery(() => getStartView(), [], DEFAULT_START_VIEW as StartView)
 }

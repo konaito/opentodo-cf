@@ -13,6 +13,7 @@ export const STATS_PERIODS: readonly DashboardPeriod[] = ['today', 'this-week', 
 
 export type Route =
   | { view: 'inbox' }
+  | { view: 'my-turn'; project?: string }
   | { view: 'today' }
   | { view: 'upcoming' }
   | { view: 'someday' }
@@ -101,7 +102,7 @@ export type Route =
  * does every screen whose own action ends the page: see `offersQuickAdd`.
  */
 export const VIEW_QUICK_ADD: Readonly<Record<Route['view'], boolean>> = {
-  inbox: true, today: true, upcoming: true, someday: true, anytime: true,
+  'my-turn': true, inbox: true, today: true, upcoming: true, someday: true, anytime: true,
   day: true, week: true, month: true, quarter: true, plan: true,
   completed: true, assigned: true, project: true, task: true, label: true, labels: true,
   places: true, place: true, projects: true, filter: true, views: true, view: true,
@@ -200,6 +201,8 @@ export function parseRoute(pathname: string): Route {
     case undefined:
     case 'inbox':
       return { view: 'inbox' }
+    case 'my-turn':
+      return parts[1] && /^[\w-]{1,64}$/.test(parts[1]) ? { view: 'my-turn', project: parts[1] } : { view: 'my-turn' }
     case 'today':
       return { view: 'today' }
     case 'upcoming':
@@ -442,6 +445,8 @@ export function routePath(r: Route): string {
       return (r.first ?? readString(ANYTIME_FIRST_KEY) === 'first') ? '/anytime/first' : '/anytime'
     case 'inbox':
       return '/'
+    case 'my-turn':
+      return r.project ? `/my-turn/${r.project}` : '/my-turn'
     case 'settings':
       return r.section ? `/settings/${r.section}${r.page ? `/${r.page}` : ''}` : '/settings'
     case 'theme-editor':
@@ -576,6 +581,18 @@ if (typeof window !== 'undefined') {
   })
 }
 
+const CHOSEN_INBOX = 'chosenInbox'
+let shellOpen = false
+
+export function trackChosenInbox(): () => void {
+  shellOpen = true
+  return () => { shellOpen = false }
+}
+
+export function inboxWasChosen(): boolean {
+  return !!(history.state as Record<string, unknown> | null)?.[CHOSEN_INBOX]
+}
+
 /** Go to a route; `replace` swaps the current history entry (the start view on launch, leaving the capture screen). */
 export function navigate(r: Route, opts: { replace?: boolean; resetScroll?: boolean } = {}): void {
   // A closed overlay's history.go() is still on its way: it would step back over the new entry.
@@ -587,8 +604,9 @@ export function navigate(r: Route, opts: { replace?: boolean; resetScroll?: bool
   // so Back returns to the page the overlay was opened from, not to a stale marker. (A marker
   // kept across a reload sits over the page's own entry: replacing it leaves Back on that page.)
   const onMarker = ((history.state as { overlay?: number } | null)?.overlay ?? 0) > 0
-  if (opts.replace || onMarker) history.replaceState(null, '', path)
-  else history.pushState(null, '', path)
+  const state = shellOpen && path === '/' ? { [CHOSEN_INBOX]: true } : null
+  if (opts.replace || onMarker) history.replaceState(state, '', path)
+  else history.pushState(state, '', path)
   step = opts.replace ? 'replace' : 'push'
   const from = current
   track(path)

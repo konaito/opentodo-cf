@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The phone drawer (OpenSpec change phone-v2, design D7): below 768 px, under a tab
-// bar with Today, Inbox and Upcoming, the drawer lists only the primary destinations
+// bar with three lists, the drawer lists only the primary destinations
 // the bar lacks, then More, Favourites, Projects, Labels and Filters as 48 px rows in
 // one scroller, with the account footer pinned; choosing a destination closes it.
 import 'fake-indexeddb/auto'
@@ -15,6 +15,7 @@ import { resetPanel } from './panel'
 import { navigate } from './router'
 import { Shell } from './Shell'
 import { Sidebar } from './Sidebar'
+import { START_VIEW_KEY } from '../lib/views'
 
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', created_at: 0 } as unknown as User
@@ -24,6 +25,7 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   resetPanel()
   localStorage.clear()
   window.matchMedia = ((q: string) => ({
@@ -40,12 +42,12 @@ const primary = () => [...document.querySelectorAll('nav[data-sidebar-primary] [
 
 describe('the phone drawer at 390 px', () => {
   // fewer-destinations D7: the drawer lists what the tab bar lacks, in every mode.
-  it('Anytime, Calendar and Views, and no Today, Inbox or Upcoming (the tab bar has them), in every mode', async () => {
+  it('the Inbox, Anytime, Calendar and Views, and no My turn, Today or Upcoming (the tab bar has them), in every mode', async () => {
     for (const mode of ['companion', 'first'] as const) {
       await setMethodMode(mode)
       const r = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
       await waitFor(() => primary().length >= 3)
-      expect(primary().map((p) => p.split(',')[0])).toEqual(['Anytime', 'Calendar', 'Views'])
+      expect(primary().map((p) => p.split(',')[0])).toEqual(['Inbox', 'Anytime', 'Calendar', 'Views'])
       await r.unmount()
     }
   })
@@ -55,7 +57,7 @@ describe('the phone drawer at 390 px', () => {
     await applyOps([{ id: 'o1', entity: 'user_prefs', entityId: 'me', field: 'sidebar_order', value: 'today,inbox,views,upcoming,calendar', ts: Date.now() + 1000, device: 'laptop' }] as never)
     const r = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
     await waitFor(() => primary().length >= 3 && primary()[0].startsWith('Views'))
-    expect(primary().map((p) => p.split(',')[0])).toEqual(['Views', 'Calendar', 'Anytime'])
+    expect(primary().map((p) => p.split(',')[0])).toEqual(['Views', 'Calendar', 'My turn', 'Anytime'])
     await r.unmount()
   })
 

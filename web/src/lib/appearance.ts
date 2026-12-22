@@ -127,7 +127,7 @@ export function setSidebarCounts(value: SidebarCounts): Promise<void> {
 }
 
 /** The destinations that are always primary, in the default order (app-shell "Sidebar structure", fewer-destinations D7). */
-export const FIXED_DESTINATIONS = ['inbox', 'today', 'upcoming', 'anytime', 'calendar', 'views'] as const
+export const FIXED_DESTINATIONS = ['my-turn', 'inbox', 'today', 'upcoming', 'anytime', 'calendar', 'views'] as const
 export type DestinationId = (typeof FIXED_DESTINATIONS)[number] | Promotable
 
 const splitIds = (s: string | null | undefined) => (s ?? '').split(',').map((x) => x.trim()).filter(Boolean)
@@ -148,22 +148,25 @@ export function orderDestinations<T extends string>(primary: readonly T[], store
   return [...first, ...primary.filter((id) => !seen.has(id))]
 }
 
-/** Every destination that can be primary, in the user's order: the fixed six and the promotable ones. */
+/** Every destination that can be primary, in the user's order: the fixed seven and the promotable ones. */
 export function destinationOrder(row: Partial<UserPrefs> | null | undefined): DestinationId[] {
   return orderDestinations<DestinationId>([...FIXED_DESTINATIONS, ...PROMOTABLE], row?.sidebar_order)
 }
 
-/** The destinations the phone tab bar holds, in the default order (app-shell "Phone navigation"). Search is not one of them. */
-export const TAB_BAR_DESTINATIONS = ['inbox', 'today', 'upcoming'] as const
-export type TabBarDestination = (typeof TAB_BAR_DESTINATIONS)[number]
+const NATIVE_TAB_DESTINATIONS = ['inbox', 'today', 'upcoming'] as const
+export type NativeTabDestination = (typeof NATIVE_TAB_DESTINATIONS)[number]
+export type TabBarDestination = 'my-turn' | NativeTabDestination
+const TAB_BAR_PLACES = 3
+const DEFAULT_TABS: readonly TabBarDestination[] = ['my-turn', 'today', 'upcoming']
 
-/**
- * Inbox, Today and Upcoming in the user's destination order (appearance-preferences
- * "Primary destination order"). Anything else in the stored order is ignored, and a
- * destination missing from it follows in the default order. Search stays outside this.
- */
 export function tabBarDestinations(row: Partial<UserPrefs> | null | undefined): TabBarDestination[] {
-  return orderDestinations(TAB_BAR_DESTINATIONS, row?.sidebar_order)
+  if (splitIds(row?.sidebar_order).length === 0) return [...DEFAULT_TABS]
+  return orderDestinations<TabBarDestination>(['my-turn', ...NATIVE_TAB_DESTINATIONS], row?.sidebar_order).slice(0, TAB_BAR_PLACES)
+}
+
+// The installed apps draw these three only: mobile/contract/schema/channel.json has no other tab.
+export function nativeTabDestinations(row: Partial<UserPrefs> | null | undefined): NativeTabDestination[] {
+  return orderDestinations(NATIVE_TAB_DESTINATIONS, row?.sidebar_order)
 }
 
 /**

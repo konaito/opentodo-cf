@@ -7,11 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../lib/db'
 import { createProject, createTask, resetDeviceId } from '../lib/ops'
 import type { User } from '../lib/types'
-import { createView } from '../lib/views'
+import { START_VIEW_KEY, createView } from '../lib/views'
 import { flush, key, render, waitFor } from '../ui/test-utils'
 import { resetPanel } from './panel'
 import { navigate } from './router'
 import { Shell } from './Shell'
+import { launchPending } from './startView'
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', created_at: 0 } as unknown as User
 
@@ -19,6 +20,7 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   resetPanel()
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })))
   history.replaceState(null, '', '/')
@@ -38,6 +40,24 @@ async function openByClick(title: string) {
   open.click()
   await waitFor(() => pageFor() !== null)
 }
+
+describe('the app at its root', () => {
+  it('opens the start view on a launch, also after a screen shown before the shell, and keeps a chosen Inbox on a reload', async () => {
+    await db.meta.put({ key: START_VIEW_KEY, value: 'today' })
+    navigate({ view: 'upcoming' })
+    navigate({ view: 'inbox' })
+    let r = await render(<Shell user={user} onLogout={() => {}} />)
+    await waitFor(() => location.pathname === '/today', 'the start view')
+    navigate({ view: 'inbox' })
+    await waitFor(() => !!document.querySelector('[data-quick-add-row]'), 'the Inbox')
+    await r.unmount()
+
+    r = await render(<Shell user={user} onLogout={() => {}} />)
+    await waitFor(() => launchPending() === null, 'the launch settled')
+    expect(location.pathname).toBe('/')
+    await r.unmount()
+  })
+})
 
 describe('every view opens a task as its page', () => {
   it('opens from the Inbox, a project, the Filter view and a saved view; Esc returns to each', async () => {

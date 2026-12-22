@@ -56,7 +56,7 @@ function finish(): void {
 }
 
 /**
- * The first run's host, mounted by the Shell. The setup opens on its own on the Inbox
+ * The first run's host, mounted by the Shell. The setup opens on its own on My turn and the Inbox
  * (useFirstRun) or when Settings asks for it again; "Your first day" when the sidebar does.
  */
 export function FirstRunGuide() {
@@ -68,7 +68,7 @@ export function FirstRunGuide() {
   if (demo) return null
   if (requested === 'first-day') return <FirstDaySheet onClose={closeStartGuide} />
   if (requested === 'start') return <SetupHost fresh={false} onClose={closeStartGuide} />
-  if (auto && route.view === 'inbox') return <SetupHost fresh onClose={finish} />
+  if (auto && (route.view === 'inbox' || route.view === 'my-turn')) return <SetupHost fresh onClose={finish} />
   return null
 }
 

@@ -40,6 +40,7 @@ Mark `pass`, or open an issue labelled `accessibility` and write `fail #<issue>`
 
 | Screen | Keyboard only | NVDA + Firefox | VoiceOver + Safari (macOS) | VoiceOver (iOS shell) | TalkBack (Android shell) | 200% zoom, text size 20 |
 |---|---|---|---|---|---|---|
+| `my-turn` | pending | pending | pending | pending | pending | pending |
 | `inbox` | pass | pending | pending | pending | pending | pass |
 | `today` | pass | pending | pending | pending | pending | pass |
 | `upcoming` | pass | pending | pending | pending | pending | pass |

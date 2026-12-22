@@ -1,6 +1,6 @@
 // The phone navigation (OpenSpec change ux-overhaul, app-shell "Phone navigation"):
-// below 768 px a bottom tab bar with Inbox, Today and Upcoming in the user's
-// destination order, then Search, and a floating add button that opens quick add as a
+// below 768 px a bottom tab bar with three lists in the user's
+// destination order, then Projects, and a floating add button that opens quick add as a
 // bottom sheet; the drawer opens from the top bar's menu button (precision-phone D3).
 // Both hide while a sheet is open and on the task page; tabs are 56 px tall (`TAB_HEIGHT`)
 // and sit above the bottom safe area. While the list scrolls down the bar drops its
@@ -55,6 +55,7 @@ function useTabBarRoom(bar: { current: HTMLElement | null }): void {
  * there (French "Réception", Spanish "Entrada"), and keeps the full name everywhere else.
  */
 const TABS: { id: string; label: () => string; icon: IconName; route?: Route }[] = [
+  { id: 'my-turn', label: () => t('My turn'), icon: 'user-check', route: { view: 'my-turn' } },
   { id: 'inbox', label: () => t('Inbox', { context: 'tab' }), icon: 'inbox', route: { view: 'inbox' } },
   { id: 'today', label: () => t('Today'), icon: 'sun', route: { view: 'today' } },
   { id: 'upcoming', label: () => t('Upcoming', { context: 'tab' }), icon: 'calendar-days', route: { view: 'upcoming' } },

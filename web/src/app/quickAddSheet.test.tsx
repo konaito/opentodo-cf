@@ -16,6 +16,7 @@ import { act } from 'react'
 import { click, key, render, type, minWidthPx, waitFor } from '../ui/test-utils'
 import { navigate } from './router'
 import { Shell } from './Shell'
+import { START_VIEW_KEY } from '../lib/views'
 
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', created_at: 0 } as unknown as User
@@ -26,6 +27,7 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   width = 390
   // Default to a 390 px phone; the desktop regression overrides width.
   window.matchMedia = ((q: string) => ({

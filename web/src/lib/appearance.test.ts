@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { BUILTIN_THEMES, readThemeChoices, setDefaultThemeChoice, setInstanceThemeChoice, setThemeChoice } from './theme/choice'
 import { NO_INSTANCE_THEMES, parseInstanceThemes, type InstanceThemes } from './theme/choice'
 import type { AppliedTheme } from './theme/apply'
-import { applyAppearance, setAppearanceThemes, CACHE_KEY, cachedCustom, deriveCustom, setCustomAccent, destinationOrder, destinationsIn, lightBar, moveDestination, orderDestinations, readAppearance, readSidebarCounts, setAppearance, setSidebarCounts, tabBarDestinations } from './appearance'
+import { applyAppearance, setAppearanceThemes, CACHE_KEY, cachedCustom, deriveCustom, setCustomAccent, destinationOrder, destinationsIn, lightBar, moveDestination, nativeTabDestinations, orderDestinations, readAppearance, readSidebarCounts, setAppearance, setSidebarCounts, tabBarDestinations } from './appearance'
 import { db } from './db'
 import { applyOps, resetDeviceId } from './ops'
 import { DARK_BAR, DEFAULT_ACCENT, LIGHT_BAR } from '../ui/tokens/accents'
@@ -80,17 +80,20 @@ describe('orderDestinations (sidebar-polish 3.1)', () => {
   it('a move stores the whole order and keeps unknown ids', async () => {
     await applyOps([{ id: 'o1', entity: 'user_prefs', entityId: 'me', field: 'sidebar_order', value: 'today,hologram', ts: Date.now(), device: 'newer' }] as never)
     const row = await db.userPrefs.get('me')
-    expect(destinationOrder(row).slice(0, 3)).toEqual(['today', 'inbox', 'upcoming'])
+    expect(destinationOrder(row).slice(0, 4)).toEqual(['today', 'my-turn', 'inbox', 'upcoming'])
     expect(await moveDestination(row, 'today', -1)).toBe(false)
-    expect(await moveDestination(row, 'calendar', -4)).toBe(true)
+    expect(await moveDestination(row, 'calendar', -5)).toBe(true)
     const stored = (await db.userPrefs.get('me'))!.sidebar_order!.split(',')
-    expect(stored.slice(0, 5)).toEqual(['calendar', 'today', 'inbox', 'upcoming', 'anytime'])
+    expect(stored.slice(0, 6)).toEqual(['calendar', 'today', 'my-turn', 'inbox', 'upcoming', 'anytime'])
     expect(stored.at(-1)).toBe('hologram')
   })
   it('the phone tab bar keeps Inbox, Today and Upcoming in that order, and nothing else', () => {
-    expect(tabBarDestinations(null)).toEqual(['inbox', 'today', 'upcoming'])
+    expect(tabBarDestinations(null)).toEqual(['my-turn', 'today', 'upcoming'])
+    expect(tabBarDestinations({ sidebar_order: '' })).toEqual(['my-turn', 'today', 'upcoming'])
+    expect(tabBarDestinations({ sidebar_order: 'inbox,my-turn,today,upcoming,anytime,calendar,views' })).toEqual(['inbox', 'my-turn', 'today'])
     expect(tabBarDestinations({ sidebar_order: 'today,inbox,someday,upcoming,calendar' })).toEqual(['today', 'inbox', 'upcoming'])
-    expect(tabBarDestinations({ sidebar_order: 'calendar,upcoming' })).toEqual(['upcoming', 'inbox', 'today'])
+    expect(nativeTabDestinations(null)).toEqual(['inbox', 'today', 'upcoming'])
+    expect(nativeTabDestinations({ sidebar_order: 'my-turn,calendar,upcoming' })).toEqual(['upcoming', 'inbox', 'today'])
   })
 })
 

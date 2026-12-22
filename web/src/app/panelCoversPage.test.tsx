@@ -13,6 +13,7 @@ import { preloadTaskDetail } from './PanelHost'
 import { closePanel, openPanel, openTaskPanel, resetPanel, setTaskSplit } from './panel'
 import { navigate } from './router'
 import { Shell } from './Shell'
+import { START_VIEW_KEY } from '../lib/views'
 
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', created_at: 0 } as unknown as User
@@ -30,6 +31,7 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   resetPanel()
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })))
   navigate({ view: 'inbox' })

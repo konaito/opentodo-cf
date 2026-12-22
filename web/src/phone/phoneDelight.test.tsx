@@ -7,7 +7,7 @@ import { act, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../lib/db'
 import { addDaysISO, logicalToday } from '../lib/dates'
-import { createProject, createTask, resetDeviceId } from '../lib/ops'
+import { applyOps, createProject, createTask, resetDeviceId } from '../lib/ops'
 import type { User } from '../lib/types'
 import { minWidthPx, render, waitFor } from '../ui/test-utils'
 import { resetPanel } from '../app/panel'
@@ -107,13 +107,14 @@ describe('through the shell', () => {
   function Host() { const [u] = useState(user); return <Shell user={u} onLogout={() => {}} /> }
 
   it('the Inbox and Today tabs show one accent dot, never a filled count, and their counts in their names', async () => {
+    await applyOps([{ id: 'o1', entity: 'user_prefs', entityId: 'me', field: 'sidebar_order', value: 'inbox,today,upcoming', ts: Date.now(), device: 'laptop' }] as never)
     await createTask({ title: 'An idea' })
     await createTask({ title: 'Another idea' })
     await createTask({ title: 'Call Anna', due: { date: today } })
     navigate({ view: 'upcoming' })
     const r = await render(<Host />)
     const tab = (id: string) => document.querySelector<HTMLElement>(`[data-tab="${id}"]`)!
-    await waitFor(() => tab('inbox').querySelector('[data-tab-count]')?.getAttribute('data-tab-count') === '2', 'the Inbox count')
+    await waitFor(() => tab('inbox')?.querySelector('[data-tab-count]')?.getAttribute('data-tab-count') === '2', 'the Inbox count')
     expect(tab('inbox').querySelector('[data-tab-count]')!.hasAttribute('data-dot')).toBe(true)
     expect(tab('inbox').querySelector('[data-tab-count]')!.textContent).toBe('')
     expect(tab('inbox').textContent).toContain('2 tasks')
@@ -129,6 +130,7 @@ describe('through the shell', () => {
   })
 
   it('a hold on the Inbox tab opens the Inbox with quick add', async () => {
+    await applyOps([{ id: 'o1', entity: 'user_prefs', entityId: 'me', field: 'sidebar_order', value: 'inbox,today,upcoming', ts: Date.now(), device: 'laptop' }] as never)
     navigate({ view: 'today' })
     const r = await render(<Host />)
     const inbox = await found(() => document.querySelector<HTMLElement>('[data-tab="inbox"]'), 'the tab bar')

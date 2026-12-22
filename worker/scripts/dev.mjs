@@ -86,7 +86,7 @@ async function start() {
       if (request.url === `${TEAM_DOMAIN}/cdn-cgi/access/certs`) {
         return new Response(jwksBody, { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
-      if (connectedOrigins.has(new URL(request.url).origin)) return outboundFetch(request);
+      if (connectedOrigins.has(new URL(request.url).origin)) return outboundFetch(request, { redirect: 'manual' });
       return new Response('blocked external fetch in local dev', { status: 502 });
     },
   });

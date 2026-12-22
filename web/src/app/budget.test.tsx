@@ -20,6 +20,7 @@ import { Shell } from './Shell'
 import { TaskListView } from './TaskListView'
 // The limits, shared with the interface audit tour (scripts/ux-audit, ux-audit-three-widths D2).
 import budget from './budget.json'
+import { START_VIEW_KEY } from '../lib/views'
 
 
 const user = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner', created_at: 0 } as unknown as User
@@ -44,6 +45,7 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   resetDeviceId()
+  await db.meta.put({ key: START_VIEW_KEY, value: 'inbox' })
   resetPanel()
   localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })))

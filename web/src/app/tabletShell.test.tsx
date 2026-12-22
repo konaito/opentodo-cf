@@ -45,7 +45,7 @@ describe('the touch tablet', () => {
     navigate({ view: 'today' })
     const r = await render(<Shell user={user} onLogout={() => {}} />)
     await waitFor(() => !!rail(), 'the rail')
-    expect([...rail()!.querySelectorAll('[data-rail-tab]')].map((el) => el.getAttribute('data-rail-tab'))).toEqual(['inbox', 'today', 'upcoming', 'projects'])
+    expect([...rail()!.querySelectorAll('[data-rail-tab]')].map((el) => el.getAttribute('data-rail-tab'))).toEqual(['my-turn', 'today', 'upcoming', 'projects'])
     expect(rail()!.querySelector('[data-rail-tab="today"]')!.getAttribute('aria-current')).toBe('page')
     const aside = document.querySelector('aside[data-sidebar]')!
     expect(aside.getAttribute('aria-hidden')).toBe('true')
