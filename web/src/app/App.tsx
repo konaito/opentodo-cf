@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { lazy, preloadable } from '../lib/lazy'
 import { Button, ErrorText, Skeleton } from '../ui'
 import { AppearanceProvider } from './AppearanceProvider'
@@ -14,7 +14,7 @@ import { requestPersistentStorage } from '../lib/db'
 import { adoptProfile, loadEncryptionState, useEncryption } from '../lib/e2ee'
 import { setCurrentUserId } from '../lib/sharing'
 import { onSignOutElsewhere, setSyncAccount, startSync, stopSync, useSyncStatus } from '../lib/sync'
-import { useRelay } from './useRelay'
+import { RelayConfirm, useRelay } from './relayParts'
 import { AppBadgeSync } from './AppBadgeSync'
 import { ShellChannelGate } from './ShellChannelGate'
 import type { AuthStatus, User } from '../lib/types'
@@ -64,7 +64,6 @@ const AuthScreen = preloadable(() => import('./AuthScreen').then((m) => ({ defau
 const InviteScreen = lazy(() => import('./InviteScreen').then((m) => ({ default: m.InviteScreen })))
 const ProjectInviteScreen = lazy(() => import('./ProjectInviteScreen').then((m) => ({ default: m.ProjectInviteScreen })))
 const WorkspaceInviteScreen = lazy(() => import('./WorkspaceInviteScreen').then((m) => ({ default: m.WorkspaceInviteScreen })))
-const RelayConfirm = lazy((): Promise<{ default: ComponentType }> => import('./RelayConfirm').then((m) => ({ default: m.RelayConfirm }), () => ({ default: () => null })))
 const DisplayScreen = lazy(() => import('./display/DisplayScreen').then((m) => ({ default: m.DisplayScreen })))
 
 /**
@@ -408,7 +407,7 @@ export function App() {
         ) : (
           <Shell user={phase.user} onLogout={logout} />
         )}
-        <Suspense fallback={null}><RelayConfirm /></Suspense><OAuthConsentHost /><AppBadgeSync /><ShellChannelGate />
+        <RelayConfirm /><OAuthConsentHost /><AppBadgeSync /><ShellChannelGate />
       </>
     )
   }

@@ -270,7 +270,6 @@ export function useListScreen(route: ListRoute, userId?: string, userRole?: Acco
     setSelectedId(null)
     if (panelTaskId() && !sidePanelDocks()) setOpenId(null)
   })
-  useEffect(() => { InlineEditor.preload().catch(() => undefined) }, [])
   const renderInline = useCallback((task: Task) => (
     <Suspense key={task.id} fallback={<span className="min-w-0 flex-1 truncate">{task.title}</span>}><InlineEditor task={task} caret={inline?.caret} compact={inline?.compact} projects={m.projects} labelMap={m.labelMap}
       onFollow={(id) => setSelectedId(id)}
@@ -410,6 +409,7 @@ export function useListScreen(route: ListRoute, userId?: string, userRole?: Acco
 
   const agenda = useTodayAgenda(route.view === 'today', today, m.zone)
   const { ready, briefing } = useListReady(route, m.loaded, !!currentProject)
+  useEffect(() => { if (ready) InlineEditor.preload().catch(() => undefined) }, [ready])
   return {
     m, workspaceName, rows, taskGroups, groups, columns, board, timeline, projectId, today, taskMap, isReadOnly, viewMode,
     upcomingCal, selectedId, setSelectedId, currentColumn, setCurrentColumn, revealed, setRevealed, collapsedGroups, summarised,
