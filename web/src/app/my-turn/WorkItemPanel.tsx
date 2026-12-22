@@ -27,6 +27,10 @@ export function kindName(kind: WorkItem['kind']): string {
   }
 }
 
+export const retryText = (item: WorkItem, now: number) =>
+  item.kind !== 'failed' || !item.retryAt ? null
+    : waitsForRetry(item, now) ? t('Can be retried from {when}', { when: formatInstant(Date.parse(item.retryAt), 'datetime') }) : t('Can be retried now')
+
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
@@ -71,6 +75,7 @@ export function WorkItemPanel({ id }: { id: string }) {
 
 export function WorkItemDetail({ item }: { item: WorkItem }) {
   const { request, source } = item
+  const retry = retryText(item, Date.now())
   const from = [item.repo, item.hookName === item.title ? null : item.hookName].filter(Boolean).join(' · ')
   const titled = source?.title === item.title ? source : null
   const answers = item.kind === 'approval' || item.kind === 'review' || item.kind === 'question'
@@ -84,7 +89,7 @@ export function WorkItemDetail({ item }: { item: WorkItem }) {
             </h3>
             {from && <p className="user-text mt-1 text-meta text-muted">{from}</p>}
             {item.failures > 1 && <p className="mt-1 text-meta text-muted">{t('Failed {n} times in a row', { n: item.failures })}</p>}
-            {waitsForRetry(item, Date.now()) && <p className="mt-1 text-meta text-muted">{t('Retry from {when}', { when: formatInstant(Date.parse(item.retryAt!), 'datetime') })}</p>}
+            {retry && <p className="mt-1 text-meta text-muted">{retry}</p>}
             {item.expiresAt && <p className="mt-1 text-meta text-muted">{t('until {when}', { when: formatInstant(Date.parse(item.expiresAt), 'datetime') })}</p>}
           </div>
           {item.question && <p className={TEXT} data-work-question>{item.question}</p>}

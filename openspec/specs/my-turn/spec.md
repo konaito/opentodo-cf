@@ -72,11 +72,15 @@ A run SHALL be titled by its resource's title, else by its hook's name, and SHAL
 - **THEN** the failure is listed
 
 ### Requirement: Failures that can be retried later
-A failure whose `retryAt` is in the future SHALL be under In the background with that time. When the time passes it SHALL be under Decide, also while the page stays open and observation can't be read. The error text SHALL not decide this.
+A failure whose `retryAt` is in the future SHALL be under In the background with that time. When the time passes it SHALL be under Decide, also while the page stays open and observation can't be read. The error text SHALL not decide this. The wording SHALL say from when the failure can be retried, never that it will be, because nothing retries it by itself. Once the time has passed, its row and its panel SHALL say that it can be retried now.
 
 #### Scenario: The time passes
 - **WHEN** a failure with `retryAt` in one minute is listed and the page stays open for two
-- **THEN** the item moves from In the background to Decide without another answer from observation
+- **THEN** the item moves from In the background to Decide without another answer from observation, and its row says that it can be retried now
+
+#### Scenario: No time to retry
+- **WHEN** a failure without `retryAt` is listed
+- **THEN** its row says that it failed, and nothing about retrying
 
 ### Requirement: Clearing a failure
 A failure SHALL be cleared from the list with one press, with Undo. An approval, a result, a question and an unfinished run SHALL offer no such control. The clear SHALL be a synced personal preference: it works offline, reaches the person's other devices, and concurrent clears converge by last-writer-wins on the whole value. When the same work fails again, under a new run or the same one, the item SHALL be listed again. Entries of failures that left the list SHALL be dropped by later writes.

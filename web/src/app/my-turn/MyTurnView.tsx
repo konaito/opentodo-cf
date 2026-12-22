@@ -25,7 +25,7 @@ import { openTaskPage } from '../taskTrail'
 import { completeWithUndo } from '../undoable'
 import { useListKeys, useListState } from '../useListKeys'
 import { useMethodInput } from '../method/useMethodInput'
-import { clearWithUndo, itemTitle, kindName, WorkItemPanel, workPanelKey } from './WorkItemPanel'
+import { clearWithUndo, itemTitle, kindName, retryText, WorkItemPanel, workPanelKey } from './WorkItemPanel'
 
 const REFRESH_MS = 120_000
 const CLOCK_MS = 30_000
@@ -60,7 +60,7 @@ function WorkItemRow({ item, now, open, onOpen }: { item: WorkItem; now: number;
   const said = waits ? null : item.question ?? item.error
   const lineOf = (...parts: (string | null)[]) => parts.filter(Boolean).join(' · ')
   const line = lineOf(item.repo, said)
-  const status = item.kind === 'run' ? runStateName(item) : waits ? t('Retry from {when}', { when: formatInstant(Date.parse(item.retryAt!), 'datetime') }) : item.expiresAt ? t('until {when}', { when: formatInstant(Date.parse(item.expiresAt), 'date') }) : kindName(item.kind)
+  const status = item.kind === 'run' ? runStateName(item) : retryText(item, now) ?? (item.expiresAt ? t('until {when}', { when: formatInstant(Date.parse(item.expiresAt), 'date') }) : kindName(item.kind))
   const show = () => { onOpen(); openPanel(workPanelKey(item.id), () => <WorkItemPanel id={item.id} />) }
   const clear = canClear(item)
     ? <IconButton size="sm" icon="x" label={t('Clear from the list')} data-work-clear onClick={() => clearWithUndo(item)} className={draw ? '' : 'hover-reveal'} />
@@ -153,7 +153,7 @@ export function MyTurnView({ project }: { project?: string }) {
   const waiting = itemsOf.running.length - runs.length
   const runningDetail = [
     runs.length > 0 && t('{running} running, {queued} queued', { running: runs.length - queued, queued }),
-    waiting > 0 && t('{n} to retry later', { n: waiting }),
+    waiting > 0 && t('{n} can’t be retried yet', { n: waiting }),
   ].filter(Boolean).join(' · ')
 
   return (

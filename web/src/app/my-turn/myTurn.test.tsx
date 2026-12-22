@@ -164,12 +164,34 @@ describe('failures', () => {
     const r = await show()
     await waitFor(() => !!lane(r.container, 'running'), 'the background group')
     expect(lane(r.container, 'decide')).toBeNull()
-    expect(lane(r.container, 'running')!.textContent).toContain('1 to retry later')
+    expect(lane(r.container, 'running')!.textContent).toContain('1 can’t be retried yet')
+    await click(lane(r.container, 'running')!.querySelector<HTMLElement>('button[aria-expanded]')!)
+    expect(row(r.container, 'execution:h_2:4')!.textContent).toContain('Can be retried from ')
     expect(lane(r.container, 'running')!.textContent).not.toContain('running')
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline') }))
     vi.advanceTimersByTime(90_000)
     await waitFor(() => !!lane(r.container, 'decide'), 'the failure in Decide')
     expect(lane(r.container, 'running')).toBeNull()
+    expect(row(r.container, 'execution:h_2:4')!.textContent).toContain('Can be retried now')
+    await r.unmount()
+  })
+
+  it.each([
+    ['has passed', -HOUR, 'Can be retried now'],
+    ['is ahead', HOUR, 'Can be retried from '],
+    ['is unknown', null, null],
+  ])('says in the panel whether a failure can be retried when its time %s', async (_, offset, said) => {
+    const r = await render(<WorkItemDetail item={sampleFailure({ retryAt: offset === null ? null : ago(-offset) })} />)
+    if (said) expect(r.container.textContent).toContain(said)
+    else expect(r.container.textContent).not.toContain('Can be retried')
+    await r.unmount()
+  })
+
+  it('keeps Failed on the row of a failure without a time to retry', async () => {
+    ready([sampleFailure()])
+    const r = await show()
+    await waitFor(() => !!row(r.container, 'execution:h_2:4'), 'the failure')
+    expect(row(r.container, 'execution:h_2:4')!.textContent).toMatch(/Failed$/)
     await r.unmount()
   })
 
