@@ -1,6 +1,6 @@
 ---
 title: My turn
-summary: One list of the work that needs you, from your labelled tasks and from observation, how to narrow it to a project, how to clear a failure, and how to connect observation on the Workers edition.
+summary: One list of the work that needs you, from your labelled tasks and from observation, how to narrow it to a project, how to clear a failure.
 audience: user
 section: Guides
 specs: [my-turn]
@@ -35,13 +35,13 @@ A task with two of these labels shows once, in the first group of the table. A t
 
 While My turn is open, choose a project in the sidebar to see only its tasks and those of its sub-projects. Choose it again, or press its name in the header, to see everything. **Open project** in the header's menu opens the project itself.
 
-Items from observation are shown too when their repository is linked to one of those projects. To link one, open an item and choose the project under **Project for owner/name**. A project can have several repositories, and a repository belongs to one project. The link is yours alone, also on a shared project. The button under the list says how many items you have to decide on elsewhere, and shows everything again.
+Items from observation are shown too when their repository is linked to one of those projects. To link one, open an item and choose the project under **Project for owner/name**. A project can have several repositories, and a repository belongs to one project. Only you see the link. The button under the list says how many items you have to decide on elsewhere, and shows everything again.
 
 ## Answer an item
 
 Choose an item from observation to see what is asked, where it came from and what would be sent. **Answer in observation** opens it there, where you answer it. **Open conversation** opens the conversation of its run, when there is one. Nothing is copied into your tasks.
 
-An item from a run has the title of the issue or message that started it, and its repository. When the same hook runs again for the same issue, only the newest run is listed; the item's panel says how many times in a row it failed. If a newer run is going or succeeded, the failure is gone. An older version of observation sends no issue: the title is then the hook's name and every run is listed.
+An item from a run has the title of the issue or message that started it, and its repository. When the same hook runs again for the same issue, only the newest run is listed; the item's panel says how many times in a row it failed. If a newer run is going or succeeded, the failure is gone. Without an issue, the title is the hook's name.
 
 ## Failures
 
@@ -55,15 +55,4 @@ The screen reads at most 200 open items and the 200 newest runs. **Older items a
 
 ## Connect observation
 
-The Workers edition reads observation through a Cloudflare Access service token. Set these on the Worker:
-
-| Variable | Value |
-| --- | --- |
-| `OBSERVATION_URL` | The address of observation, with `https` |
-| `OBSERVATION_CLIENT_ID` | The service token's client id |
-| `OBSERVATION_CLIENT_SECRET` | The service token's client secret, as a secret |
-| `YONABE_URL` | Optional: the address **Conversations** opens |
-
-Without `OBSERVATION_URL` the screen shows your tasks only. The token stays on the server. Everyone who can sign in to this app can read what waits in observation, so connect it only where you are the only person who can.
-
-When observation can't be read, the screen keeps your tasks and says why: it took too long, it can't be reached, it refused the token, its answer can't be read, or a setting is missing. It asks again every two minutes while the screen is open, and when you press **Retry**.
+The Workers edition can read observation: see [Connect observation](connect-observation.md). When observation can't be read, the screen keeps your tasks and says why, and asks again every two minutes and when you press **Retry**.
