@@ -1,4 +1,5 @@
-// Privacy: what observation answers stays in memory, never in the op log or on the device.
+// Privacy: what observation answers stays in memory. Only the opaque id and the time of a cleared
+// failure, and the name of a repository the person linked to a project, are written (my-turn-work-items D3, D4).
 import { ApiError, isNetworkError, request } from './api'
 import { getMeta, setMeta } from './db'
 import { labelKey } from './labels'
@@ -17,6 +18,11 @@ export interface WorkItem {
   error: string | null
   runState: 'queued' | 'running' | null
   source: { title: string; url: string | null } | null
+  repo: string | null
+  hookName: string | null
+  failures: number
+  failedAt: string | null
+  retryAt: string | null
   request: { target: string; method: string; path: string; fields: { name: string; value: string }[] } | null
   artifacts: string[]
   conversationUrl: string | null

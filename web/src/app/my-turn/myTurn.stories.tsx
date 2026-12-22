@@ -5,7 +5,7 @@ import type { ObservationView } from '../../lib/myTurn'
 import { createTask } from '../../lib/ops'
 import { answerRequests, seedInbox, seeded, withSeed } from '../stories/fixtures'
 import { MyTurnView } from './MyTurnView'
-import { sampleItems } from '../stories/sampleWorkItems'
+import { sampleFailure, sampleItems } from '../stories/sampleWorkItems'
 import { WorkItemDetail } from './WorkItemPanel'
 
 async function seedMyTurn() {
@@ -14,7 +14,7 @@ async function seedMyTurn() {
   const together = await createLabel({ name: 'Together' })
   await createTask({ title: 'Choose the kitchen fitters', project_id: seeded.home, labels: [decide] })
   await createTask({ title: 'Draft the garden plan', project_id: seeded.home, labels: [together] })
-  answerRequests({ '/api/v1/my-turn': { body: { state: 'ready', conversationsUrl: null, items: sampleItems(), truncated: false } satisfies ObservationView } })
+  answerRequests({ '/api/v1/my-turn': { body: { state: 'ready', conversationsUrl: null, items: [...sampleItems(), sampleFailure()], truncated: false } satisfies ObservationView } })
 }
 
 const meta: Meta = { title: 'Screens/My turn', ...withSeed(seedMyTurn) }
@@ -26,3 +26,4 @@ function Column({ children }: { children: ReactNode }) {
 
 export const List: StoryObj = { render: () => <Column><MyTurnView /></Column> }
 export const Item: StoryObj = { render: () => <Column><WorkItemDetail item={sampleItems()[0]} /></Column> }
+export const Failure: StoryObj = { render: () => <Column><WorkItemDetail item={sampleFailure()} /></Column> }

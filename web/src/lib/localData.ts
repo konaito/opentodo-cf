@@ -127,6 +127,8 @@ const memberMapOf = derived((all: Membership[]) => new Map(all.map((m) => [m.pro
 const reviewedAtOf = derived((all: ProjectPrefs[]) => new Map(all.filter((p) => p.reviewed_at > 0).map((p) => [p.id, p.reviewed_at])))
 const NO_STAMPS = new Map<string, number>()
 const reviewEveryOf = derived((all: ProjectPrefs[]) => new Map(all.filter((p) => !!p.review_every).map((p) => [p.id, p.review_every!])))
+const reposOf = derived((all: ProjectPrefs[]) => new Map(all.filter((p) => !!p.repos?.length).map((p) => [p.id, p.repos!])))
+const NO_REPOS = new Map<string, readonly string[]>()
 const NO_INTERVALS = new Map<string, string>()
 
 const NO_WORKSPACES: WorkspaceState = { current: '', defaultId: '', list: [] }
@@ -261,6 +263,12 @@ export function useProjectPrefsLoaded(): boolean {
 export function useReviewEvery(): ReadonlyMap<string, string> {
   const rows = projectPrefRows.use()
   return rows ? reviewEveryOf(rows) : NO_INTERVALS
+}
+
+/** The repositories this user linked to each project (project_prefs.repos, my-turn-work-items D4); empty while loading. */
+export function useProjectRepos(): ReadonlyMap<string, readonly string[]> {
+  const rows = projectPrefRows.use()
+  return rows ? reposOf(rows) : NO_REPOS
 }
 
 /** Resurface's records by note id (notes-resurface D1): undefined while loading. */

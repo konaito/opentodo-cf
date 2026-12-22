@@ -135,6 +135,83 @@ describe('GET /api/v1/my-turn', () => {
     expect(json.items[5]).toMatchObject({ title: 'Fix a labelled issue', error: 'The target answered 500 three times.', url: `${OBSERVATION}/executions/h_000000000002%3A3` });
   });
 
+  const shown = (json: any) => json.items.map((i: any) => [i.lane, i.kind, i.id.replace(/^execution:/, '')]);
+
+  it('titles the production list by its work: five failures of three issues are three items', async () => {
+    scenario = 'limited';
+    const { json } = await read(connected);
+    expect(json.items.map((i: any) => [i.title, i.repo, i.failures, typeof i.retryAt])).toEqual([
+      ['Dates are one day off in the weekly report', 'example/app', 1, 'object'],
+      ['Export fails on large files', 'example/app', 3, 'string'],
+      ['Typo on the sign-in page', 'example/site', 1, 'string'],
+    ]);
+    expect(json.items[1]).toMatchObject({
+      id: 'execution:h_000000000002:4', lane: 'decide', kind: 'failed', hookName: 'Fix a labelled issue',
+      source: { title: 'Export fails on large files', url: 'https://github.com/example/app/issues/7' },
+    });
+    expect(Date.parse(json.items[1].retryAt)).toBeGreaterThan(Date.now());
+    expect(Date.parse(json.items[1].failedAt)).toBeLessThan(Date.now());
+  });
+
+  it('keeps what an older observation answers: the hook\'s name, no repository, every run its own item', async () => {
+    scenario = 'many';
+    const failed = (await read(connected)).json.items[5];
+    expect(failed).toMatchObject({ title: 'Fix a labelled issue', hookName: 'Fix a labelled issue', repo: null, source: null, retryAt: null, failures: 1 });
+  });
+
+  it('reads null in any of the new fields, and never groups runs without a resource', async () => {
+    scenario = 'partial';
+    const { json } = await read(connected);
+    expect(json.items.map((i: any) => [i.title, i.source?.url ?? null, i.repo, i.retryAt, i.error])).toEqual([
+      ['Fix a labelled issue', null, null, null, 'Claude API rate limit reached. Try again later.'],
+      ['A deleted hook', null, null, null, 'Claude API rate limit reached. Try again later.'],
+      [null, null, null, null, 'Claude API rate limit reached. Try again later.'],
+      ['Fix a labelled issue', null, null, null, 'no_reply'],
+      ['A question by mail', null, null, null, 'Claude API rate limit reached. Try again later.'],
+    ]);
+  });
+
+  it.each([
+    ['repeated', [['decide', 'failed', 'h_000000000002:3']]],
+    ['another-hook', [['decide', 'failed', 'h_000000000002:3'], ['decide', 'failed', 'h_000000000002:2'], ['decide', 'failed', 'h_000000000002:1']]],
+    ['recovered', []],
+    ['failed-after-success', [['decide', 'failed', 'h_000000000002:4']]],
+    ['running-again', [['running', 'run', 'h_000000000002:2']]],
+    ['not-run-again', [['decide', 'failed', 'h_000000000002:1']]],
+    ['old-run-retried', [['running', 'run', 'h_000000000002:1']]],
+  ])('%s: the newest run that did work stands for the hook and the resource', async (name, items) => {
+    scenario = name;
+    expect(shown((await read(connected)).json)).toEqual(items);
+  });
+
+  it('counts the failures since the last success only', async () => {
+    scenario = 'failed-after-success';
+    expect((await read(connected)).json.items[0].failures).toBe(2);
+  });
+
+  it('gives a retried run that fails again a later failure time under the same id', async () => {
+    scenario = 'repeated';
+    const [before] = (await read(connected)).json.items;
+    scenario = 'failed-later';
+    const [after] = (await read(connected)).json.items;
+    expect(after.id).toBe(before.id);
+    expect(Date.parse(after.failedAt)).toBeGreaterThan(Date.parse(before.failedAt));
+  });
+
+  it('gives an answer in observation the repository of its run', async () => {
+    scenario = 'asked';
+    expect((await read(connected)).json.items.map((i: any) => [i.kind, i.repo])).toEqual([['question', 'example/app']]);
+  });
+
+  it('puts 200 failures of 100 issues in 100 items, from one page', async () => {
+    scenario = 'full-failures';
+    const { json } = await read(connected);
+    expect(json.items).toHaveLength(100);
+    expect(json.items.every((i: any) => i.failures === 2)).toBe(true);
+    expect(json.truncated).toBe(true);
+    expect(calls).toHaveLength(3);
+  });
+
   it.each([
     ['timeout', 'timeout'], ['down', 'unreachable'], ['forbidden', 'refused'], ['unauthorized', 'refused'], ['login', 'refused'], ['html', 'unreadable'],
   ])('%s is reported as %s, asked once', async (name, reason) => {
@@ -152,7 +229,8 @@ describe('GET /api/v1/my-turn', () => {
 
   it('passes outside text on as text and drops links that are not http', async () => {
     scenario = 'hostile';
-    const [item] = (await read(connected)).json.items;
+    const [item, failed] = (await read(connected)).json.items;
+    expect(failed).toMatchObject({ title: HOSTILE, hookName: HOSTILE, repo: HOSTILE, error: HOSTILE, source: { title: HOSTILE, url: null } });
     expect(item.title).toBe(HOSTILE);
     expect(item.source).toEqual({ title: HOSTILE, url: null });
     expect(item.conversationUrl).toBeNull();
@@ -160,7 +238,7 @@ describe('GET /api/v1/my-turn', () => {
   });
 
   it('never gives the browser or the log the service token', async () => {
-    for (const name of ['empty', 'many', 'down', 'forbidden', 'unauthorized', 'login', 'html', 'hostile']) {
+    for (const name of ['empty', 'many', 'down', 'forbidden', 'unauthorized', 'login', 'html', 'hostile', 'limited', 'partial', 'full-failures']) {
       scenario = name;
       const { text, headers } = await read(connected);
       for (const secret of [SECRET, CLIENT_ID]) expect(`${headers}\n${text}`).not.toContain(secret);

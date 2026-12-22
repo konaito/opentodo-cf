@@ -1,0 +1,1 @@
+- **My turn** names the issue behind each item from observation, with its repository, and lists the runs for one issue once. A failure that can be retried later waits under In the background until then, one press clears a failure on all your devices, and a repository can be linked to a project so that choosing the project shows its items.

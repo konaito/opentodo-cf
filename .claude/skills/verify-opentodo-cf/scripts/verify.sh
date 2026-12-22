@@ -382,8 +382,57 @@ my_turn() {
   ab click '[data-work-item]' >/dev/null 2>>"$log"
   ab wait '[data-work-open]' --timeout 10000 >/dev/null 2>>"$log"
   ab wait 500 >/dev/null 2>>"$log"
-  expect_my_turn M7 "markup and instructions in outside text stay text" '.detail != null and .decide == 1' "$(see)"
+  expect_my_turn M7 "markup and instructions in outside text stay text" '.detail != null and .decide == 2' "$(see)"
   shot m7-hostile
+
+  my_turn_failures
+}
+
+open_scenario() {
+  scenario "$1"
+  ab open "$base/my-turn" >/dev/null 2>>"$log"
+  see '{"until":"[data-lane], [data-empty-state=\"my-turn\"]"}' >/dev/null
+}
+
+my_turn_failures() {
+  local size width
+  local failed='[data-work-item="execution:h_000000000002:3"]' second="$session-b"
+  for size in 1280x800 390x844; do
+    width=${size%x*}
+    ab set viewport "$width" "${size#*x}" >/dev/null 2>>"$log"
+    open_scenario limited
+    expect_my_turn "M8-$width" "five failures of three issues are one to decide and two to retry later, at $width px" '.api.items == 3 and .decide == 1 and .running and .waiting == 0' "$(see)"
+    ab click '[data-lane=running] button[aria-expanded]' >/dev/null 2>>"$log"
+    expect_my_turn "M8-$width-later" "the two wait in the background, at $width px" '.waiting == 2 and .clearable == 3' "$(see '{"until":"[data-lane=running] [data-work-item]"}')"
+    shot "m8-$width-limited"
+  done
+
+  open_scenario retry-past
+  expect_my_turn M8-past "a failure whose time to retry has passed is to decide" '.decide == 1 and (.running | not)' "$(see)"
+  open_scenario repeated
+  ab click '[data-lane=decide] li [data-work-clear]' >/dev/null 2>>"$log"
+  expect_my_turn M9-390 "one tap clears a failure on a phone and opens nothing" '.empty and .detail == null' "$(see '{"until":"[data-empty-state=\"my-turn\"]"}')"
+  shot m9-390-cleared
+  ab click '[data-toast-undo]' >/dev/null 2>>"$log"
+  expect_my_turn M9-390-undo "Undo in the toast brings it back" '.decide == 1 and .detail == null' "$(see '{"until":"[data-lane=decide]"}')"
+
+  ab set viewport 1280 800 >/dev/null 2>>"$log"
+  open_scenario repeated
+  ab hover "$failed" >/dev/null 2>>"$log"
+  ab click '[data-lane=decide] li [data-work-clear]' >/dev/null 2>>"$log"
+  expect_my_turn M9-clear "one press clears a failure" '.empty and .decide == 0 and .api.items == 1' "$(see '{"until":"[data-empty-state=\"my-turn\"]"}')"
+  shot m9-cleared
+  ab wait 1500 >/dev/null 2>>"$log"
+  agent-browser --session "$second" open "$base/my-turn" >/dev/null 2>>"$log"
+  expect_my_turn M9-device "it stays cleared on another device" '.empty and .decide == 0 and .api.items == 1' "$(session=$second see '{"until":"[data-empty-state=\"my-turn\"]"}')"
+  agent-browser --session "$second" close >/dev/null 2>&1
+  open_scenario failed-later
+  expect_my_turn M9-again "the same run failing again is listed again" '.decide == 1' "$(see '{"until":"[data-lane=decide]"}')"
+  open_scenario failed-anew
+  expect_my_turn M9-anew "a new run failing is listed again" '.decide == 1' "$(see '{"until":"[data-lane=decide]"}')"
+  open_scenario full-failures
+  expect_my_turn M10 "200 failures of 100 issues are 100 rows" '.api.items == 100 and .decide == 100' "$(see)"
+  shot m10-full
 }
 
 cleanup_browser() {
@@ -411,6 +460,7 @@ cleanup_browser() {
     record C1 false "cleanup: browser is not on $base, nothing removed" "\"$origin\""
   fi
   ab close >/dev/null 2>&1
+  agent-browser --session "$session-b" close >/dev/null 2>&1
 }
 
 take_prod_lock() {

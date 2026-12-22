@@ -101,6 +101,7 @@ The protocol and the op schema are part of the v1 surface: within 1.x, entities 
 | view | `pinned` | boolean |
 | view, project_prefs | `card_notes` | boolean: the board's notes preview (OpenSpec change `board-polish`): cards show two lines of their notes as plain text; missing reads as `false` |
 | project_prefs | `sub_projects` | boolean: Include sub-projects (OpenSpec change `project-include-subprojects`): the project's List also shows the open tasks of every sub-project at any depth; missing reads as `false` |
+| project_prefs | `repos` | array of strings: the repositories (`owner/name`) this person linked to the project in My turn (OpenSpec change `my-turn-work-items`); missing reads as `[]` |
 | view | `subtasks` | string: `"nested"` nests matching subtasks under their matching parent in the list layout; `""` or missing is the flat list |
 | view | `panels` | array of strings (view ids) |
 | view | `on_drop` | null or an on-drop rule object (see "Saved views") |
@@ -177,6 +178,7 @@ The protocol and the op schema are part of the v1 surface: within 1.x, entities 
 | user_prefs | `focus_alert` | string: `"short"` or `"long"`, the length of the end-of-session sound while `focus_sound` is `"on"` (empty or unknown reads as short and is kept); a client without it plays the short tone |
 | user_prefs | `focus_run` | string: the person's Focus session as one JSON record `{v: 1, rev, taskId, mode, phase, startedAt, resumedAt, accumulatedMs, plannedMs, cycle, breakKind, entryId, ended}` (OpenSpec `sync-focus-sessions`). Written on user actions only (start, pause, resume, stop, break, extend, complete, leave), never while a session runs; the end of a timed run is derived on every device. One field so concurrent changes keep one whole session by LWW. Ids and times only, not content, never encrypted; clients ignore and keep a value they cannot read; times are server time (the device clock plus the offset sync observes); the importer drops it and a server backup restore resets it to `""` |
 | user_prefs | `favourites` | string: an ordered, comma-separated list of `kind:id` entries (`project:<id>`, `label:<id>`, `view:<id>`), the sidebar's Favourites group; entries of an unknown kind or for a missing, archived or deleted item are ignored and kept |
+| user_prefs | `my_turn_cleared` | string: a JSON object from the opaque id of a failed run cleared from My turn to the time it failed (Unix ms); `""` or an unreadable value reads as nothing cleared; a client drops the entries that left the list when it writes |
 | review | `completed_at` | number (Unix ms: when the last weekly review was finished; personal scope only) |
 | review | `daily_at`, `monthly_at` | number (Unix ms: the last Daily check, no longer written since 1.15, and Monthly look) |
 | review | `focus_date`, `focus` | string: the local date (`YYYY-MM-DD`) today's focus was chosen on, and up to three comma-separated task ids |

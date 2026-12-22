@@ -3773,6 +3773,10 @@
     "web/src/app/my-turn/MyTurnView.tsx",
     "web/src/app/task-list/ListFilter.tsx"
   ],
+  "Clear from the list": [
+    "web/src/app/my-turn/MyTurnView.tsx",
+    "web/src/app/my-turn/WorkItemPanel.tsx"
+  ],
   "Clear memory?": [
     "web/src/app/assistant/MemorySettings.tsx"
   ],
@@ -3798,6 +3802,9 @@
   "Clear the start": [
     "web/src/app/RuleEditor.tsx",
     "web/src/app/rules/RuleFields.tsx"
+  ],
+  "Cleared from My turn": [
+    "web/src/lib/workItems.ts"
   ],
   "Cleared.": [
     "web/src/app/assistant/AssistantSettings.tsx"
@@ -7162,6 +7169,9 @@
   "Failed at step {n}": [
     "web/src/app/routines/RunHistory.tsx"
   ],
+  "Failed {n} times in a row": [
+    "web/src/app/my-turn/WorkItemPanel.tsx"
+  ],
   "Failed {when}: {error}": [
     "web/src/lib/backups.ts"
   ],
@@ -10215,6 +10225,9 @@
   ],
   "Linked references": [
     "web/src/app/LinkedReferences.tsx"
+  ],
+  "Linked to {name}": [
+    "web/src/app/my-turn/WorkItemPanel.tsx"
   ],
   "Linked {title}": [
     "web/src/app/UnlinkedMentions.tsx",
@@ -15046,6 +15059,9 @@
   "Project for daily notes": [
     "web/src/app/DailyNotesSettings.tsx"
   ],
+  "Project for {repo}": [
+    "web/src/app/my-turn/WorkItemPanel.tsx"
+  ],
   "Project from a template": [
     "web/src/lib/rules/sentence.ts"
   ],
@@ -16407,6 +16423,10 @@
     "web/src/app/LinkCard.tsx",
     "web/src/app/calendar/EventEditor.tsx",
     "web/src/app/my-turn/MyTurnView.tsx"
+  ],
+  "Retry from {when}": [
+    "web/src/app/my-turn/MyTurnView.tsx",
+    "web/src/app/my-turn/WorkItemPanel.tsx"
   ],
   "Retry now": [
     "web/src/app/EmailScreens.tsx",
@@ -17967,6 +17987,9 @@
   ],
   "Show {name} among the primary items": [
     "web/src/app/AppearanceSection.tsx"
+  ],
+  "Show {n} more to decide": [
+    "web/src/app/my-turn/MyTurnView.tsx"
   ],
   "Showing the first rows; rows with errors, skips and warnings are listed first. The totals count every row.": [
     "web/src/app/ImportScreen.tsx"
@@ -27894,9 +27917,6 @@
   "{n, plural, one {Show # completed} other {Show # completed}}": [
     "web/src/app/task-list/ListChrome.tsx"
   ],
-  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": [
-    "web/src/app/my-turn/MyTurnView.tsx"
-  ],
   "{n, plural, one {Show # more} other {Show # more}}": [
     "web/src/app/review/StatsDetail.tsx",
     "web/src/app/review/StatsView.tsx"
@@ -28348,6 +28368,9 @@
   "{n} to create": [
     "web/src/app/ImportScreen.tsx"
   ],
+  "{n} to retry later": [
+    "web/src/app/my-turn/MyTurnView.tsx"
+  ],
   "{n} to sort": [
     "web/src/app/surfaces/useListView.ts",
     "web/src/app/task-list/useInboxSplit.tsx"
@@ -28426,6 +28449,9 @@
   ],
   "{reopened, plural, one {# back on the list} other {# back on the list}}, {open, plural, one {# already there} other {# already there}}, {added, plural, one {# added} other {# added}}": [
     "web/src/app/reuseList.ts"
+  ],
+  "{repo} unlinked": [
+    "web/src/app/my-turn/WorkItemPanel.tsx"
   ],
   "{restored} restored, {kept} kept because they changed after the run": [
     "web/src/app/palette/routineCommand.ts",

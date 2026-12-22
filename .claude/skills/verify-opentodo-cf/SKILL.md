@@ -67,8 +67,12 @@ The browser runs in a fresh agent-browser session `otcf-verify-<run>` (headless,
 | M5-1280, M5-390 | choosing an item | `[data-work-detail]` opens and `[data-work-open]` links to the item's page in observation |
 | M6-1280, M6-390 | following the link | exactly one tab more than before the click, at that address; it is closed again |
 | M7 | HTML, Markdown, instructions and `javascript:` links in outside text | shown as text: no element, no script run |
+| M8-1280, M8-390 | five failures of three issues, four with a time to retry | one row in Decide, two in the background once it is opened |
+| M8-past | a failure whose time to retry has passed | it is in Decide |
+| M9-… | clearing a failure | gone after one press (also at 390 px, where Undo in the toast brings it back), gone in a second browser session, listed again when the same run or a new run fails |
+| M10 | 200 failures of 100 issues | 100 rows |
 
-Every check of M2 to M7 also fails when the service token appears in the answer, the page or `localStorage`, or when the page scrolls sideways.
+Every check of M2 to M10 also fails when the service token appears in the answer, the page or `localStorage`, or when the page scrolls sideways.
 
 Run one part alone with `edge` or `browser`. `browser` alone still runs doctor first.
 
@@ -84,7 +88,7 @@ Each run directory holds:
 - screenshots `01-access-login.png` (prod), `02-app-after-login.png`, `03-task-created.png`, `04-after-reload.png`, `05-after-restore.png`, and `03-task-created.aria.txt` (accessibility snapshot);
 - `state-after-login.json`, `prefs-before.json` (first_run/welcome before the run and the account's live tasks), `service-worker.json` (registration, trust record summary, probe);
 - `dev-server.log` for `local`;
-- for `my-turn`: `m2-empty.png` to `m7-hostile.png` and one `M*.json` per check.
+- for `my-turn`: `m2-empty.png` to `m10-full.png` and one `M*.json` per check.
 
 No secrets go into evidence: the service token is written to a mode-700 temp directory and passed to curl as `-H @file`; the one-time code reaches the browser through `eval --stdin`, never argv or a log; cookies, HAR, console logs and the Access login URL (its `meta=` JWT) are never saved. Proof standards: the browser checks exercise the real user path (Access login, the quick add, a reload) and confirm each side effect through a second view (the API, D1, IndexedDB), not only the screen.
 
