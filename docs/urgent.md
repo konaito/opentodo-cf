@@ -9,6 +9,8 @@ order: 22
 ---
 # Urgent
 
+<picture><source srcset="images/urgent-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/urgent-light.webp" alt="Urgent with tasks of three projects, some with a date and some without, and a red 6 next to Urgent in the sidebar."></picture>
+
 Urgent is in the sidebar between Upcoming and Anytime. Press <kbd>g</kbd> <kbd>Shift+U</kbd> to open it.
 
 ## What is in Urgent
