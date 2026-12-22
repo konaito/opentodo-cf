@@ -92,15 +92,16 @@ export function listState(): ListState | null {
 /**
  * The defaults a view gives a new task (quick add and `:new`): the project of a
  * project view, today / tomorrow in Today / Upcoming, the label of a label view,
- * yourself in Assigned to me. Typed attributes override them.
+ * yourself in Assigned to me, P1 in Urgent. Typed attributes override them.
  */
-export function taskDefaults(route: Route, today: string, userId?: string): { project_id: string | null; due: Task['due']; labels: string[]; assignee_id?: string; start?: string } {  return {
+export function taskDefaults(route: Route, today: string, userId?: string): { project_id: string | null; due: Task['due']; labels: string[]; assignee_id?: string; start?: string; priority?: 1 } {  return {
     // A task added in Someday is parked (someday-and-evening D5).
     ...(route.view === 'someday' ? { start: 'someday' } : {}),
     project_id: route.view === 'project' ? route.id : null,
     due: route.view === 'today' ? { date: today } : route.view === 'upcoming' ? { date: addDaysISO(today, 1) } : null,
     labels: route.view === 'label' ? [route.id] : [],
     ...(route.view === 'assigned' && userId ? { assignee_id: userId } : {}),
+    ...(route.view === 'urgent' ? { priority: 1 } : {}),
   }
 }
 

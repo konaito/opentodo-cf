@@ -220,6 +220,8 @@ export function placeholderFor(route: ListRoute, project?: Project, label?: Labe
       return t('Add a task for today…')
     case 'upcoming':
       return t('Add a task for tomorrow…')
+    case 'urgent':
+      return t('Add an urgent task…')
     case 'someday':
       return t('Add a someday task…')
     case 'anytime':
@@ -248,6 +250,7 @@ const EMPTY_COPY: Record<EmptyView, EmptyCopy> = {
   inbox: { get title() { return t('Inbox zero: every task has a place.') } },
   today: { get title() { return t('Nothing due today.') } },
   upcoming: { get title() { return t('Nothing scheduled yet.') } },
+  urgent: { get title() { return t('Nothing is urgent.') } },
   anytime: { get title() { return t('Nothing waiting for a free moment.') } },
   someday: { get title() { return t('Nothing parked for later.') } },
   assigned: { get title() { return t('Nothing is assigned to you.') }, action: 'inbox' },

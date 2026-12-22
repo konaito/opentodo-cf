@@ -19,7 +19,7 @@ import { effectiveSection, groupBySection } from './sections'
 import { breadcrumbOf, buildTaskTree } from './subtasks'
 import { effectiveParents, flattenTree, type Tree, type TreeNode } from './tree'
 import { fieldSortId, type FieldDef, type Label, type Membership, type Project, type Section, type Task } from './types'
-import { compareTasks, groupTasks, inAnytime, inLater, inToday, inUpcoming, isSomeday, noProjectHeading } from './views'
+import { compareTasks, groupTasks, inAnytime, inLater, inToday, inUpcoming, isSomeday, isUrgent, noProjectHeading } from './views'
 import { compareManual } from './viewOrder'
 import type { ListDisplay } from './listDisplay'
 import type { DayPart } from './dayParts'
@@ -29,7 +29,7 @@ import { locateById, noteChanges, patchOrdered, patchSorted, type TaskChange } f
 
 /** The list views TaskListView renders, as the router names them. */
 export type ListScope =
-  | { view: 'inbox' | 'today' | 'upcoming' | 'someday' | 'anytime' | 'completed' | 'assigned' }
+  | { view: 'inbox' | 'today' | 'upcoming' | 'urgent' | 'someday' | 'anytime' | 'completed' | 'assigned' }
   | { view: 'label' | 'place'; id: string }
   /** `subProjects`: Include sub-projects (project-include-subprojects D1), the ids of every sub-project at any depth. */
   | { view: 'project'; id: string; subProjects?: readonly string[] }
@@ -263,6 +263,8 @@ export function tasksForView(scope: ListScope, allTasks: readonly Task[], projec
       return todayList(all, today, me)
     case 'upcoming':
       return upcomingToday ? upcomingWithToday(all, today, me) : upcomingList(all, today, me)
+    case 'urgent':
+      return all.filter(isUrgent).sort(compareDueThenPriority)
     // Someday and Anytime (someday-and-evening D5), grouped by project in listGroups.
     case 'someday':
       return all.filter((task) => !task.completed_at && isSomeday(task) && !assignedToSomeoneElse(task, me)).sort(compareByPosition)
@@ -321,6 +323,8 @@ export function patchViewTasks(prev: Task[], changes: readonly TaskChange[], sco
       return patchOrdered(prev, changes, (task) => shown(task) && inToday(task, today) && !assignedToSomeoneElse(task, me), compareDueThenPriority)
     case 'upcoming':
       return upcomingToday ? null : patchOrdered(prev, changes, (task) => shown(task) && inUpcoming(task, today) && !assignedToSomeoneElse(task, me), compareDueThenPriority)
+    case 'urgent':
+      return patchOrdered(prev, changes, (task) => shown(task) && isUrgent(task), compareDueThenPriority)
     case 'someday':
       return patchOrdered(prev, changes, (task) => shown(task) && !task.completed_at && isSomeday(task) && !assignedToSomeoneElse(task, me), compareByPosition)
     case 'anytime':
@@ -1009,7 +1013,7 @@ function flatGroups(p: GroupInput): ListGroup[] {
     return groupTasks(tasks, p.display.groupBy, { today: p.today, labels: p.labels ?? [], projects: p.projects }, true)
       .map((g) => ({ key: g.key, heading: g.heading, rows: g.tasks.map(row) }))
   }
-  if (p.view === 'label' || p.view === 'assigned' || p.view === 'someday' || p.view === 'anytime') {
+  if (p.view === 'label' || p.view === 'assigned' || p.view === 'someday' || p.view === 'anytime' || p.view === 'urgent') {
     // Grouped by project: tasks without a project first, then projects in sidebar order; flat rows with breadcrumbs.
     const sort = p.view === 'label' ? displayOrder(p.display, p.manualOrder, p.projects, p.fields, p.score, p.fieldPlacement) : null
     const byProject = groupBy(sort ? [...p.tasks].sort(sort) : p.tasks, (tk) => tk.project_id ?? '')

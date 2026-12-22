@@ -1,6 +1,6 @@
 ---
 title: Views
-summary: Inbox, Today, Upcoming, Anytime, the calendar and the Views page with Waiting, Someday and Assigned to me, plus views you save yourself, dashboards and the view each device opens on.
+summary: Inbox, Today, Upcoming, Urgent, Anytime, the calendar and the Views page with Waiting, Someday and Assigned to me, plus views you save yourself, dashboards and the view each device opens on.
 audience: user
 section: Guides
 specs: [web-app, custom-views, app-shell, display-mode]
@@ -16,7 +16,7 @@ Views are built from the tasks on your device, so they work offline and update t
 
 ## The built-in views
 
-The sidebar holds Inbox, Today, Upcoming, Anytime, Calendar and **Views**, the rest under **More**. **Views** (<kbd>g</kbd> <kbd>v</kbd>) lists Waiting, Someday, Assigned to me and your own views; **Pin** adds one to the sidebar. A project can be a list, a board or a timeline. [The built-in views](built-in-views.md) lists them all.
+The sidebar holds Inbox, Today, Upcoming, Urgent, Anytime, Calendar and **Views**, the rest under **More**. **Views** (<kbd>g</kbd> <kbd>v</kbd>) lists Waiting, Someday, Assigned to me and your own views; **Pin** adds one to the sidebar. A project can be a list, a board or a timeline. [The built-in views](built-in-views.md) lists them all.
 
 ## Process the Inbox
 

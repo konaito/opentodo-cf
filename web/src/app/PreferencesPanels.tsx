@@ -85,6 +85,7 @@ export function StartViewView({ views, startView, onChange }: { views: View[]; s
             <option value="inbox">{t('Inbox')}</option>
             <option value="today">{t('Today')}</option>
             <option value="upcoming">{t('Upcoming')}</option>
+            <option value="urgent">{t('Urgent')}</option>
             <option value="projects">{t('All projects')}</option>
             <option value="completed">{t('Completed')}</option>
             <option value="filter">{t('New view')}</option>

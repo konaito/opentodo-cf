@@ -170,6 +170,29 @@ describe('OpenTodo Cloudflare Worker integration (Cloudflare Access + D1 + DO SQ
     expect((await req('/api/v1/me', { jwt: svcJwt })).status).toBe(403);
   });
 
+  it('lets a non-browser client with a user identity mark a task urgent and unmark it, and refuses a service token', async () => {
+    const jwt = await signUserJwt('alice@example.com');
+    const call = async (method: string, pathname: string, body?: unknown, token = jwt) => {
+      const res = await mf.dispatchFetch(`${baseUrl}${pathname}`, {
+        method,
+        headers: { 'Cf-Access-Jwt-Assertion': token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      return { status: res.status, json: (await res.json()) as any };
+    };
+    const created = await call('POST', '/api/v1/tasks', { title: 'From an agent', priority: 1 });
+    expect([created.status, created.json.priority]).toEqual([201, 1]);
+    const path = `/api/v1/tasks/${created.json.id}`;
+    expect((await call('PATCH', path, { priority: 4 })).json.priority).toBe(4);
+    expect((await call('PATCH', path, { priority: 1 })).json.priority).toBe(1);
+    expect((await call('GET', '/api/v1/tasks')).json.tasks.find((x: any) => x.id === created.json.id).priority).toBe(1);
+    expect((await call('PATCH', path, { priority: 0 })).status).toBe(400);
+
+    const service = await call('PATCH', path, { priority: 4 }, await signServiceJwt('agent-client-id'));
+    expect([service.status, service.json.error.code]).toEqual([403, 'forbidden']);
+    expect((await call('GET', path)).json.priority).toBe(1);
+  });
+
   it('refuses an email outside ACCESS_ALLOWED_EMAILS that Access let through, and creates no user for it', async () => {
     const jwt = await signUserJwt('mallory@example.com');
     expect((await req('/api/v1/me', { jwt })).status).toBe(401);

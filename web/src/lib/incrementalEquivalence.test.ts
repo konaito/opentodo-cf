@@ -129,7 +129,7 @@ function apply(rows: readonly Task[], changed: readonly Task[]): { rows: Task[];
 
 const entries = <V,>(m: ReadonlyMap<string, V>) => [...m.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))
 const SCOPES: ListScope[] = [
-  { view: 'inbox' }, { view: 'today' }, { view: 'upcoming' }, { view: 'someday' }, { view: 'anytime' }, { view: 'completed' }, { view: 'assigned' },
+  { view: 'inbox' }, { view: 'today' }, { view: 'upcoming' }, { view: 'someday' }, { view: 'anytime' }, { view: 'completed' }, { view: 'assigned' }, { view: 'urgent' },
   { view: 'project', id: 'p-a' }, { view: 'project', id: 'p-b' }, { view: 'project', id: 'p-d' }, { view: 'label', id: 'l1' },
 ]
 
@@ -291,9 +291,10 @@ function run(seed: number, steps: number) {
     const open = openTasksOf(all)
     const c = counts.get(all, TODAY, 'me')
     const fc = sidebarCounts([...all], TODAY, 'me', look(all))
-    expect([[...c.inbox].sort(), c.today, c.assigned, entries(c.own)], at).toEqual([[...fc.inbox].sort(), fc.today, fc.assigned, entries(fc.own)])
+    expect([[...c.inbox].sort(), c.today, c.assigned, c.urgent, entries(c.own)], at).toEqual([[...fc.inbox].sort(), fc.today, fc.assigned, fc.urgent, entries(fc.own)])
     // The counts are the lists' rows: the Inbox's top-level ones (its subtasks are under them), Today's every one.
     expect([c.inbox.size, c.today], at).toEqual([buildTaskTree(tasksForView({ view: 'inbox' }, all, projects, TODAY, 'me')).roots.length, tasksForView({ view: 'today' }, all, projects, TODAY, 'me').length])
+    expect(c.urgent, at).toBe(tasksForView({ view: 'urgent' }, all, projects, TODAY, 'me').length)
     expect(entries(labels.get(open, archived)), at).toEqual(entries(labelCounts(open, archived)))
     expect(badge.get(open, TODAY, 3), at).toEqual(badgeCounts(open, TODAY, 3, 'me', 'today', archived))
     expect(badge.get(open, TODAY, 3)[TODAY], at).toBe(c.today)

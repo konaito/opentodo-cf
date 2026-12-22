@@ -87,7 +87,7 @@ export const SHORTCUT_SECTIONS: { id: ShortcutSection; title: string }[] = [
  * same time (the Trash has no task list, so its `j` never meets the list's).
  */
 export const VIEW_SCOPES: Record<string, ShortcutScope[]> = {
-  inbox: ['list'], today: ['list'], upcoming: ['list'], anytime: ['list'], someday: ['list'], completed: ['list'], assigned: ['list'],
+  inbox: ['list'], today: ['list'], upcoming: ['list'], urgent: ['list'], anytime: ['list'], someday: ['list'], completed: ['list'], assigned: ['list'],
   project: ['list', 'board', 'timeline', 'calendar'], label: ['list'], filter: ['list'], view: ['list', 'board'], views: [], labels: [],
   // The Month view keys are its own `view` entries (month-and-timeline-views): it hosts no lane-and-blocks calendar.
   dashboard: [], day: ['calendar'], week: ['calendar'], month: [], quarter: [], plan: [], trash: [], feed: [], ask: [], import: [], settings: [], share: [], task: ['panel'], help: [],
@@ -159,6 +159,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'go.inbox', keys: ['g i'], label: 'Inbox', description: 'Go to Inbox', section: 'go', scope: 'global' },
   { id: 'go.today', keys: ['g t'], label: 'Today', description: 'Go to Today', section: 'go', scope: 'global' },
   { id: 'go.upcoming', keys: ['g u'], label: 'Upcoming', description: 'Go to Upcoming', section: 'go', scope: 'global' },
+  { id: 'go.urgent', keys: ['g Shift+U'], label: 'Urgent', description: 'Go to Urgent', section: 'go', scope: 'global' },
   { id: 'go.anytime', keys: ['g n'], label: 'Anytime', description: 'Go to Anytime', section: 'go', scope: 'global' },
   { id: 'go.someday', keys: ['g o'], label: 'Someday', description: 'Go to Someday', section: 'go', scope: 'global' },
   { id: 'go.assigned', keys: ['g a'], label: 'Assigned to me', description: 'Go to Assigned to me', section: 'go', scope: 'global' },
@@ -567,7 +568,7 @@ export const SEQUENCE_STEPS: Shortcut[] = [
 /** Groups of the sequence spotlight (shortcut-spotlight D3), by id; the rest are Tools. */
 export type SpotlightGroup = 'views' | 'calendar' | 'method' | 'arrange' | 'group' | 'order' | 'tools'
 const SPOTLIGHT_GROUPS: Record<string, SpotlightGroup> = {
-  'go.inbox': 'views', 'go.today': 'views', 'go.upcoming': 'views', 'go.anytime': 'views', 'go.someday': 'views', 'go.assigned': 'views',
+  'go.inbox': 'views', 'go.today': 'views', 'go.upcoming': 'views', 'go.urgent': 'views', 'go.anytime': 'views', 'go.someday': 'views', 'go.assigned': 'views',
   'go.completed': 'views', 'go.labels': 'views', 'go.projects': 'views', 'go.filter': 'views', 'go.views': 'views', 'go.trash': 'views', 'go.feed': 'views',
   'go.day': 'calendar', 'go.week': 'calendar', 'go.month': 'calendar', 'go.quarter': 'calendar', 'go.plan': 'calendar',
   'go.triage': 'method', 'go.review': 'method', 'go.waiting': 'method',

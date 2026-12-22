@@ -20,6 +20,8 @@ Both choices are in **Settings → Appearance → Layout**. They follow your acc
 - **Inbox and Today** (the default): numbers only on Inbox, Today and folded groups. A project shows its count while you point at it, or always on a touch screen.
 - **Every list**: every project, label and saved view shows its number of open tasks, and so do their favourites. A list with nothing open shows no number, and a board none.
 
+[Urgent](urgent.md) shows its number in red with either choice.
+
 With a mouse, pointing at a row puts its **⋯** menu button where the number was, so the row never grows.
 
 On a touch screen a row shows no **⋯** button, so its name has the room: press and hold a project, label, view or favourite to open its menu. With a keyboard, <kbd>Tab</kbd> from the row reaches the button, and a screen reader finds it after the row. The footer there shows your name whole or your picture alone, and the sync state as its dot, with words such as **Offline** only where they fit.
@@ -28,7 +30,7 @@ A folded project counts its sub-projects too; unfolded, each shows its own. A pr
 
 ## Order the main destinations
 
-**Sidebar destinations** lists My turn, Inbox, Today, Upcoming, Anytime, Calendar and Views, then the **More** destinations that can join them: Completed, Updates, Trash, New view, Focus and Review, in the order the sidebar shows them. To move one:
+**Sidebar destinations** lists My turn, Inbox, Today, Upcoming, Urgent, Anytime, Calendar and Views, then the **More** destinations that can join them: Completed, Updates, Trash, New view, Focus and Review, in the order the sidebar shows them. To move one:
 
 - drag the row by its handle;
 - choose **Move up** or **Move down** in its **⋯** menu;
@@ -36,7 +38,7 @@ A folded project counts its sub-projects too; unfolded, each shows its own. A pr
 
 Switch one of them on to show it next to Inbox and Today; it takes its place in the list. Review keeps its dot while a review is due. Focus and Review are left out while the workspace has their feature off.
 
-On a phone the tab bar holds three of these and then Projects: My turn, Today and Upcoming until you change the order, and after that the first three of My turn, Inbox, Today and Upcoming in your order. The drawer lists the other destinations in that order and does not repeat the three, so with nothing reordered it starts with the Inbox. The iPhone and Android apps' own tab bar keeps Inbox, Today and Upcoming. The order is the same in every [How you work](method/set-up.md) choice. When two devices change the order offline, the one written last wins, whole.
+On a phone the tab bar holds three of these and then Projects: My turn, Today and Upcoming until you change the order, and after that the first three of My turn, Inbox, Today, Upcoming and Urgent in your order. An order you set before Urgent existed lists it after Upcoming and keeps its tabs until you change the order again. The drawer lists the other destinations in that order and does not repeat the three, so with nothing reordered it starts with the Inbox. The iPhone and Android apps' own tab bar keeps Inbox, Today and Upcoming. The order is the same in every [How you work](method/set-up.md) choice. When two devices change the order offline, the one written last wins, whole.
 
 ## Fold the sidebar to icons
 

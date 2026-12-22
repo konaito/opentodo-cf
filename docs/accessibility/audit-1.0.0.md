@@ -71,6 +71,7 @@ Mark `pass`, or open an issue labelled `accessibility` and write `fail #<issue>`
 | `columns` | pass | pending | pending | pending | pending | n/a the Columns layout is offered from 768 px, and this zoom gives the phone layout |
 | `assigned` | pass | pending | pending | pending | pending | pass |
 | `someday` | pass | pending | pending | pending | pending | pass |
+| `urgent` | pending | pending | pending | pending | pending | pending |
 | `anytime` | pass | pending | pending | pending | pending | pass |
 | `next` | pass | pending | pending | pending | pending | pass |
 | `waiting` | pass | pending | pending | pending | pending | pass |

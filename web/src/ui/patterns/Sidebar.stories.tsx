@@ -26,6 +26,7 @@ export const Structure: StoryObj = {
           <nav className="space-y-0.5" aria-label="Primary">
             <SidebarItem icon="inbox" label="Inbox" count={6} active />
             <SidebarItem icon="calendar-check" label="Today" count={10} />
+            <SidebarItem icon="flag" label="Urgent" count={3} countTone="danger" countLabel="3 open tasks" />
             <SidebarItem icon="calendar-days" label="Upcoming" />
             <SidebarItem icon="calendar-range" label="Calendar" />
             <SidebarItem icon="ellipsis" label="More" badge={<StatusDot label="Review due · last weekly review 9 days ago" />} />

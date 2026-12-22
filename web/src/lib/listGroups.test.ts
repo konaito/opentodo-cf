@@ -53,6 +53,36 @@ describe('tasksForView', () => {
     expect(tasksForView({ view: 'assigned' }, [mine], [], TODAY)).toEqual([])
   })
 
+  it('Urgent holds every open P1 task: dated or not, late, deferred, parked, a subtask, assigned to anyone', () => {
+    const shared = project('s', 1)
+    const archived = project('a', 2, { archived: true })
+    const all = [
+      task({ title: 'No date', priority: 1 }),
+      task({ title: 'Later', priority: 1, due: { date: '2026-12-01' } }),
+      task({ title: 'Late', priority: 1, due: { date: '2026-10-01' } }),
+      task({ title: 'Deferred', priority: 1, start: '2026-11-01' }),
+      task({ title: 'Parked', priority: 1, start: 'someday' }),
+      task({ id: 'parent', title: 'Parent' }),
+      task({ title: 'Subtask', priority: 1, parent_id: 'parent' }),
+      task({ title: 'Theirs', priority: 1, project_id: 's', assignee_id: 'other' }),
+      task({ title: 'Done', priority: 1, completed_at: 1 }),
+      task({ title: 'P2', priority: 2 }),
+      task({ title: 'Archived', priority: 1, project_id: 'a' }),
+    ]
+    expect(tasksForView({ view: 'urgent' }, all, [shared, archived], TODAY, 'me').map((t) => t.title))
+      .toEqual(['Late', 'Later', 'No date', 'Deferred', 'Parked', 'Subtask', 'Theirs'])
+    expect(tasksForView({ view: 'urgent' }, [], [], TODAY, 'me')).toEqual([])
+  })
+
+  it('Urgent is grouped by project, and a subtask names its parent', () => {
+    const projects = [project('b', 2), project('a', 1)]
+    const parent = task({ id: 'up', title: 'Parent', project_id: 'a' })
+    const all = [parent, task({ title: 'In B', priority: 1, project_id: 'b' }), task({ title: 'Loose', priority: 1 }), task({ title: 'Under', priority: 1, project_id: 'a', parent_id: 'up' })]
+    const groups = listGroups(input({ view: 'urgent', tasks: tasksForView({ view: 'urgent' }, all, projects, TODAY), projects, projectMap: new Map(projects.map((p) => [p.id, p])), taskMap: new Map(all.map((t) => [t.id, t])) }))
+    expect(groups.map((g) => [g.key, titles(g)])).toEqual([['inbox', ['Loose']], ['a', ['Under']], ['b', ['In B']]])
+    expect(groups[1].rows[0].breadcrumb).toBe('Parent')
+  })
+
   // Issue 1938 (personal-views-assignee): one rule for every personal view.
   it('Today, Upcoming, Someday and Anytime leave out tasks assigned to someone else; the project and Assigned to me do not change', () => {
     const shared = project('p', 1)

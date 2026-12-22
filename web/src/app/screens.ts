@@ -21,6 +21,7 @@ export const ROUTE_SCREENS: Record<Route['view'], string | null> = {
   goals: 'goals',
   today: 'today',
   upcoming: 'upcoming',
+  urgent: 'urgent',
   someday: 'someday',
   anytime: 'anytime',
   day: 'calendar',

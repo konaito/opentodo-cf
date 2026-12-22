@@ -1,0 +1,1 @@
+- **Urgent.** A new list between Upcoming and Anytime holds every open task with priority 1, across projects, with or without a date, and the sidebar shows how many in red. What you add there gets priority 1. Open it with `g` then `Shift+U`; on a phone it is in the menu, and a tab once you move it up in Settings → Appearance → Layout.
