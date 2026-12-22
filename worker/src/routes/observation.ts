@@ -14,6 +14,11 @@ export interface WorkItem {
   error: string | null;
   runState: 'queued' | 'running' | null;
   source: { title: string; url: string | null } | null;
+  repo: string | null;
+  hookName: string | null;
+  failures: number;
+  failedAt: string | null;
+  retryAt: string | null;
   request: { target: string; method: string; path: string; fields: { name: string; value: string }[] } | null;
   artifacts: string[];
   conversationUrl: string | null;
@@ -43,6 +48,7 @@ class ReadFailure extends Error {
 
 const isFields = (v: unknown): v is Fields => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
+const time = (v: unknown): string | null => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null);
 const fieldsIn = (v: unknown): Fields => (isFields(v) ? v : {});
 
 function webUrl(v: unknown): string | null {
@@ -106,7 +112,9 @@ function sourceOf(v: unknown): WorkItem['source'] {
 
 const urlsIn = (v: unknown): string[] => (Array.isArray(v) ? v.map(webUrl).filter((url) => url !== null) : []);
 
-function interventionItem(row: Fields, origin: string): WorkItem | null {
+const repoOf = (row: Fields | undefined): string | null => text(fieldsIn(row?.resource).repo);
+
+function interventionItem(row: Fields, run: Fields | undefined, origin: string): WorkItem | null {
   const kind = INTERVENTION_KINDS.find((k) => k === row.kind);
   if (!kind || row.status !== 'pending') return null;
   return {
@@ -118,6 +126,11 @@ function interventionItem(row: Fields, origin: string): WorkItem | null {
     error: null,
     runState: null,
     source: sourceOf(row.resource),
+    repo: repoOf(row) ?? repoOf(run),
+    hookName: text(fieldsIn(row.hook).name),
+    failures: 0,
+    failedAt: null,
+    retryAt: null,
     request: requestOf(row.request),
     artifacts: urlsIn(row.artifactUrls),
     conversationUrl: webUrl(row.sessionUrl),
@@ -127,10 +140,14 @@ function interventionItem(row: Fields, origin: string): WorkItem | null {
   };
 }
 
+function hasFailed({ status, runState, nextCheckAt }: Fields): boolean {
+  const checking = nextCheckAt !== null && nextCheckAt !== undefined;
+  return status === 'failed' || (status === 'sent' && (runState === 'failed' || (runState === 'unknown' && !checking)));
+}
+
 function executionLane(row: Fields, now: number): Pick<WorkItem, 'lane' | 'kind' | 'runState'> | null {
   const { status, runState } = row;
-  const checking = row.nextCheckAt !== null && row.nextCheckAt !== undefined;
-  if (status === 'failed' || (status === 'sent' && (runState === 'failed' || (runState === 'unknown' && !checking)))) {
+  if (hasFailed(row)) {
     const at = Date.parse(String(row.updatedAt));
     return now - at <= FAILED_WITHIN_MS ? { lane: 'decide', kind: 'failed', runState: null } : null;
   }
@@ -142,16 +159,51 @@ function executionLane(row: Fields, now: number): Pick<WorkItem, 'lane' | 'kind'
   return null;
 }
 
-function executionItem(row: Fields, hookNames: ReadonlyMap<string, string>, origin: string, now: number): WorkItem | null {
+interface Work {
+  row: Fields;
+  failures: number;
+}
+
+const DID_NO_WORK: readonly unknown[] = ['skipped', 'cancelled', 'expired'];
+const didWork = (row: Fields) => !DID_NO_WORK.includes(row.status) && row.runState !== 'cancelled';
+// observation retries a run under the same id and clears startedAt until it is sent.
+const lastTurn = (row: Fields) => Date.parse(time(row.startedAt) ?? time(row.updatedAt) ?? time(row.createdAt) ?? '') || 0;
+
+function newestPerWork(rows: Fields[]): Work[] {
+  const groups = new Map<string, Fields[]>();
+  for (const row of rows) {
+    const resource = text(fieldsIn(row.resource).id);
+    const key = JSON.stringify(resource === null ? [row.id] : [row.hookId, resource]);
+    const group = groups.get(key);
+    if (group) group.push(row);
+    else groups.set(key, [row]);
+  }
+  return [...groups.values()].flatMap((group) => {
+    const runs = group.filter(didWork).sort((a, b) => lastTurn(b) - lastTurn(a));
+    if (runs.length === 0) return [];
+    const other = runs.findIndex((row) => !hasFailed(row));
+    return [{ row: runs[0], failures: other === -1 ? runs.length : other }];
+  });
+}
+
+function executionItem({ row, failures }: Work, hookNames: ReadonlyMap<string, string | null>, origin: string, now: number): WorkItem | null {
   const placed = executionLane(row, now);
   if (!placed) return null;
+  const failed = placed.kind === 'failed';
+  const hookName = text(row.hookName) ?? hookNames.get(String(row.hookId)) ?? null;
   return {
     id: `execution:${row.id}`,
     ...placed,
-    title: hookNames.get(String(row.hookId)) ?? null,
+    title: text(fieldsIn(row.resource).title) ?? hookName,
     question: null,
-    error: placed.kind === 'failed' ? (text(row.runError) ?? text(row.error) ?? text(row.checkError)) : null,
-    source: null,
+    error: failed ? (text(row.runError) ?? text(row.error) ?? text(row.checkError) ?? text(row.runErrorCode)) : null,
+    source: sourceOf(row.resource),
+    repo: repoOf(row),
+    hookName,
+    failures,
+    // updatedAt also moves when observation checks a run that has already failed.
+    failedAt: failed ? (time(row.runFinishedAt) ?? time(row.finishedAt) ?? time(row.updatedAt)) : null,
+    retryAt: failed ? time(row.retryAt) : null,
     request: null,
     artifacts: urlsIn(row.artifactUrls),
     conversationUrl: webUrl(row.runUrl),
@@ -180,10 +232,11 @@ async function readObservation(env: Env, now: number): Promise<ObservationView> 
       readRows(origin, `/api/executions?limit=${PAGE}`, 'executions', headers, signal),
       readRows(origin, '/api/hooks', 'hooks', headers, signal),
     ]);
-    const hookNames = new Map(hooks.map((hook) => [String(hook.id), text(fieldsIn(hook.definition).name) ?? '']));
+    const hookNames = new Map(hooks.map((hook) => [String(hook.id), text(fieldsIn(hook.definition).name)]));
+    const runs = new Map(executions.map((row) => [row.id, row]));
     const items = [
-      ...interventions.map((row) => interventionItem(row, origin)),
-      ...executions.map((row) => executionItem(row, hookNames, origin, now)),
+      ...interventions.map((row) => interventionItem(row, runs.get(row.executionId), origin)),
+      ...newestPerWork(executions).map((work) => executionItem(work, hookNames, origin, now)),
     ].filter((item) => item !== null);
     return { conversationsUrl, state: 'ready', items, truncated: interventions.length === PAGE || executions.length === PAGE };
   } catch (err) {

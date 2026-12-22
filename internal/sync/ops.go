@@ -724,6 +724,11 @@ var Schema = map[string]map[string]Field{
 		// D4): "Show notes on cards" in the board's page menu. Personal like the
 		// row, also on a shared project (a viewer chooses too); missing reads as off.
 		"card_notes": {Kind: kBool, Default: `false`},
+		// The repositories ("owner/name") whose work in My turn belongs to the
+		// project (OpenSpec change my-turn-work-items, design D4). Personal like
+		// the row, so the members of a shared project do not learn the names.
+		// Not content: the server reads the same names from observation.
+		"repos": {Kind: kStringList, Default: `[]`},
 		// Include sub-projects (OpenSpec change project-include-subprojects,
 		// GitHub issue #3102): the project's List also shows the open tasks of
 		// every sub-project at any depth. Personal like the row; missing reads as off.
@@ -1066,6 +1071,11 @@ var Schema = map[string]map[string]Field{
 		// A hide-list, so new calendars and workspaces show. Clients read a
 		// malformed value as none hidden and ignore unknown ids. Not content.
 		"calendars_hidden": {Kind: kString, Default: `""`},
+		// The failures cleared from My turn (OpenSpec change my-turn-work-items,
+		// design D3): a JSON object from a run's opaque id to the time it failed.
+		// One value, last-writer-wins; every write drops the entries that left the
+		// list. Clients read an unreadable value as nothing cleared. Not content.
+		"my_turn_cleared": {Kind: kString, Default: `""`},
 		// Workspaces left out of All workspaces (all-workspaces D3): a JSON
 		// array of ids, "" for none. Malformed reads as none. Not content.
 		"all_workspaces_hidden": {Kind: kString, Default: `""`},

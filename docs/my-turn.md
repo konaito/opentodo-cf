@@ -1,6 +1,6 @@
 ---
 title: My turn
-summary: One list of the work that needs you, from your labelled tasks and from observation, how to narrow it to a project, and how to connect observation on the Workers edition.
+summary: One list of the work that needs you, from your labelled tasks and from observation, how to narrow it to a project, how to clear a failure, and how to connect observation on the Workers edition.
 audience: user
 section: Guides
 specs: [my-turn]
@@ -35,11 +35,21 @@ A task with two of these labels shows once, in the first group of the table. A t
 
 While My turn is open, choose a project in the sidebar to see only its tasks and those of its sub-projects. Choose it again, or press its name in the header, to see everything. **Open project** in the header's menu opens the project itself.
 
-Items from observation don't belong to a project, so they are hidden while a project is chosen. A button under the list says how many of them you have to decide on, and shows everything again.
+Items from observation are shown too when their repository is linked to one of those projects. To link one, open an item and choose the project under **Project for owner/name**. A project can have several repositories, and a repository belongs to one project. The link is yours alone, also on a shared project. The button under the list says how many items you have to decide on elsewhere, and shows everything again.
 
 ## Answer an item
 
 Choose an item from observation to see what is asked, where it came from and what would be sent. **Answer in observation** opens it there, where you answer it. **Open conversation** opens the conversation of its run, when there is one. Nothing is copied into your tasks.
+
+An item from a run has the title of the issue or message that started it, and its repository. When the same hook runs again for the same issue, only the newest run is listed; the item's panel says how many times in a row it failed. If a newer run is going or succeeded, the failure is gone. An older version of observation sends no issue: the title is then the hook's name and every run is listed.
+
+## Failures
+
+When observation knows when a failed run can be retried, for example after a usage limit, the failure waits under **In the background** with that time. When the time has passed it moves to **Decide**.
+
+**Clear from the list**, the cross at the end of a failure or the button in its panel, takes it off the list on all your devices. **Undo** brings it back. It is listed again when the same work fails again. Approvals, results and questions can't be cleared: they stay until you answer them in observation.
+
+## Limits
 
 The screen reads at most 200 open items and the 200 newest runs. **Older items are in observation.** under the list means there are more than that.
 

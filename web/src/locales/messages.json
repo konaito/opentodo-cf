@@ -3773,6 +3773,10 @@
     "web/src/app/my-turn/MyTurnView.tsx",
     "web/src/app/task-list/ListFilter.tsx"
   ],
+  "Clear from the list": [
+    "web/src/app/my-turn/MyTurnView.tsx",
+    "web/src/app/my-turn/WorkItemPanel.tsx"
+  ],
   "Clear memory?": [
     "web/src/app/assistant/MemorySettings.tsx"
   ],
@@ -3798,6 +3802,9 @@
   "Clear the start": [
     "web/src/app/RuleEditor.tsx",
     "web/src/app/rules/RuleFields.tsx"
+  ],
+  "Cleared from My turn": [
+    "web/src/lib/undoActions.ts"
   ],
   "Cleared.": [
     "web/src/app/assistant/AssistantSettings.tsx"
@@ -5444,6 +5451,9 @@
   "Delete workspace": [
     "web/src/lib/settingsCopy.ts"
   ],
+  "Delete your account?": [
+    "web/src/app/AccountSettings.tsx"
+  ],
   "Delete {email}?": [
     "web/src/app/UsersPanel.tsx"
   ],
@@ -5497,6 +5507,9 @@
   ],
   "Deletes earlier (superseded) versions of your titles, descriptions and names from the server's history, including any plaintext from before encryption was on. Revision history for those fields is gone afterwards. Backups made before now, and copies of the database, may still contain plaintext: delete them if that matters to you.": [
     "web/src/app/EncryptionPanel.tsx"
+  ],
+  "Deletes your tasks, notes, workspaces, and uploaded files forever.": [
+    "web/src/lib/settingsCopy.ts"
   ],
   "Deleting…": [
     "web/src/app/AccountSettings.tsx",
@@ -7161,6 +7174,9 @@
   ],
   "Failed at step {n}": [
     "web/src/app/routines/RunHistory.tsx"
+  ],
+  "Failed {n} times in a row": [
+    "web/src/app/my-turn/WorkItemPanel.tsx"
   ],
   "Failed {when}: {error}": [
     "web/src/lib/backups.ts"
@@ -14517,6 +14533,9 @@
   "Permanently delete “{title}”? This cannot be undone.": [
     "web/src/app/TrashView.tsx"
   ],
+  "Permanently erase your account and all synced data from this server.": [
+    "web/src/lib/settingsCopy.ts"
+  ],
   "Permission: {label}": [
     "web/src/app/NotificationsSettings.tsx"
   ],
@@ -15045,6 +15064,9 @@
   ],
   "Project for daily notes": [
     "web/src/app/DailyNotesSettings.tsx"
+  ],
+  "Project for {repo}": [
+    "web/src/app/my-turn/WorkItemPanel.tsx"
   ],
   "Project from a template": [
     "web/src/lib/rules/sentence.ts"
@@ -16407,6 +16429,10 @@
     "web/src/app/LinkCard.tsx",
     "web/src/app/calendar/EventEditor.tsx",
     "web/src/app/my-turn/MyTurnView.tsx"
+  ],
+  "Retry from {when}": [
+    "web/src/app/my-turn/MyTurnView.tsx",
+    "web/src/app/my-turn/WorkItemPanel.tsx"
   ],
   "Retry now": [
     "web/src/app/EmailScreens.tsx",
@@ -17967,6 +17993,9 @@
   ],
   "Show {name} among the primary items": [
     "web/src/app/AppearanceSection.tsx"
+  ],
+  "Show {n} more to decide": [
+    "web/src/app/my-turn/MyTurnView.tsx"
   ],
   "Showing the first rows; rows with errors, skips and warnings are listed first. The totals count every row.": [
     "web/src/app/ImportScreen.tsx"
@@ -21283,6 +21312,9 @@
   "This permanently deletes the account and all of its data on the server: tasks, projects (including projects it shared with others), sessions and tokens. It cannot be undone; only a backup can bring it back. Copies on their own devices are not wiped.": [
     "web/src/app/UsersPanel.tsx"
   ],
+  "This permanently erases your account, tasks, notes, shared project ownership, and attachments from the server. This cannot be undone.": [
+    "web/src/app/AccountSettings.tsx"
+  ],
   "This person is not a member of the workspace. Ask the workspace owner to add them first.": [
     "web/src/lib/i18n/errors.ts"
   ],
@@ -22427,6 +22459,9 @@
   ],
   "Type to find or create a label…": [
     "web/src/app/LabelPicker.tsx"
+  ],
+  "Type {email} to confirm": [
+    "web/src/app/AccountSettings.tsx"
   ],
   "Typed values every task of this project can hold, shown in the task panel, on cards and in the columns layout, and usable in filters. At most {max} fields.": [
     "web/src/app/FieldsDialog.tsx"
@@ -27894,9 +27929,6 @@
   "{n, plural, one {Show # completed} other {Show # completed}}": [
     "web/src/app/task-list/ListChrome.tsx"
   ],
-  "{n, plural, one {Show # item to decide without a project} other {Show # items to decide without a project}}": [
-    "web/src/app/my-turn/MyTurnView.tsx"
-  ],
   "{n, plural, one {Show # more} other {Show # more}}": [
     "web/src/app/review/StatsDetail.tsx",
     "web/src/app/review/StatsView.tsx"
@@ -28348,6 +28380,9 @@
   "{n} to create": [
     "web/src/app/ImportScreen.tsx"
   ],
+  "{n} to retry later": [
+    "web/src/app/my-turn/MyTurnView.tsx"
+  ],
   "{n} to sort": [
     "web/src/app/surfaces/useListView.ts",
     "web/src/app/task-list/useInboxSplit.tsx"
@@ -28426,6 +28461,12 @@
   ],
   "{reopened, plural, one {# back on the list} other {# back on the list}}, {open, plural, one {# already there} other {# already there}}, {added, plural, one {# added} other {# added}}": [
     "web/src/app/reuseList.ts"
+  ],
+  "{repo} linked to {name}": [
+    "web/src/app/my-turn/WorkItemPanel.tsx"
+  ],
+  "{repo} unlinked": [
+    "web/src/app/my-turn/WorkItemPanel.tsx"
   ],
   "{restored} restored, {kept} kept because they changed after the run": [
     "web/src/app/palette/routineCommand.ts",

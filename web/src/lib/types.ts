@@ -1111,6 +1111,8 @@ export interface ProjectPrefs extends ProjectPrefsFields {
   row_layout?: string
   /** The review interval (project-review-cadence D2), kept as received; read it with `reviewEveryOf` from lib/reviewCadence.ts. */
   review_every?: string
+  /** The repositories linked to the project in My turn (my-turn-work-items D4). */
+  repos?: string[]
   _clock: Clock
 }
 
