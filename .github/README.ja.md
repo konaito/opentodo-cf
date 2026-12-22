@@ -168,6 +168,8 @@ bunx void secret put OBSERVATION_CLIENT_ID
 bunx void secret put OBSERVATION_CLIENT_SECRET
 ```
 
+どちらも、打つと値を聞かれます。手順5をしていないコンピューターでは、先に`bunx void connect --platform cloudflare`を打ちます。
+
 observationの側では、`access.apiClientIds`にClient IDを足し、Accessの**Service Auth**の方針にもこのトークンを足します。
 
 **OpenTodoに入れる人は全員、observationで承認を待っている仕事の中身を読めます。** 1人で使う前提の作りです。ほかの人も入れる導入では、つながないでください。
