@@ -793,6 +793,7 @@
     "web/src/lib/settingsCopy.ts"
   ],
   "AI assistant": [
+    "web/src/lib/activity.ts",
     "web/src/lib/history.ts"
   ],
   "AI assistant made changes": [
@@ -1499,6 +1500,10 @@
   "Added a next action to {name}.": [
     "web/src/app/review/ReviewView.tsx"
   ],
+  "Added by {name}": [
+    "web/src/app/OriginChip.tsx",
+    "web/src/app/task-detail/Facets.tsx"
+  ],
   "Added to Inbox": [
     "web/src/app/palette/addFromBar.ts"
   ],
@@ -1628,7 +1633,8 @@
   ],
   "Agent": [
     "web/src/app/AgentAccountsSection.tsx",
-    "web/src/app/AssigneePicker.tsx"
+    "web/src/app/AssigneePicker.tsx",
+    "web/src/app/task-detail/CommentsTab.tsx"
   ],
   "Agent account created": [
     "web/src/app/auditFormat.ts"
@@ -1650,15 +1656,18 @@
     "web/src/lib/settingsCopy.ts"
   ],
   "Agent accounts need a connection to your server.": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx"
   ],
   "Agent card address": [
     "web/src/app/AgentAccountsSection.tsx"
   ],
   "Agent name": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx"
   ],
   "Agent token": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx"
   ],
   "Agents may forward tasks": [
@@ -1954,6 +1963,9 @@
   ],
   "An agent account can pass the tasks assigned to it on to a remote agent.": [
     "web/src/lib/settingsCopy.ts"
+  ],
+  "An agent can read your tasks, add one, mark one urgent and add a comment. It cannot edit, complete or delete.": [
+    "web/src/app/AgentAccessSection.tsx"
   ],
   "An answer written by AI from your instruction": [
     "web/src/lib/rules/sentence.ts"
@@ -3170,6 +3182,7 @@
   ],
   "Cancel": [
     "web/src/app/AccountSettings.tsx",
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx",
     "web/src/app/AppLinkConfirm.tsx",
     "web/src/app/AppSignIn.tsx",
@@ -4406,6 +4419,7 @@
     "web/src/app/assistant/AssistantComposer.tsx"
   ],
   "Continue": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx",
     "web/src/app/LocationRemindersSettings.tsx",
     "web/src/app/ReauthDialogView.tsx",
@@ -4444,6 +4458,7 @@
     "web/src/app/locations/PlacesView.tsx"
   ],
   "Copied": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx",
     "web/src/app/AssistantsPanel.tsx",
     "web/src/app/CodeBlock.tsx",
@@ -4473,6 +4488,7 @@
     "web/src/app/SettingsView.tsx"
   ],
   "Copy": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/ConnectApp.tsx",
     "web/src/app/NotificationChannels.tsx",
     "web/src/app/OAuthClients.tsx",
@@ -4607,6 +4623,7 @@
     "web/src/app/editorCode.tsx"
   ],
   "Could not reach the server.": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx"
   ],
   "Could not refresh. Replying and ticking are off until the connection is back.": [
@@ -5322,6 +5339,7 @@
     "web/src/app/TriageBar.tsx"
   ],
   "Delete": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx",
     "web/src/app/CalendarFeedsPanel.tsx",
     "web/src/app/CalendarSyncPanel.tsx",
@@ -5460,6 +5478,9 @@
   "Delete workspace": [
     "web/src/lib/settingsCopy.ts"
   ],
+  "Delete your account?": [
+    "web/src/app/AccountSettings.tsx"
+  ],
   "Delete {email}?": [
     "web/src/app/UsersPanel.tsx"
   ],
@@ -5477,6 +5498,7 @@
     "web/src/app/themes/ThemeEditor.tsx"
   ],
   "Delete “{name}”?": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/desk/DeskDialog.tsx",
     "web/src/app/locations/PlacesView.tsx",
     "web/src/app/menus/projectMenu.tsx",
@@ -5513,6 +5535,9 @@
   ],
   "Deletes earlier (superseded) versions of your titles, descriptions and names from the server's history, including any plaintext from before encryption was on. Revision history for those fields is gone afterwards. Backups made before now, and copies of the database, may still contain plaintext: delete them if that matters to you.": [
     "web/src/app/EncryptionPanel.tsx"
+  ],
+  "Deletes your tasks, notes, workspaces, and uploaded files forever.": [
+    "web/src/lib/settingsCopy.ts"
   ],
   "Deleting…": [
     "web/src/app/AccountSettings.tsx",
@@ -5712,6 +5737,7 @@
     "web/src/lib/rules/sentence.ts"
   ],
   "Disable": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx",
     "web/src/app/CalendarFeedsPanel.tsx",
     "web/src/app/CalendarSyncPanel.tsx",
@@ -5719,6 +5745,7 @@
     "web/src/app/WebhooksPanel.tsx"
   ],
   "Disabled": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx",
     "web/src/app/CalendarFeedsPanel.tsx"
   ],
@@ -7108,6 +7135,7 @@
     "web/src/app/goals/GoalPage.tsx"
   ],
   "Expired": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/MembersPanel.tsx"
   ],
   "Expires": [
@@ -7116,6 +7144,7 @@
     "web/src/app/task-detail/TaskPageDialog.tsx"
   ],
   "Expires after": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/WorkspaceInvites.tsx"
   ],
   "Expires in": [
@@ -9516,6 +9545,9 @@
   "Its events disappear from Day and Week on every device. The calendar itself is not changed.": [
     "web/src/app/CalendarFeedsPanel.tsx"
   ],
+  "Its keys stop working at once. The tasks and comments it added stay.": [
+    "web/src/app/AgentAccessSection.tsx"
+  ],
   "Its link stops working. Requests it created stay.": [
     "web/src/app/desk/DeskDialog.tsx"
   ],
@@ -10707,6 +10739,7 @@
     "web/src/app/AgentAccountsSection.tsx"
   ],
   "Manage": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx"
   ],
   "Manage features": [
@@ -11478,6 +11511,7 @@
     "web/src/app/sidebarDestinations.tsx"
   ],
   "Name": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx",
     "web/src/app/AuthScreen.tsx",
     "web/src/app/CalendarFeedsPanel.tsx",
@@ -11614,6 +11648,7 @@
     "web/src/app/EmailInboxPanel.tsx"
   ],
   "New agent": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx"
   ],
   "New app password": [
@@ -11762,6 +11797,7 @@
     "web/src/app/themes/YourThemes.tsx"
   ],
   "New token": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx",
     "web/src/app/TokensSection.tsx",
     "web/src/lib/settingsCopy.ts"
@@ -14546,6 +14582,9 @@
   "Permanently delete “{title}”? This cannot be undone.": [
     "web/src/app/TrashView.tsx"
   ],
+  "Permanently erase your account and all synced data from this server.": [
+    "web/src/lib/settingsCopy.ts"
+  ],
   "Permission: {label}": [
     "web/src/app/NotificationsSettings.tsx"
   ],
@@ -15518,6 +15557,7 @@
     "web/src/app/task-detail/ReactionBar.tsx"
   ],
   "Reactivate": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx",
     "web/src/app/UsersPanel.tsx"
   ],
@@ -16525,6 +16565,7 @@
     "web/src/app/my-turn/WorkItemPanel.tsx"
   ],
   "Revoke": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx",
     "web/src/app/CaldavPanel.tsx",
     "web/src/app/CalendarFeedsPanel.tsx",
@@ -16568,6 +16609,7 @@
     "web/src/app/TokensSection.tsx"
   ],
   "Revoke {name}": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/PublicLinksSection.tsx",
     "web/src/app/TokensSection.tsx"
   ],
@@ -18038,6 +18080,7 @@
     "web/src/lib/settingsCopy.ts"
   ],
   "Shown on the tasks it takes and the changes it makes.": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx"
   ],
   "Shown on the theme card, up to 60 characters.": [
@@ -21318,6 +21361,9 @@
   "This permanently deletes the account and all of its data on the server: tasks, projects (including projects it shared with others), sessions and tokens. It cannot be undone; only a backup can bring it back. Copies on their own devices are not wiped.": [
     "web/src/app/UsersPanel.tsx"
   ],
+  "This permanently erases your account, tasks, notes, shared project ownership, and attachments from the server. This cannot be undone.": [
+    "web/src/app/AccountSettings.tsx"
+  ],
   "This person is not a member of the workspace. Ask the workspace owner to add them first.": [
     "web/src/lib/i18n/errors.ts"
   ],
@@ -21874,6 +21920,9 @@
   "To do on {date}": [
     "web/src/page/TaskPageScreen.tsx"
   ],
+  "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": [
+    "web/src/app/AgentAccessSection.tsx"
+  ],
   "To use the assistant, you can turn encryption off in <a>Settings → Account → Encryption</a>; your tasks are then stored on the server without end-to-end encryption.": [
     "web/src/app/assistant/assistantHints.tsx"
   ],
@@ -21997,6 +22046,7 @@
     "web/src/lib/settingsCopy.ts"
   ],
   "Token name": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx",
     "web/src/app/TokensSection.tsx"
   ],
@@ -22462,6 +22512,9 @@
   ],
   "Type to find or create a label…": [
     "web/src/app/LabelPicker.tsx"
+  ],
+  "Type {email} to confirm": [
+    "web/src/app/AccountSettings.tsx"
   ],
   "Typed values every task of this project can hold, shown in the task panel, on cards and in the columns layout, and usable in filters. At most {max} fields.": [
     "web/src/app/FieldsDialog.tsx"
@@ -25008,6 +25061,7 @@
     "web/src/app/review/BentoSlots.tsx"
   ],
   "e.g. Chore manager": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx"
   ],
   "e.g. Read 10 minutes": [
@@ -25138,6 +25192,7 @@
     "web/src/lib/testdata/recurrence-1.0.ts"
   ],
   "expires {date}": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/WorkspaceInvites.tsx"
   ],
   "expires {instant}": [
@@ -26547,6 +26602,7 @@
     "web/src/lib/rules/catalogue.ts"
   ],
   "token": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/AgentAccountsSection.tsx",
     "web/src/app/TokensSection.tsx"
   ],
@@ -28271,6 +28327,7 @@
     "web/src/app/OAuthClients.tsx"
   ],
   "{n} days": [
+    "web/src/app/AgentAccessSection.tsx",
     "web/src/app/PlanView.tsx"
   ],
   "{n} days ago": [

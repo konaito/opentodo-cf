@@ -8366,5 +8366,9 @@
   "Sign in with another email": "使用其他邮箱登录",
   "Continue with Cloudflare Access": "通过 Cloudflare Access 继续",
   "Sign in with Cloudflare Access to sync your tasks and attachments.": "通过 Cloudflare Access 登录，以同步你的任务和附件。",
-  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "邮箱、已同步的任务和上传的文件存储在 Cloudflare 上，用于同步你的设备。你可以随时在“设置 → 账户”中导出或删除账户。"
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "邮箱、已同步的任务和上传的文件存储在 Cloudflare 上，用于同步你的设备。你可以随时在“设置 → 账户”中导出或删除账户。",
+  "Added by {name}": "由 {name} 添加",
+  "An agent can read your tasks, add one, mark one urgent and add a comment. It cannot edit, complete or delete.": "智能体可以读取你的任务、添加任务、将任务标为紧急并添加评论。它不能编辑、完成或删除。",
+  "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "要使用智能体，请在 opentodo.config.json 中设置 access.agentClientIds 并部署。",
+  "Its keys stop working at once. The tasks and comments it added stay.": "它的密钥会立即失效。它添加的任务和评论会保留。"
 }

@@ -8366,5 +8366,9 @@
   "Sign in with another email": "別のメールアドレスでサインイン",
   "Continue with Cloudflare Access": "Cloudflare Accessで続ける",
   "Sign in with Cloudflare Access to sync your tasks and attachments.": "Cloudflare Accessでサインインすると、タスクと添付ファイルが同期されます。",
-  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "メールアドレス、同期したタスク、アップロードしたファイルは、端末間で同期するためにCloudflareに保存されます。設定 → アカウントで、いつでも書き出しやアカウントの削除ができます。"
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "メールアドレス、同期したタスク、アップロードしたファイルは、端末間で同期するためにCloudflareに保存されます。設定 → アカウントで、いつでも書き出しやアカウントの削除ができます。",
+  "Added by {name}": "{name}が追加",
+  "An agent can read your tasks, add one, mark one urgent and add a comment. It cannot edit, complete or delete.": "エージェントは、タスクを読む、追加する、緊急にする、コメントを足すことができます。編集、完了、削除はできません。",
+  "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "エージェントを使うには、opentodo.config.jsonのaccess.agentClientIdsを設定してデプロイしてください。",
+  "Its keys stop working at once. The tasks and comments it added stay.": "鍵はすぐに使えなくなります。追加したタスクとコメントは残ります。"
 }

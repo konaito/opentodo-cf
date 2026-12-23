@@ -17,7 +17,7 @@ import { memberName, roleOf, useMe } from '../../lib/sharing'
 import type { Attachment, Comment, ProjectRole, Task } from '../../lib/types'
 import { mentionChipsOf, useMentionTargets } from '../useMentionTargets'
 import { PersonAvatar } from '../PersonAvatar'
-import { Button, ErrorText, Icon, IconButton, Menu, MenuItem, SegmentedControl } from '../../ui'
+import { Badge, Button, ErrorText, Icon, IconButton, Menu, MenuItem, SegmentedControl } from '../../ui'
 import { ConfirmDialog } from '../../ui'
 import { useTaskPublished } from './taskPageStatus'
 import { Markdown } from '../Markdown'
@@ -186,13 +186,14 @@ export const CommentsView = forwardRef<HTMLElement | null, CommentsViewProps>(fu
   const renderComment = (c: Comment, isReply: boolean) => {
     if (c.deleted_at) return <p className="py-1 text-meta italic text-faint" data-comment-deleted>{t('Comment deleted')}</p>
     // A guest's reply through a task page (task-pages): the name they typed, marked as a guest.
-    const author = c.guest_name ? t('{name} (guest)', { name: c.guest_name }) : name(c.author_id)
+    const author = c.guest_name ? t('{name} (guest)', { name: c.guest_name }) : c.agent_name || name(c.author_id)
     return (
       <article className="group relative flex gap-3" aria-label={t('Comment by {author}', { author })} data-guest-comment={c.guest_name ? '' : undefined}>
-        <PersonAvatar id={c.guest_name ? `guest:${c.guest_name}` : c.author_id || 'unknown'} name={c.guest_name || author} size={isReply ? 'sm' : 'md'} />
+        <PersonAvatar id={c.guest_name ? `guest:${c.guest_name}` : c.agent_name ? `agent:${c.agent_name}` : c.author_id || 'unknown'} name={c.guest_name || author} size={isReply ? 'sm' : 'md'} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2">
             <span className="text-body font-semibold text-default">{author}</span>
+            {c.agent_name && <Badge hue="violet"><span data-comment-agent>{t('Agent')}</span></Badge>}
             {c.guest_name && (
               <span className="inline-flex items-center gap-1 text-meta text-faint"><Icon name="globe" size="xs" />{t('through the task page')}</span>
             )}

@@ -141,3 +141,15 @@ export function OriginChip({ origin, quiet = false, iconOnly = false, attached =
     </span>,
   )
 }
+
+/** The agent that made the task, where a row shows an origin (agent-access). */
+export function AgentChip({ name }: { name: string }) {
+  const label = t('Added by {name}', { name })
+  return (
+    <Tooltip label={label}>
+      <span data-agent-made className="mt-0.5 inline-flex max-w-40 min-w-0 shrink-0">
+        <ReadAs label={label}><span className={QUIET}><Icon name="bot" size="xs" /><span className="truncate" data-origin-text>{name}</span></span></ReadAs>
+      </span>
+    </Tooltip>
+  )
+}

@@ -14,7 +14,7 @@ import type { RowProperty, Task } from './types'
 /** The column's slots, then the row's end: `origin` is the trailing group, which takes no width when no row has an origin (list-alignment D4). */
 export type RowSlot = 'project' | 'labels' | 'estimate' | 'date' | 'assignee' | 'origin'
 
-type SlotFields = Pick<Task, 'id' | 'project_id' | 'labels' | 'estimate_minutes' | 'due' | 'sector' | 'start' | 'evening' | 'day_part' | 'assignee_id'> & Partial<Pick<Task, 'origin'>>
+type SlotFields = Pick<Task, 'id' | 'project_id' | 'labels' | 'estimate_minutes' | 'due' | 'sector' | 'start' | 'evening' | 'day_part' | 'assignee_id'> & Partial<Pick<Task, 'origin' | 'agent_name'>>
 
 export interface SlotOptions {
   /** The label whose view is open: its chip is left out of every row. */
@@ -35,7 +35,7 @@ function filled(task: SlotFields, omitLabel: string | undefined, dateShown?: (ta
   if (task.estimate_minutes) out.push('estimate')
   if ((task.due || task.sector || task.start || task.evening || task.day_part) && (!dateShown || dateShown(task))) out.push('date')
   if (task.assignee_id) out.push('assignee')
-  if (rowOrigin(originOf(task))) out.push('origin')
+  if (rowOrigin(originOf(task)) || task.agent_name) out.push('origin')
   return out
 }
 

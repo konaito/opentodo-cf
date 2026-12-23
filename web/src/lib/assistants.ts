@@ -22,6 +22,8 @@ export interface ApiToken {
   scope?: TokenScope
   createdAt: number
   lastUsedAt: number | null
+  /** When an agent's key stops working (agent-access); absent on tokens that do not expire. */
+  expiresAt?: number
   /** The only workspaces the token reaches (token-workspaces); absent means every workspace. */
   workspaces?: string[]
 }

@@ -8366,5 +8366,9 @@
   "Sign in with another email": "Başka bir e-postayla oturum aç",
   "Continue with Cloudflare Access": "Cloudflare Access ile devam et",
   "Sign in with Cloudflare Access to sync your tasks and attachments.": "Görevlerini ve eklerini eşitlemek için Cloudflare Access ile oturum aç.",
-  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "E-posta, eşitlenen görevler ve yüklenen dosyalar, cihazlarını eşitlemek için Cloudflare’de saklanır. Hesabını istediğin zaman Ayarlar → Hesap bölümünden dışa aktarabilir veya silebilirsin."
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "E-posta, eşitlenen görevler ve yüklenen dosyalar, cihazlarını eşitlemek için Cloudflare’de saklanır. Hesabını istediğin zaman Ayarlar → Hesap bölümünden dışa aktarabilir veya silebilirsin.",
+  "Added by {name}": "{name} ekledi",
+  "An agent can read your tasks, add one, mark one urgent and add a comment. It cannot edit, complete or delete.": "Bir ajan görevlerinizi okuyabilir, görev ekleyebilir, bir görevi acil olarak işaretleyebilir ve yorum ekleyebilir. Düzenleyemez, tamamlayamaz veya silemez.",
+  "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "Ajanları kullanmak için opentodo.config.json içinde access.agentClientIds değerini ayarlayıp dağıtın.",
+  "Its keys stop working at once. The tasks and comments it added stay.": "Anahtarları hemen çalışmaz olur. Eklediği görevler ve yorumlar kalır."
 }

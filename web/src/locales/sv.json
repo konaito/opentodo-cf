@@ -8366,5 +8366,9 @@
   "Sign in with another email": "Logga in med en annan e-postadress",
   "Continue with Cloudflare Access": "Fortsätt med Cloudflare Access",
   "Sign in with Cloudflare Access to sync your tasks and attachments.": "Logga in med Cloudflare Access för att synka dina uppgifter och bilagor.",
-  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "E-postadress, synkade uppgifter och uppladdade filer lagras hos Cloudflare för att synka dina enheter. Exportera eller radera ditt konto när som helst i Inställningar → Konto."
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "E-postadress, synkade uppgifter och uppladdade filer lagras hos Cloudflare för att synka dina enheter. Exportera eller radera ditt konto när som helst i Inställningar → Konto.",
+  "Added by {name}": "Tillagd av {name}",
+  "An agent can read your tasks, add one, mark one urgent and add a comment. It cannot edit, complete or delete.": "En agent kan läsa dina uppgifter, lägga till en, markera en som brådskande och lägga till en kommentar. Den kan inte redigera, slutföra eller ta bort.",
+  "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "Ange access.agentClientIds i opentodo.config.json och driftsätt för att använda agenter.",
+  "Its keys stop working at once. The tasks and comments it added stay.": "Dess nycklar slutar fungera direkt. Uppgifterna och kommentarerna den lagt till finns kvar."
 }

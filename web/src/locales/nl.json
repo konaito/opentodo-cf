@@ -8366,5 +8366,9 @@
   "Sign in with another email": "Inloggen met een ander e-mailadres",
   "Continue with Cloudflare Access": "Doorgaan met Cloudflare Access",
   "Sign in with Cloudflare Access to sync your tasks and attachments.": "Log in met Cloudflare Access om je taken en bijlagen te synchroniseren.",
-  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "E-mailadres, gesynchroniseerde taken en geüploade bestanden worden bij Cloudflare opgeslagen om je apparaten te synchroniseren. Exporteer of verwijder je account wanneer je wilt via Instellingen → Account."
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "E-mailadres, gesynchroniseerde taken en geüploade bestanden worden bij Cloudflare opgeslagen om je apparaten te synchroniseren. Exporteer of verwijder je account wanneer je wilt via Instellingen → Account.",
+  "Added by {name}": "Toegevoegd door {name}",
+  "An agent can read your tasks, add one, mark one urgent and add a comment. It cannot edit, complete or delete.": "Een agent kan je taken lezen, er een toevoegen, er een als dringend markeren en een opmerking toevoegen. Bewerken, voltooien of verwijderen kan niet.",
+  "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "Stel access.agentClientIds in opentodo.config.json in en implementeer om agents te gebruiken.",
+  "Its keys stop working at once. The tasks and comments it added stay.": "De sleutels werken meteen niet meer. De taken en opmerkingen die hij heeft toegevoegd blijven."
 }

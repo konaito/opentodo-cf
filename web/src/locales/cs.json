@@ -8366,5 +8366,9 @@
   "Sign in with another email": "Přihlásit se jiným e-mailem",
   "Continue with Cloudflare Access": "Pokračovat přes Cloudflare Access",
   "Sign in with Cloudflare Access to sync your tasks and attachments.": "Přihlaste se přes Cloudflare Access a synchronizujte své úkoly a přílohy.",
-  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "E-mail, synchronizované úkoly a nahrané soubory se ukládají u Cloudflare kvůli synchronizaci vašich zařízení. Účet můžete kdykoli exportovat nebo smazat v Nastavení → Účet."
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "E-mail, synchronizované úkoly a nahrané soubory se ukládají u Cloudflare kvůli synchronizaci vašich zařízení. Účet můžete kdykoli exportovat nebo smazat v Nastavení → Účet.",
+  "Added by {name}": "Přidal(a) {name}",
+  "An agent can read your tasks, add one, mark one urgent and add a comment. It cannot edit, complete or delete.": "Agent může číst vaše úkoly, přidat úkol, označit úkol jako naléhavý a přidat komentář. Nemůže upravovat, dokončovat ani mazat.",
+  "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "Chcete-li používat agenty, nastavte access.agentClientIds v opentodo.config.json a nasaďte.",
+  "Its keys stop working at once. The tasks and comments it added stay.": "Jeho klíče přestanou okamžitě fungovat. Úkoly a komentáře, které přidal, zůstanou."
 }
