@@ -1,0 +1,1 @@
+- **A change that a newer app makes is kept until the server knows it (Workers edition).** When the app was newer than the server, the server turned down a field it didn't know for good, and the value could stay on that device only. The app now holds such a change and sends it again about once a minute, and everything else keeps syncing.

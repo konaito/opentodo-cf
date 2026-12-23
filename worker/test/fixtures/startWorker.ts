@@ -25,22 +25,41 @@ export interface Answer {
   json: any;
 }
 
+export type ExtraFields = Record<string, Record<string, string>>;
+
+const schemaWith = (fields: ExtraFields): esbuild.Plugin => ({
+  name: 'schema-with-fields',
+  setup(build) {
+    build.onLoad({ filter: /generatedSchema\.ts$/ }, ({ path: file }) => ({
+      loader: 'ts',
+      contents: `${readFileSync(file, 'utf8')}
+for (const [entity, fields] of Object.entries(${JSON.stringify(fields)} as Record<string, Record<string, FieldShape>>)) {
+  SCHEMA_ENTITIES[entity] = { ...SCHEMA_ENTITIES[entity], ...fields };
+}
+`,
+    }));
+  },
+});
+
 export async function startWorker(name: string, bindings: Record<string, string> = {}) {
   const tmpDir = path.join(root, `worker/.cloudflare/test-${name}-tmp`);
   rmSync(tmpDir, { recursive: true, force: true });
   const assetsDir = path.join(tmpDir, 'assets');
   mkdirSync(assetsDir, { recursive: true });
   const bundleFile = path.join(tmpDir, 'worker.mjs');
-  await esbuild.build({
-    entryPoints: [path.join(root, 'worker/src/index.ts')],
-    outfile: bundleFile,
-    bundle: true,
-    format: 'esm',
-    target: 'es2024',
-    platform: 'browser',
-    conditions: ['workerd', 'worker', 'browser'],
-    external: ['cloudflare:*'],
-  });
+  const bundle = (outfile: string, plugins: esbuild.Plugin[] = []) =>
+    esbuild.build({
+      entryPoints: [path.join(root, 'worker/src/index.ts')],
+      outfile,
+      bundle: true,
+      format: 'esm',
+      target: 'es2024',
+      platform: 'browser',
+      conditions: ['workerd', 'worker', 'browser'],
+      external: ['cloudflare:*'],
+      plugins,
+    });
+  await bundle(bundleFile);
 
   const { publicKey, privateKey } = await generateKeyPair('RS256');
   const jwksBody = JSON.stringify({ keys: [{ ...(await exportJWK(publicKey)), kid: 'test-key-1', alg: 'RS256', use: 'sig' }] });
@@ -53,7 +72,7 @@ export async function startWorker(name: string, bindings: Record<string, string>
       .setExpirationTime(expires)
       .sign(privateKey);
 
-  const mf = new Miniflare({
+  const options = {
     modules: true,
     scriptPath: bundleFile,
     compatibilityDate: '2026-08-06',
@@ -69,9 +88,10 @@ export async function startWorker(name: string, bindings: Record<string, string>
       request.url === `${TEAM_DOMAIN}/cdn-cgi/access/certs`
         ? new Response(jwksBody, { status: 200, headers: { 'Content-Type': 'application/json' } })
         : new Response('blocked external fetch in tests', { status: 502 }),
-  } as ConstructorParameters<typeof Miniflare>[0]);
+  } as ConstructorParameters<typeof Miniflare>[0];
+  const mf = new Miniflare(options);
 
-  const { origin } = await mf.ready;
+  let { origin } = await mf.ready;
   const db = await mf.getD1Database('DB');
   const migrations = path.join(root, 'worker/db/migrations');
   for (const file of readdirSync(migrations).filter((f) => f.endsWith('.sql')).sort()) {
@@ -107,6 +127,12 @@ export async function startWorker(name: string, bindings: Record<string, string>
     call,
     person: (email: string) => sign({ email, sub: `sub_${email}` }),
     service: (commonName: string, expires?: string) => sign({ common_name: commonName, sub: '' }, expires),
+    async deployWithFields(fields: ExtraFields) {
+      const scriptPath = path.join(tmpDir, 'worker-with-fields.mjs');
+      await bundle(scriptPath, [schemaWith(fields)]);
+      await mf.setOptions({ ...options, scriptPath } as ConstructorParameters<typeof Miniflare>[0]);
+      ({ origin } = await mf.ready);
+    },
     async stop() {
       await mf.dispose();
       rmSync(tmpDir, { recursive: true, force: true });

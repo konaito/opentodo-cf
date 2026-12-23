@@ -1,5 +1,5 @@
 import { CONTENT_FIELDS, CONTENT_PREFIXES, FIELD_PREFIXES, SCHEMA_ENTITIES, type FieldShape } from './generatedSchema.ts';
-import type { JsonValue, ProjectRole, WireOp } from '../types.ts';
+import type { JsonValue, ProjectRole, Rejection, WireOp } from '../types.ts';
 import { nameId } from '../utils.ts';
 
 export { CONTENT_FIELDS, CONTENT_PREFIXES, FIELD_PREFIXES, SCHEMA_ENTITIES };
@@ -83,9 +83,9 @@ export function wins(tsA: number, devA: string, tsB: number, devB: string): bool
 const FAMILY_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 export function fieldShape(entity: string, field: string): FieldShape | null {
+  if (!Object.hasOwn(SCHEMA_ENTITIES, entity)) return null;
   const table = SCHEMA_ENTITIES[entity];
-  if (!table) return null;
-  if (table[field]) return table[field];
+  if (Object.hasOwn(table, field)) return table[field];
   if (entity === 'task' && field.startsWith('fields.') && FAMILY_ID_RE.test(field.slice(7))) {
     return 'json|null';
   }
@@ -191,6 +191,40 @@ export function validateOp(op: unknown): { ok: true; op: WireOp; valueJson: stri
     valueJson,
     byteLength,
   };
+}
+
+const ENTITY_NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
+const FIELD_NAME_RE = /^[a-z][a-z0-9_]{0,63}(\.[A-Za-z0-9_-]{1,64})?$/;
+
+export function isUnknownName(op: unknown): boolean {
+  if (!op || typeof op !== 'object') return false;
+  const { id, entity, entityId, field, value, ts, device } = op as Record<string, unknown>;
+  const isId = (v: unknown): v is string => typeof v === 'string' && v !== '' && v.length <= MAX_ID_LEN;
+  return (
+    typeof entity === 'string' &&
+    ENTITY_NAME_RE.test(entity) &&
+    typeof field === 'string' &&
+    FIELD_NAME_RE.test(field) &&
+    fieldShape(entity, field) === null &&
+    isId(id) &&
+    isId(entityId) &&
+    isId(device) &&
+    !isReservedDevice(device) &&
+    Number.isInteger(ts) &&
+    (ts as number) >= 0 &&
+    value !== undefined &&
+    enc.encode(JSON.stringify(value)).length <= MAX_DOC_BYTES
+  );
+}
+
+export function splitUnknownNames(ops: WireOp[]): { known: WireOp[]; refused: Rejection[] } {
+  const known: WireOp[] = [];
+  const refused: Rejection[] = [];
+  for (const op of ops) {
+    if (isUnknownName(op)) refused.push({ id: op.id, reason: 'unknown_field' });
+    else known.push(op);
+  }
+  return { known, refused };
 }
 
 function validateFieldValue(entity: string, field: string, shape: FieldShape, value: unknown): string | null {
