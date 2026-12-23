@@ -217,6 +217,8 @@ export const CARD_LOCATIONS: Readonly<Record<SettingsCopyId, CardLocation | null
   audit: { section: 'server', page: 'audit', keywords: 'audit' },
   // Non-page shared notice
   demo: null,
+  // The Workers edition's card of the page agent-accounts names.
+  'agent-access': null,
 }
 
 function firstCopyText(text: CopyText | undefined): string {

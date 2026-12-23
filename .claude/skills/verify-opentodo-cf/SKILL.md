@@ -96,6 +96,7 @@ Every check of M2 to M10 also fails when the service token appears in the answer
 | G3, G3-screen | `POST /api/v1/agent/tasks` with priority 1 | 201; the open Urgent list shows it with the agent's name |
 | G4, G4-screen | `POST …/urgent` on a person's task | priority 1; it joins the open list |
 | G5, G5-1280, G5-390 | `POST …/comments` with markup in it | the comment is under the agent's name, without the markup |
+| G5-history | Version history of that task | names the agent that made it urgent |
 | G6-1280, G6-390 | the task the agent made | its details name the agent |
 | G7, G7-client, G7-after | complete, delete, lower, unknown fields, sync, export and the rest; another service token | the listed 403 and 400; the task is unchanged |
 | G8, G8-stays | stop, start and delete the agent | 401, 200, 401 on the next request; the task and the name stay |

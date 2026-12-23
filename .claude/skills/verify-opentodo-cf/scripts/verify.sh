@@ -605,6 +605,13 @@ agents() {
     ab open "$base/task/$theirs" >/dev/null 2>>"$log"
     expect_agents "G5-$width" "the task shows the comment under the agent's name, cleaned, at $width px" "{\"memos\":[{\"author\":\"$agent_name\",\"text\":\"Disk is 91% full <img src=x onerror=alert(1)> log\"}]}"
     shot "g5-$width-comment"
+    if [[ $width == 1280 ]]; then
+      ab eval "(async () => { for (const b of document.querySelectorAll('[aria-haspopup=menu]')) { if (!b.querySelector('svg') || b.closest('[data-sidebar-primary], aside, nav, article')) continue; b.click(); await new Promise((r) => setTimeout(r, 300)); if (document.querySelector('[data-open-history]')) return; b.click(); } })()" >/dev/null 2>>"$log"
+      ab wait '[data-open-history]' --timeout 5000 >/dev/null 2>>"$log"
+      ab click '[data-open-history]' >/dev/null 2>>"$log"
+      expect_agents G5-history "Version history names the agent that made it urgent" '{"history":true}'
+      shot g5-1280-history
+    fi
     ab open "$base/task/$made" >/dev/null 2>>"$log"
     expect_agents "G6-$width" "the task it made says who added it, at $width px" '{"madeBy":true}'
     shot "g6-$width-made"

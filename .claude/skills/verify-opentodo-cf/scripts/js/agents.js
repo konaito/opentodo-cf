@@ -11,6 +11,7 @@ const look = () => ({
   memos: [...document.querySelectorAll('article')]
     .filter((article) => article.querySelector('[data-comment-agent]'))
     .map((article) => ({ author: article.querySelector('.text-body.font-semibold')?.textContent.trim() ?? '', text: article.querySelector('.user-text')?.textContent.trim() ?? '' })),
+  history: document.querySelector('[data-task-dialog=history]')?.textContent.includes(`AI (${P.madeBy})`) ?? false,
   markup: document.querySelectorAll('article [onerror], article a[href^="javascript"]').length,
   agents: [...document.querySelectorAll('[data-agent-row]')].map((row) => row.querySelector('.text-strong')?.textContent.trim() ?? ''),
   agentsOff: !!document.querySelector('[data-agents-off]'),

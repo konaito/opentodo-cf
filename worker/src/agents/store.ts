@@ -195,7 +195,7 @@ export async function spend(db: D1Database, caller: AgentCaller, isWrite: boolea
   if (isWrite && usage.day >= day && usage.dayWrites >= WRITES_PER_DAY) return untilTomorrow;
   if (usage.minute >= minute && usage.minuteRequests >= REQUESTS_PER_MINUTE) return untilNextMinute;
 
-  const count = db
+  const { meta } = await db
     .prepare(
       `UPDATE agents SET
          minute_requests = CASE WHEN minute < ?2 THEN 1 ELSE minute_requests + 1 END,
@@ -204,17 +204,17 @@ export async function spend(db: D1Database, caller: AgentCaller, isWrite: boolea
          day = MAX(day, ?3)
        WHERE id = ?1 AND (minute < ?2 OR minute_requests < ?5) AND (?4 = 0 OR day < ?3 OR day_writes < ?6)`,
     )
-    .bind(caller.agentId, minute, day, isWrite ? 1 : 0, REQUESTS_PER_MINUTE, WRITES_PER_DAY);
-  const isStale = usage.lastUsedAt === null || usage.lastUsedAt < now - LAST_USED_EVERY_MS;
-  const [counted] = await db.batch([
-    count,
-    ...(isStale
-      ? [
-          db
-            .prepare(`UPDATE agent_tokens SET last_used_at = ?1 WHERE id = ?2 AND (last_used_at IS NULL OR last_used_at < ?3)`)
-            .bind(now, caller.tokenId, now - LAST_USED_EVERY_MS),
-        ]
-      : []),
-  ]);
-  return counted.meta.changes > 0 ? null : untilNextMinute;
+    .bind(caller.agentId, minute, day, isWrite ? 1 : 0, REQUESTS_PER_MINUTE, WRITES_PER_DAY)
+    .run();
+  if (meta.changes === 0) {
+    const latest = await db.prepare(`SELECT day, day_writes FROM agents WHERE id = ?1`).bind(caller.agentId).first<{ day: number; day_writes: number }>();
+    return isWrite && latest && latest.day >= day && latest.day_writes >= WRITES_PER_DAY ? untilTomorrow : untilNextMinute;
+  }
+  if (usage.lastUsedAt === null || usage.lastUsedAt < now - LAST_USED_EVERY_MS) {
+    await db
+      .prepare(`UPDATE agent_tokens SET last_used_at = ?1 WHERE id = ?2 AND (last_used_at IS NULL OR last_used_at < ?3)`)
+      .bind(now, caller.tokenId, now - LAST_USED_EVERY_MS)
+      .run();
+  }
+  return null;
 }

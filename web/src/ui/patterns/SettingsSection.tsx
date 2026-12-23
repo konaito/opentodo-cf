@@ -18,7 +18,7 @@ import { LearnMore } from '../LearnMore'
 import { Switch } from '../Switch'
 import { t } from '../../lib/i18n'
 
-interface SectionEntry { title: string; description?: ReactNode; learnMore?: string }
+interface SectionEntry { title: string; description?: ReactNode; learnMore?: string; leadsPage?: boolean }
 
 interface PageContext {
   title: string
@@ -80,16 +80,18 @@ export interface SettingsSectionProps {
   headingId?: string
   /** A Help screen id: the line ends with a Learn more link that opens it beside the page. */
   learnMore?: string
+  /** Its line replaces the page's own lead: this server has another card on that page (agent-access). */
+  leadsPage?: boolean
   testId?: string
   children: ReactNode
 }
 
-export function SettingsSection({ title, description, level = 2, id, headingId: fixedId, learnMore, testId, children }: SettingsSectionProps) {
+export function SettingsSection({ title, description, level = 2, id, headingId: fixedId, learnMore, leadsPage, testId, children }: SettingsSectionProps) {
   const generated = useId()
   const headingId = fixedId ?? generated
   const ctx = useContext(PageCtx)
   const top = level === 2 && !!ctx
-  if (top) ctx!.details.set(generated, { title, description, learnMore })
+  if (top) ctx!.details.set(generated, { title, description, learnMore, leadsPage })
   const register = ctx?.register
   useLayoutEffect(() => (top && register ? register(generated, title) : undefined), [top, register, generated, title])
   const bare = top && isBare(ctx!, generated)

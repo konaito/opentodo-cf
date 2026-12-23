@@ -2,9 +2,10 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { deriveActivity, guestActorLabel } from '../lib/activity'
-import { canEditComment } from '../lib/comments'
+import { canEditComment, createComment } from '../lib/comments'
 import { db } from '../lib/db'
 import { toVersions } from '../lib/historyVersions'
+import { duplicateTask } from '../lib/duplicate'
 import { createTask } from '../lib/ops'
 import { unusedSlots } from '../lib/rowSlots'
 import type { Comment, Task } from '../lib/types'
@@ -136,7 +137,13 @@ describe('what an agent wrote', () => {
   })
 
   it('is never claimed by what a person makes here', async () => {
-    await createTask({ title: 'Mine' })
+    await db.meta.put({ key: 'userId', value: 'u1' })
+    const mine = await createTask({ title: 'Mine' })
+    await db.tasks.update(mine, { agent_name: 'Night watch' })
+    const copy = await duplicateTask(mine)
+    await createComment({ taskId: mine, body: 'Thanks' })
+    expect((await db.tasks.get(copy))?.title).toBe('Mine')
+    expect(await db.comments.count()).toBe(1)
     expect((await db.outbox.toArray()).filter((op) => op.field === 'agent_name')).toEqual([])
   })
 })

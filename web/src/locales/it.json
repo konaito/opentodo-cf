@@ -8368,7 +8368,7 @@
   "Sign in with Cloudflare Access to sync your tasks and attachments.": "Accedi con Cloudflare Access per sincronizzare attività e allegati.",
   "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "Email, attività sincronizzate e file caricati sono conservati su Cloudflare per sincronizzare i tuoi dispositivi. Esporta o elimina il tuo account in qualsiasi momento in Impostazioni → Account.",
   "Added by {name}": "Aggiunta da {name}",
-  "An agent can read your tasks, add one, mark one urgent and add a comment. It cannot edit, complete or delete.": "Un agente può leggere le tue attività, aggiungerne una, segnarne una come urgente e aggiungere un commento. Non può modificare, completare o eliminare.",
   "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "Per usare gli agenti, imposta access.agentClientIds in opentodo.config.json ed esegui il deploy.",
-  "Its keys stop working at once. The tasks and comments it added stay.": "Le sue chiavi smettono subito di funzionare. Le attività e i commenti che ha aggiunto restano."
+  "Its keys stop working at once. The tasks and comments it added stay.": "Le sue chiavi smettono subito di funzionare. Le attività e i commenti che ha aggiunto restano.",
+  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Un agente può leggere, aggiungere, segnare come urgente e commentare. Non può modificare, completare o eliminare."
 }

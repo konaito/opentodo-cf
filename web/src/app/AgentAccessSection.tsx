@@ -95,7 +95,7 @@ function AgentKeys({ agent, off, canCreate }: { agent: AgentAccount; off: boolea
         <Button type="submit" variant="secondary" busy={busy} disabled={off || !canCreate} data-agent-new-key>{t('New token')}</Button>
       </form>
       <div className="space-y-2">
-        <pre tabIndex={0} aria-label="curl" className="overflow-x-auto rounded-control bg-sunken p-3 font-mono text-meta text-default focus-visible:outline-2 focus-visible:outline-focus" data-scroll-x data-agent-curl>{example}</pre>
+        <pre tabIndex={0} aria-label={t('Configuration')} className="overflow-x-auto rounded-control bg-sunken p-3 font-mono text-meta text-default focus-visible:outline-2 focus-visible:outline-focus" data-scroll-x data-agent-curl>{example}</pre>
         <Button size="sm" variant="ghost" icon="copy" onClick={() => void copy(example)}>{copied ? t('Copied') : t('Copy')}</Button>
       </div>
     </div>
@@ -135,7 +135,7 @@ export function AgentAccessSection({ accounts, connected }: { accounts: AgentAcc
   const failure = error && <Notice tone="danger">{error}</Notice>
   return (
     <>
-      <SettingsSection title={cardCopy('agent-accounts').title} description={t('An agent can read your tasks, add one, mark one urgent and add a comment. It cannot edit, complete or delete.')}>
+      <SettingsSection {...cardCopy('agent-access')} leadsPage>
         {!canCreate && <div className="py-3" data-agents-off><Notice>{t('To use agents, set access.agentClientIds in opentodo.config.json and deploy.')}</Notice></div>}
         {!connected && <div className="py-3"><Notice>{t('Agent accounts need a connection to your server.')}</Notice></div>}
         {agents.map((agent) => (
@@ -151,7 +151,7 @@ export function AgentAccessSection({ accounts, connected }: { accounts: AgentAcc
         <Dialog title={t('New agent')} onClose={() => setCreating(false)} size="md" testId="new-agent">
           <form className="space-y-4" onSubmit={create}>
             {failure}
-            <Field label={t('Name')} description={t('Shown on the tasks it takes and the changes it makes.')}>
+            <Field label={t('Name')}>
               <Input value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} placeholder={t('e.g. Chore manager')} aria-label={t('Agent name')} disabled={busy} data-autofocus />
             </Field>
             <DialogFooter>
