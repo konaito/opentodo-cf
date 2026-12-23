@@ -1,5 +1,6 @@
 import type { JsonObject, JsonValue, PurgedEntity, Rejection, StoredOp, WireOp } from '../types.ts';
 import {
+  AGENT_NAME,
   isCompactField,
   isDocField,
   isReservedDevice,
@@ -43,6 +44,30 @@ export interface ApplyBatchRpcInput {
   allowReservedDevice?: boolean;
   nowMs: number;
   maxOpsTotal?: number;
+  fromAgent?: boolean;
+  createOnly?: { entity: string; entityId: string };
+}
+
+export interface ScanQuery {
+  entity: string;
+  over: string;
+  value?: string;
+  before?: ScanPosition;
+  examine: number;
+  limit: number;
+  absent: string[];
+  fields: string[];
+}
+
+export interface ScanPosition {
+  value: string;
+  row: number;
+}
+
+export interface ScanResult {
+  found: JsonObject[];
+  examined: number;
+  next: ScanPosition | null;
 }
 
 export interface ApplyBatchInput extends ApplyBatchRpcInput {
@@ -57,6 +82,7 @@ export interface ApplyBatchResult {
   restore: WireOp[];
   newOps: StoredOp[];
   rejectedStrict?: { op: WireOp; reason: string; detail?: string };
+  alreadyCreated?: boolean;
 }
 
 export interface ExtractedScopeData {
@@ -148,6 +174,17 @@ export class ScopeStorage {
     return rows.length > 0;
   }
 
+  private wasCreated(entity: string, entityId: string): boolean {
+    return this.readFieldWinner(entity, entityId, 'created_at') !== null || this.isPurged(entity, entityId);
+  }
+
+  creationOpId(entity: string, entityId: string, device: string): string | null {
+    const rows = this.sql
+      .exec(`SELECT op_id FROM ops WHERE entity_id = ? AND entity = ? AND field = 'created_at' AND device = ? LIMIT 1`, entityId, entity, device)
+      .toArray() as Array<{ op_id: string }>;
+    return rows[0]?.op_id ?? null;
+  }
+
   private readFieldWinner(entity: string, entityId: string, field: string): WireOp | null {
     const rows = this.sql
       .exec(`SELECT value, ts, device FROM scope_fields WHERE entity = ? AND entity_id = ? AND field = ?`, entity, entityId, field)
@@ -175,6 +212,9 @@ export class ScopeStorage {
         restore: [],
         newOps: [],
       };
+      if (input.createOnly && this.wasCreated(input.createOnly.entity, input.createOnly.entityId)) {
+        return { ...result, alreadyCreated: true };
+      }
       const refusedOps: WireOp[] = [];
       const opsLimit = input.maxOpsTotal ?? 0;
       // seq is AUTOINCREMENT and never reused, so the live op count never exceeds the highest seq.
@@ -195,6 +235,15 @@ export class ScopeStorage {
         if (!input.allowReservedDevice && isReservedDevice(op.device)) {
           if (input.strict) {
             return { ...result, rejectedStrict: { op, reason: 'forbidden', detail: 'reserved device name' } };
+          }
+          result.rejected.push({ id: op.id, reason: 'forbidden' });
+          refusedOps.push(op);
+          continue;
+        }
+
+        if (op.field === AGENT_NAME && !input.fromAgent) {
+          if (input.strict) {
+            return { ...result, rejectedStrict: { op, reason: 'forbidden', detail: 'agent_name is written by the agent routes only' } };
           }
           result.rejected.push({ id: op.id, reason: 'forbidden' });
           refusedOps.push(op);
@@ -537,6 +586,47 @@ export class ScopeStorage {
     return out;
   }
 
+  scan(query: ScanQuery): ScanResult {
+    const conditions = ['entity = ?', 'field = ?'];
+    const bindings: (string | number)[] = [query.entity, query.over];
+    if (query.value !== undefined) {
+      conditions.push('value = ?');
+      bindings.push(query.value);
+      if (query.before) {
+        conditions.push('rowid < ?');
+        bindings.push(query.before.row);
+      }
+    } else if (query.before) {
+      conditions.push('(value, rowid) < (?, ?)');
+      bindings.push(query.before.value, query.before.row);
+    }
+    const order = query.value === undefined ? 'value DESC, rowid DESC' : 'rowid DESC';
+    const rows = this.sql
+      .exec(`SELECT rowid AS row, entity_id, value FROM scope_fields WHERE ${conditions.join(' AND ')} ORDER BY ${order} LIMIT ?`, ...bindings, query.examine + 1)
+      .toArray() as Array<{ row: number; entity_id: string; value: string }>;
+
+    const found: JsonObject[] = [];
+    let examined = 0;
+    let last: ScanPosition | null = null;
+    for (const { row, entity_id, value } of rows) {
+      if (examined === query.examine || found.length === query.limit) return { found, examined, next: last };
+      examined++;
+      last = { value, row };
+      const absent = this.pickFields(query.entity, entity_id, query.absent);
+      if (query.absent.some((field) => isSet(absent[field]))) continue;
+      found.push(this.pickFields(query.entity, entity_id, query.fields));
+    }
+    return { found, examined, next: null };
+  }
+
+  private pickFields(entity: string, entityId: string, fields: string[]): JsonObject {
+    const marks = fields.map(() => '?').join(',');
+    const rows = this.sql
+      .exec(`SELECT field, value FROM scope_fields WHERE entity = ? AND entity_id = ? AND field IN (${marks})`, entity, entityId, ...fields)
+      .toArray() as Array<{ field: string; value: string }>;
+    return materializeEntity(entityId, rows);
+  }
+
   history(entity: string, entityId: string, before: number, limit: number): HistoryResult | null {
     if (!PURGEABLE.has(entity)) return null;
     const rows = this.sql
@@ -859,6 +949,8 @@ export class ScopeStorage {
     });
   }
 }
+
+const isSet = (value: JsonValue | undefined) => value !== undefined && value !== null && value !== false;
 
 export function materializeEntity(id: string, fields: Array<{ field: string; value: string }>): JsonObject {
   const doc: JsonObject = { id };

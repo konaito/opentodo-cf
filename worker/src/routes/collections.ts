@@ -2,12 +2,23 @@ import { Hono } from 'hono';
 import type { Env } from '../types.ts';
 import type { AuthContextVars } from '../auth.ts';
 import { requireAuth } from '../auth.ts';
+import { agentNames } from '../agents/store.ts';
+import type { ChangeSet } from '../do/scopeStorage.ts';
 import { apiError, randomId, readJsonBody } from '../utils.ts';
 import { createSyncOpsForCreate, SyncCoordinator } from '../sync/coordinator.ts';
-import { PLURAL_TO_ENTITY, SERVER_DEVICE } from '../sync/schema.ts';
+import { AGENT_DEVICE_PREFIX, PLURAL_TO_ENTITY, SERVER_DEVICE } from '../sync/schema.ts';
 import { listUserWorkspaces } from '../directory.ts';
 
 const LABEL_PALETTE = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899'];
+
+async function nameAgents(db: D1Database, changeSets: ChangeSet[]): Promise<(ChangeSet & { device_label?: string })[]> {
+  const idOf = ({ device }: ChangeSet) => (device.startsWith(AGENT_DEVICE_PREFIX) ? device.slice(AGENT_DEVICE_PREFIX.length) : null);
+  const names = await agentNames(db, [...new Set(changeSets.map(idOf).filter((id) => id !== null))]);
+  return changeSets.map((set) => {
+    const name = names.get(idOf(set) ?? '');
+    return name ? { ...set, device_label: `AI (${name})` } : set;
+  });
+}
 
 export function registerCollectionRoutes(app: Hono<{ Bindings: Env; Variables: AuthContextVars }>): void {
   const coordinator = (env: Env) => new SyncCoordinator(env);
@@ -24,7 +35,7 @@ export function registerCollectionRoutes(app: Hono<{ Bindings: Env; Variables: A
       const limit = Math.min(200, Math.max(1, Number(c.req.query('limit') || '200')));
       const res = await coordinator(c.env).history(user.id, entity, c.req.param('id'), before, limit);
       if (!res) return apiError(c, 404, 'not_found', 'not found');
-      return c.json(res);
+      return c.json({ ...res, changeSets: await nameAgents(c.env.DB, res.changeSets) });
     });
 
     app.delete(`/api/v1/${plural}/:id/purge`, requireAuth, async (c) => {

@@ -1,6 +1,6 @@
 import { UserSyncDO } from '../../src/do/userSyncDO.ts';
 import { ScopeStorage } from '../../src/do/scopeStorage.ts';
-import type { ApplyBatchRpcInput } from '../../src/do/scopeStorage.ts';
+import type { ApplyBatchRpcInput, ScanQuery } from '../../src/do/scopeStorage.ts';
 import type { Env } from '../../src/types.ts';
 
 export interface RowCounts {
@@ -55,6 +55,12 @@ export class MeteredUserSyncDO extends UserSyncDO {
     this.metered.take();
     const res = await this.pullEventsSince(cursor, device, limit, latestDocs, null);
     return { ops: res.ops.length, cursor: res.cursor, ...this.metered.take() };
+  }
+
+  async measuredScan(query: ScanQuery) {
+    this.metered.take();
+    const res = await this.scan(query);
+    return { found: res.found.length, next: res.next, ...this.metered.take() };
   }
 
   async deleteOpsUpTo(seq: number): Promise<void> {

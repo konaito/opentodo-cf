@@ -241,6 +241,11 @@ var Schema = map[string]map[string]Field{
 		// Who opened the request (desk-forms D1): one whole value {name, email},
 		// or null. Set when a form creates the request; user text, so content.
 		"requester": {Kind: kRequester, Default: `null`, Content: true},
+		// The name of the agent that wrote it through the agent routes of the
+		// Workers edition (OpenSpec change agent-access), as it was then, or ""
+		// when a person did. The Workers edition takes it from those routes
+		// only. Not content: such an agent never writes to an encrypted account.
+		"agent_name": {Kind: kString, Default: `""`},
 	},
 	// section: a named, ordered container inside one project (OpenSpec change
 	// board-view). It lives in the sharing scope of its project like a task does;
@@ -510,6 +515,8 @@ var Schema = map[string]map[string]Field{
 		"note_id":     {Kind: kNullableString, Default: `null`},
 		"anchor":      {Kind: kNullableText, Default: `null`, Content: true},
 		"resolved_at": {Kind: kNullableNumber, Default: `null`},
+		// As on a task: the agent that wrote it, or "".
+		"agent_name": {Kind: kString, Default: `""`},
 	},
 	// attachment: a file or link on a task or one of its comments (OpenSpec change
 	// attachments, design D1). Metadata only: the bytes live under

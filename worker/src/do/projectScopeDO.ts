@@ -5,6 +5,8 @@ import {
   type ApplyBatchRpcInput,
   type ExtractedScopeData,
   type HistoryResult,
+  type ScanQuery,
+  type ScanResult,
   ScopeStorage,
   initScopeTables,
 } from './scopeStorage.ts';
@@ -107,6 +109,14 @@ export class ProjectScopeDO extends DurableObject<Env> {
     match?: { field: string; values: string[] },
   ): Promise<JsonObject[]> {
     return this.scope.listEntities(entity, includeDeleted, match);
+  }
+
+  async scan(query: ScanQuery): Promise<ScanResult> {
+    return this.scope.scan(query);
+  }
+
+  async creationOpId(entity: string, entityId: string, device: string): Promise<string | null> {
+    return this.scope.creationOpId(entity, entityId, device);
   }
 
   async history(entity: string, entityId: string, before: number, limit: number): Promise<HistoryResult | null> {

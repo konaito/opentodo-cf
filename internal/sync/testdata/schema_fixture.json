@@ -18,6 +18,7 @@
       "url"
     ],
     "comment": [
+      "agent_name",
       "anchor",
       "author_id",
       "body",
@@ -276,6 +277,7 @@
       "title"
     ],
     "task": [
+      "agent_name",
       "assignee_id",
       "billable",
       "billing_text",

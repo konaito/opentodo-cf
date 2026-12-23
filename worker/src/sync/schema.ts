@@ -14,6 +14,8 @@ export const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 export const MAX_PULL_BYTES = 4 * 1024 * 1024;
 export const TRASH_RETENTION_DAYS = 30;
 export const SERVER_DEVICE = 'server';
+export const AGENT_NAME = 'agent_name';
+export const AGENT_DEVICE_PREFIX = 'agent:';
 
 export const PLURAL_TO_ENTITY: Record<string, string> = {
   projects: 'project',

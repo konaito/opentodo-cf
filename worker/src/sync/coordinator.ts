@@ -184,8 +184,8 @@ export class SyncCoordinator {
   async applyStrict(
     userId: string,
     ops: WireOp[],
-    options: { allowReservedDevice?: boolean } = {},
-  ): Promise<{ ok: true; applied: number } | { ok: false; reason: string; detail?: string }> {
+    options: { allowReservedDevice?: boolean; fromAgent?: boolean; createOnly?: { entity: string; entityId: string } } = {},
+  ): Promise<{ ok: true; applied: number; alreadyCreated: boolean } | { ok: false; reason: string; detail?: string }> {
     const stamped = await stampCompletedBy(userId, ops);
     const accessRows = await listUserProjectAccess(this.env.DB, userId);
     const accessMap = new Map<string, ProjectRole>(accessRows.map((r) => [r.project_id, r.role]));
@@ -199,6 +199,8 @@ export class SyncCoordinator {
       allowReservedDevice: options.allowReservedDevice ?? true,
       maxOpsPerUser,
       maxAttachmentBytes,
+      fromAgent: options.fromAgent,
+      createOnly: options.createOnly,
     });
     if (res.rejectedStrict) {
       return { ok: false, reason: res.rejectedStrict.reason, detail: res.rejectedStrict.detail };
@@ -206,7 +208,7 @@ export class SyncCoordinator {
     if (res.rejected.length > 0) {
       return { ok: false, reason: res.rejected[0].reason };
     }
-    return { ok: true, applied: res.applied };
+    return { ok: true, applied: res.applied, alreadyCreated: res.alreadyCreated ?? false };
   }
 
   private async applyPartitioned(
@@ -220,6 +222,8 @@ export class SyncCoordinator {
       allowReservedDevice: boolean;
       maxOpsPerUser: number;
       maxAttachmentBytes: number;
+      fromAgent?: boolean;
+      createOnly?: { entity: string; entityId: string };
     },
   ): Promise<ApplyBatchResult> {
     if (ops.length === 0) {
@@ -240,6 +244,8 @@ export class SyncCoordinator {
         allowReservedDevice: cfg.allowReservedDevice,
         nowMs: cfg.nowMs,
         maxOpsTotal: cfg.maxOpsPerUser,
+        fromAgent: cfg.fromAgent,
+        createOnly: cfg.createOnly,
       });
       res.rejected.push(...checked.rejected);
       return res;
@@ -381,8 +387,11 @@ export class SyncCoordinator {
         allowReservedDevice: cfg.allowReservedDevice,
         nowMs: cfg.nowMs,
         maxOpsTotal: cfg.maxOpsPerUser,
+        fromAgent: cfg.fromAgent,
+        createOnly: cfg.createOnly,
       });
       if (r.rejectedStrict) return r;
+      if (r.alreadyCreated) totalRes.alreadyCreated = true;
       totalRes.applied += r.applied;
       totalRes.duplicates += r.duplicates;
       totalRes.rejected.push(...r.rejected, ...checked.rejected);
@@ -400,8 +409,11 @@ export class SyncCoordinator {
         refuseSkew: cfg.refuseSkew,
         allowReservedDevice: cfg.allowReservedDevice,
         nowMs: cfg.nowMs,
+        fromAgent: cfg.fromAgent,
+        createOnly: cfg.createOnly,
       });
       if (r.rejectedStrict) return r;
+      if (r.alreadyCreated) totalRes.alreadyCreated = true;
       totalRes.applied += r.applied;
       totalRes.duplicates += r.duplicates;
       totalRes.rejected.push(...r.rejected);

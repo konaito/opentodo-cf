@@ -5,6 +5,8 @@ import {
   type ApplyBatchRpcInput,
   type ExtractedScopeData,
   type HistoryResult,
+  type ScanQuery,
+  type ScanResult,
   ScopeStorage,
   initScopeTables,
 } from './scopeStorage.ts';
@@ -74,7 +76,7 @@ export class UserSyncDO extends DurableObject<Env> {
   async applyBatch(input: ApplyBatchRpcInput): Promise<ApplyBatchResult & { cursor: number }> {
     const res = this.ctx.storage.transactionSync(() => {
       const applied = this.scope.applyBatch(input);
-      if (applied.rejectedStrict) return { ...applied, cursor: this.nextEventCursor() };
+      if (applied.rejectedStrict || applied.alreadyCreated) return { ...applied, cursor: this.nextEventCursor() };
       for (const op of applied.newOps) {
         this.sql.exec(
           `INSERT OR IGNORE INTO sync_events(source, source_seq, op_json) VALUES ('personal', ?, ?)`,
@@ -283,6 +285,14 @@ export class UserSyncDO extends DurableObject<Env> {
     match?: { field: string; values: string[] },
   ): Promise<JsonObject[]> {
     return this.scope.listEntities(entity, includeDeleted, match);
+  }
+
+  async scan(query: ScanQuery): Promise<ScanResult> {
+    return this.scope.scan(query);
+  }
+
+  async creationOpId(entity: string, entityId: string, device: string): Promise<string | null> {
+    return this.scope.creationOpId(entity, entityId, device);
   }
 
   async history(entity: string, entityId: string, before: number, limit: number): Promise<HistoryResult | null> {

@@ -67,7 +67,7 @@ export function callerFromPayload(payload: JWTPayload | null): AccessCaller | nu
   return null;
 }
 
-function isAllowedEmail(email: string, env: Env): boolean {
+export function isAllowedEmail(email: string, env: Env): boolean {
   if (env.ACCESS_ALLOWED_EMAILS === undefined) return true;
   return env.ACCESS_ALLOWED_EMAILS.split(',').some((allowed) => normalizeEmail(allowed) === email);
 }
@@ -401,6 +401,8 @@ export async function deleteAccountCompletely(env: Env, userId: string): Promise
     env.DB.prepare(`DELETE FROM project_grants WHERE subject_kind = 'user' AND subject_id = ?1`).bind(userId),
     env.DB.prepare(`DELETE FROM attachment_refs WHERE owner_id = ?1`).bind(userId),
     env.DB.prepare(`DELETE FROM encryption_keys WHERE user_id = ?1`).bind(userId),
+    env.DB.prepare(`DELETE FROM agent_tokens WHERE agent_id IN (SELECT id FROM agents WHERE owner_id = ?1)`).bind(userId),
+    env.DB.prepare(`DELETE FROM agents WHERE owner_id = ?1`).bind(userId),
     env.DB.prepare(`DELETE FROM group_members WHERE user_id = ?1`).bind(userId),
     env.DB.prepare(`DELETE FROM workspace_members WHERE user_id = ?1`).bind(userId),
     env.DB.prepare(`DELETE FROM workspaces WHERE owner_id = ?1 AND kind = 'default'`).bind(userId),
