@@ -9,6 +9,7 @@ The Void project lives in `worker/`, apart from the upstream root (the root `.en
 - **Settings**: `worker/lib/settings.ts` reads `worker/opentodo.config.json`, stops with a list of every missing or wrong value, and returns the Void configuration. `worker/void.config.ts` only calls it. `OPENTODO_CONFIG` points at a file elsewhere.
 - **Secrets**: `worker/env.ts` declares the names `void secret put` accepts. Keep every one optional, or a deployment without it stops, and never declare a name that `workerVars` in `worker/lib/settings.ts` sets, or the build stops.
 - **Cloudflare Access**: protects the custom domain, with `workers_dev: false` and `preview_urls: false`. The Worker verifies `Cf-Access-Jwt-Assertion` (`iss`, `aud`, signature, expiry) with `jose` against `${CF_ACCESS_TEAM_DOMAIN}/cdn-cgi/access/certs`, refuses an email that is not in `ACCESS_ALLOWED_EMAILS` when that variable is set, and creates the user and their default workspace in D1. A refused address is named on the sign-in screen, which ends the Access session and returns through `/api/v1/auth/continue`, an address the service worker leaves to the server.
+- **Agents**: a service token gets `403` from every route except `/api/v1/agent/*` (`worker/src/routes/agentAccess.ts`), which needs a Client ID in `AGENT_CLIENT_IDS` (`access.agentClientIds`) and an agent's key in `X-OpenTodo-Agent-Key`, and checks on every request that the key's owner is still active and allowed. An unknown path or method there is `403`. Agents and hashes of their keys are in D1 (`agents`, `agent_tokens`); request counts are on the agent's row, and a refused request writes nothing. What an agent writes goes through the same op log with the device `agent:<agent id>`. `task.agent_name` and `comment.agent_name` are accepted from that route only: `ScopeStorage` refuses them from sync and REST.
 - **Workers + Static Assets (`web/`)**: serves the built React PWA (`index.html`, `t.html`, `sw.js`, `app-manifest.json`). `/api/*`, `/healthz` and `/__void/*` go to the Worker first.
 - **D1**: users, workspaces, the shared project membership index, R2 attachment references and E2EE wrapped key records. Migrations are in `worker/db/migrations`, where `void deploy` applies them.
 - **Durable Objects with SQLite**:
@@ -30,7 +31,7 @@ bun run test
 OPENTODO_CONFIG=opentodo.config.example.json bun run build
 ```
 
-`bun run dev` needs no settings file. It passes `OBSERVATION_URL`, `YONABE_URL`, `OBSERVATION_CLIENT_ID`, `OBSERVATION_CLIENT_SECRET`, `ACCESS_ALLOWED_EMAILS` and `SOURCE_URL` from the shell to the Worker, and lets requests out to the origin of `OBSERVATION_URL` only.
+`bun run dev` needs no settings file. It passes `OBSERVATION_URL`, `YONABE_URL`, `OBSERVATION_CLIENT_ID`, `OBSERVATION_CLIENT_SECRET`, `ACCESS_ALLOWED_EMAILS`, `AGENT_CLIENT_IDS` and `SOURCE_URL` from the shell to the Worker, and lets requests out to the origin of `OBSERVATION_URL` only. A request with a `CF-Access-Client-Id` header gets the JWT of that service token instead of the person's.
 
 `worker/test/private-values.test.ts` fails when an account ID, a team name, an email address or a similar value of a real deployment is in this fork's own files. Put your own words to look for, one per line, in `.private-values` (gitignored).
 

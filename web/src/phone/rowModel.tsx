@@ -1,8 +1,8 @@
 // A task as a phone row (OpenSpec change phone-ui-trial, "Phone task rows"): the
 // words of its one line of facts, from the functions the desktop row and the task
 // page read (`describeDue`, the subtask progress, the project), in a fixed order:
-// when, deadline, subtasks, repeat, project, workspace (a view's opt-in), labels. At most four. The list's Show on rows can
-// leave out the date, the project and the labels (OpenSpec change phone-row-labels).
+// when, deadline, subtasks, repeat, project, workspace (a view's opt-in), labels, the agent that made it. At most four, the agent always among them. The list's Show on rows can
+// leave out the date, the project and the labels (OpenSpec change phone-row-labels), and the agent with the origin.
 import { addDaysISO, describeDeadline, describeDue, formatDate, localDueOf } from '../lib/dates'
 import type { ResolvedDateTime } from '../lib/dates'
 import { t } from '../lib/i18n'
@@ -65,7 +65,8 @@ export function factsOf(task: Task, implied: ListRow['implied'], of: FactsOf): P
   if (of.workspace) facts.push({ id: 'workspace', text: workspaceLabel(of.workspace.name, of.workspace.default), mark: <WorkspaceMark workspace={of.workspace} size={16} /> })
   const names = hides('labels') ? [] : (of.labels ?? []).filter((l) => l.id !== of.omitLabel && !l.deleted_at).map((l) => l.name)
   if (names.length) facts.push({ id: 'labels', text: names.join(', '), icon: 'tag' })
-  return facts.slice(0, MAX_ROW_FACTS)
+  if (!task.agent_name || hides('origin')) return facts.slice(0, MAX_ROW_FACTS)
+  return [...facts.slice(0, MAX_ROW_FACTS - 1), { id: 'agent', text: task.agent_name, icon: 'bot', label: t('Added by {name}', { name: task.agent_name }) }]
 }
 
 /** A task as the phone row draws it. */

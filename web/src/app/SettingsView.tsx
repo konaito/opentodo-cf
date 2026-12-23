@@ -280,7 +280,7 @@ const PAGE_LEADS: Readonly<Record<string, string>> = {
  */
 function SettingsPageHead({ title, showTitle, lead, scope }: { title: string; showTitle: boolean; lead?: string; scope?: SettingsScope }) {
   const sectionLead = useSettingsPageLead()
-  const line = lead ?? sectionLead?.description
+  const line = sectionLead?.leadsPage ? sectionLead.description : lead ?? sectionLead?.description
   return (
     <div data-settings-page-head>
       {showTitle && <p aria-hidden="true" className="text-h1 text-strong">{title}</p>}

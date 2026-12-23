@@ -69,8 +69,8 @@ export async function deleteComment(id: string): Promise<void> {
 }
 
 /** Only the author edits a comment (the server refuses anyone else with `forbidden`). */
-export function canEditComment(c: Pick<Comment, 'author_id' | 'deleted_at'>, me: string | null): boolean {
-  return !!me && c.author_id === me && !c.deleted_at
+export function canEditComment(c: Pick<Comment, 'author_id' | 'deleted_at' | 'agent_name'>, me: string | null): boolean {
+  return !!me && c.author_id === me && !c.deleted_at && !c.agent_name
 }
 
 /** The author, project admins and the owner may delete (personal tasks: the user is the owner). */

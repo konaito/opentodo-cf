@@ -111,6 +111,15 @@ describe('DO SQLite rows read and written per request (workerd cursor counters)'
     expect(res.rejected).toEqual(['limit_ops_total', 'limit_ops_total']);
   });
 
+  it('stops an agent at four fifths of the limit, whole writes only, and a person at the limit', async () => {
+    await seed('limit-agent', 7);
+    const asAgent = (ops: WireOp[]) => call<Measured>('limit-agent', 'measuredApplyBatch', { userId: 'u1', ops, nowMs: Date.now(), maxOpsTotal: 10, fromAgent: true, strict: true });
+    expect(await asAgent(titleOps('two', 2))).toMatchObject({ applied: 0, rowsWritten: 0 });
+    expect((await asAgent(titleOps('one', 1))).applied).toBe(1);
+    expect(await asAgent(titleOps('more', 1))).toMatchObject({ applied: 0, rowsWritten: 0 });
+    expect(await apply('limit-agent', titleOps('person', 3), 10)).toMatchObject({ applied: 2, rejected: ['limit_ops_total'] });
+  });
+
   it('writes at most 10 rows for one new op (ops, scope_fields, sync_events and their indexes)', async () => {
     const res = await apply('write-amp', [
       { id: 'w1', entity: 'task', entityId: 'tw', field: 'title', value: 'x', ts: T0, device: 'devA' },
@@ -137,5 +146,25 @@ describe('DO SQLite rows read and written per request (workerd cursor counters)'
     const res = await call<{ ops: number; rowsRead: number }>('doc-max', 'measuredPull', 0, 'devA', 1, true);
     expect(res.ops).toBe(1);
     expect(res.rowsRead, `rows read by a one-event latest_docs pull: ${res.rowsRead}`).toBeLessThan(50);
+  });
+
+  it('one page for an agent reads rows for the tasks it looks at, not for every task', async () => {
+    const page = { entity: 'task', over: 'created_at', examine: 50, limit: 50, absent: ['deleted_at', 'completed_at'], fields: ['title', 'priority'] };
+    const add = (from: number, count: number) =>
+      apply(
+        'scan',
+        Array.from({ length: count }, (_, i) => from + i).flatMap((n) =>
+          Object.entries({ title: 'x', priority: 1, created_at: T0 + Math.floor(n / 10), completed_at: n % 2 ? null : 1 }).map(([field, value]) => ({ id: `${field}${n}`, entity: 'task', entityId: `t${n}`, field, value, ts: T0, device: 'seed' })),
+        ),
+      );
+    await add(0, 200);
+    const small = await call<{ found: number; next: { value: string; row: number }; rowsRead: number }>('scan', 'measuredScan', page);
+    for (let n = 200; n < 2200; n += 200) await add(n, 200);
+    const large = await call<{ found: number; next: { value: string; row: number }; rowsRead: number }>('scan', 'measuredScan', page);
+    const deep = await call<{ rowsRead: number }>('scan', 'measuredScan', { ...page, before: large.next });
+    const urgent = await call<{ rowsRead: number }>('scan', 'measuredScan', { ...page, over: 'priority', value: '1', before: large.next });
+    expect([small.found, large.found]).toEqual([25, 25]);
+    expect(large.rowsRead).toBe(small.rowsRead);
+    for (const { rowsRead } of [large, deep, urgent]) expect(rowsRead).toBeLessThanOrEqual(50 * 7);
   });
 });

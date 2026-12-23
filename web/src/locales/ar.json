@@ -8366,5 +8366,9 @@
   "Sign in with another email": "تسجيل الدخول ببريد إلكتروني آخر",
   "Continue with Cloudflare Access": "المتابعة عبر Cloudflare Access",
   "Sign in with Cloudflare Access to sync your tasks and attachments.": "سجّل الدخول عبر Cloudflare Access لمزامنة مهامك ومرفقاتك.",
-  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "يُخزَّن البريد الإلكتروني والمهام المتزامنة والملفات المرفوعة على Cloudflare لمزامنة أجهزتك. يمكنك تصدير حسابك أو حذفه في أي وقت من الإعدادات ← الحساب."
+  "Email, synced tasks, and uploaded files are stored on Cloudflare to sync your devices. Export or delete your account anytime in Settings → Account.": "يُخزَّن البريد الإلكتروني والمهام المتزامنة والملفات المرفوعة على Cloudflare لمزامنة أجهزتك. يمكنك تصدير حسابك أو حذفه في أي وقت من الإعدادات ← الحساب.",
+  "Added by {name}": "أضافها {name}",
+  "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "لاستخدام الوكلاء، عيّن access.agentClientIds في opentodo.config.json ثم انشر.",
+  "Its keys stop working at once. The tasks and comments it added stay.": "تتوقف مفاتيحه عن العمل فورًا. تبقى المهام والتعليقات التي أضافها.",
+  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "يمكن للوكيل القراءة والإضافة والتمييز كعاجل والتعليق. لا يمكنه التعديل أو الإكمال أو الحذف."
 }

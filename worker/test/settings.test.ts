@@ -76,4 +76,12 @@ describe('opentodo.config.json', () => {
     expect(workerVars(minimal).ACCESS_ALLOWED_EMAILS).toBe('me@example.com');
     expect(workerVars({ ...minimal, access: { ...minimal.access, allowedEmails: 'everyone' } })).not.toHaveProperty('ACCESS_ALLOWED_EMAILS');
   });
+
+  test('lets agents in only for the Client IDs that are listed', () => {
+    const withIds = (agentClientIds: unknown) => ({ ...minimal, access: { ...minimal.access, agentClientIds } });
+    const id = `${'0'.repeat(32)}.access`;
+    expect(workerVars(parseSettings(withIds([id, id])))).toMatchObject({ AGENT_CLIENT_IDS: `${id},${id}` });
+    for (const off of [minimal, withIds([])]) expect(workerVars(parseSettings(off))).not.toHaveProperty('AGENT_CLIENT_IDS');
+    for (const bad of ['x', ['x'], ['everyone'], [id.slice(0, 32)], [5]]) expect(() => parseSettings(withIds(bad))).toThrow('access.agentClientIds must be');
+  });
 });

@@ -984,6 +984,10 @@
       },
       "Task": {
         "properties": {
+          "agent_name": {
+            "description": "The name of the agent that wrote it through the agent routes of the Workers edition (OpenSpec change agent-access), as it was then, or \"\" when a person did. The Workers edition takes it from those routes only. Not content: such an agent never writes to an encrypted account.",
+            "type": "string"
+          },
           "assignee_id": {
             "description": "Account id of the assignee or null (OpenSpec change task-assignment); additive. Apply checks it against the task scope's membership at receipt.",
             "type": [
@@ -47361,6 +47365,9 @@
               },
               "schema": {
                 "properties": {
+                  "agent_name": {
+                    "type": "string"
+                  },
                   "assignee_id": {
                     "type": [
                       "string",
@@ -47897,6 +47904,9 @@
               },
               "schema": {
                 "properties": {
+                  "agent_name": {
+                    "type": "string"
+                  },
                   "assignee_id": {
                     "type": [
                       "string",

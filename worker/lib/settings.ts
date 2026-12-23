@@ -14,7 +14,7 @@ export interface Settings {
   database?: string;
   databaseId?: string;
   bucket?: string;
-  access: { teamDomain: string; aud: string; allowedEmails: string[] | 'everyone' };
+  access: { teamDomain: string; aud: string; allowedEmails: string[] | 'everyone'; agentClientIds?: string[] };
   connections?: { observationUrl?: string; yonabeUrl?: string };
   limits?: { attachmentBytes?: number; attachmentQuotaBytes?: number; opsPerUser?: number };
   sourceUrl?: string;
@@ -32,6 +32,7 @@ const NAME = /^[a-z0-9]([a-z0-9-]{0,52}[a-z0-9])?$/;
 const BUCKET = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
 const HOST = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
 const HEX32 = /^[0-9a-f]{32}$/;
+const CLIENT_ID = /^[0-9a-f]{32}\.access$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const TEAM_DOMAIN = /^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/;
@@ -72,7 +73,7 @@ export function parseSettings(input: unknown): Settings {
   check(root.sourceUrl, 'sourceUrl', matches(HTTPS_URL), 'the https address of the source code you run', true);
   check(root.killSwitch, 'killSwitch', (value) => typeof value === 'boolean', 'true or false', true);
 
-  const access = object(root.access ?? {}, 'access', ['teamDomain', 'aud', 'allowedEmails']);
+  const access = object(root.access ?? {}, 'access', ['teamDomain', 'aud', 'allowedEmails', 'agentClientIds']);
   check(access.teamDomain, 'access.teamDomain', matches(TEAM_DOMAIN), 'https://<team>.cloudflareaccess.com');
   check(access.aud, 'access.aud', matches(HEX64), 'the AUD tag of the Access application: 64 hex characters');
   check(
@@ -80,6 +81,14 @@ export function parseSettings(input: unknown): Settings {
     'access.allowedEmails',
     (value) => value === 'everyone' || (Array.isArray(value) && value.length > 0 && value.every(matches(EMAIL))),
     'a list of at least one email address, or "everyone" to leave the choice to the Access policy',
+  );
+
+  check(
+    access.agentClientIds,
+    'access.agentClientIds',
+    (value) => Array.isArray(value) && value.every(matches(CLIENT_ID)),
+    'a list of the Client IDs of Access service tokens, each 32 hex characters and ".access"',
+    true,
   );
 
   const connections = object(root.connections ?? {}, 'connections', ['observationUrl', 'yonabeUrl']);
@@ -127,6 +136,7 @@ export function workerVars(s: Settings): Record<string, string> {
     CF_ACCESS_TEAM_DOMAIN: s.access.teamDomain,
     CF_ACCESS_AUD: s.access.aud,
     ...(s.access.allowedEmails === 'everyone' ? {} : { ACCESS_ALLOWED_EMAILS: s.access.allowedEmails.join(',') }),
+    ...(s.access.agentClientIds?.length ? { AGENT_CLIENT_IDS: s.access.agentClientIds.join(',') } : {}),
     KILL_SWITCH: s.killSwitch ? '1' : '0',
     MAX_ATTACHMENT_BYTES: String(limits.attachmentBytes),
     ATTACHMENT_QUOTA_BYTES: String(limits.attachmentQuotaBytes),

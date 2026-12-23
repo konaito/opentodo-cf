@@ -31,6 +31,7 @@ export const SCHEMA_ENTITIES: Record<string, Record<string, FieldShape>> = {
     "url": "string|null"
   },
   "comment": {
+    "agent_name": "string",
     "anchor": "string|null",
     "author_id": "string",
     "body": "string",
@@ -289,6 +290,7 @@ export const SCHEMA_ENTITIES: Record<string, Record<string, FieldShape>> = {
     "title": "string"
   },
   "task": {
+    "agent_name": "string",
     "assignee_id": "string|null",
     "billable": "boolean",
     "billing_text": "string",

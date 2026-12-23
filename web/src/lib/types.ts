@@ -201,6 +201,8 @@ export interface Task extends TaskFields {
    * `lib/taskOrigin.ts`.
    */
   origin?: Origin | string | null
+  /** The agent that made the task (agent-access). Only the server writes it. */
+  agent_name?: string
   /**
    * Where the task happens (OpenSpec change `task-locations`), or null. One
    * last-writer-wins value like `origin`; with `place_id` it shows the place's
@@ -1005,6 +1007,8 @@ export interface Comment extends CommentFields {
   deleted_at: number | null
   /** The name a guest typed on a task page (task-pages D6); null for members' comments. */
   guest_name?: string | null
+  /** The agent that wrote it (agent-access); author_id is the agent's owner. Only the server writes it. */
+  agent_name?: string
   /** The task page a guest reply came through (task-pages D6); null otherwise. */
   page_id?: string | null
   /**
@@ -2471,6 +2475,12 @@ export interface AgentAccount {
   ownerId: string
   createdAt: number
   disabledAt?: number
+}
+
+/** The caller's agents; the Workers edition also says whether agents may sign in at all (agent-access). */
+export interface AgentAccounts {
+  agents: AgentAccount[]
+  access?: 'on' | 'off'
 }
 
 /** An agent account's A2A connection as the API shows it: whether a credential is set, never the credential. */

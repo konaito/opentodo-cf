@@ -56,7 +56,7 @@ import { originOf, rowOrigin } from '../lib/taskOrigin'
 import { trackedLabel, trackedText } from '../lib/time'
 import { useTaskTracked } from '../lib/timeEntries'
 import { TrackedPair } from './TrackedPair'
-import { linkOrigin, OriginChip } from './OriginChip'
+import { AgentChip, linkOrigin, OriginChip } from './OriginChip'
 import { DEADLINE_TONE, ladderTone } from './rowTone'
 import { PRIORITY_RING } from '../lib/priority'
 import { RowActionCluster } from './task-list/RowActionCluster'
@@ -856,7 +856,7 @@ function FullRow({ task, contextual = false, project, labels = [], assignee, ass
   // Without an origin, the task's first link attachment takes its place, opening the page itself (row-link D1).
   const link = useRowLink(task.id)
   const originChip = origin ? <OriginChip origin={origin} quiet iconOnly={origin.kind === 'import' || origin.kind === 'note'} />
-    : link && !hides('origin') ? <OriginChip origin={linkOrigin(link)} quiet attached /> : null
+    : hides('origin') ? null : task.agent_name ? <AgentChip name={task.agent_name} /> : link && <OriginChip origin={linkOrigin(link)} quiet attached />
   // In All workspaces the chip carries the task's workspace: its mark before the project, its name without one (all-workspaces D8).
   const workspace = useTaskWorkspace(task, showProject && !hides('project') && !space)
   const projectName = showProject && !hides('project') ? project?.name ?? (workspace ? workspaceLabel(workspace.name, workspace.default) : null) : null

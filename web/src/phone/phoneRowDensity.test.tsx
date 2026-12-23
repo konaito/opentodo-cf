@@ -39,4 +39,20 @@ describe('the phone row and the density', () => {
     await act(async () => root.unmount())
     host.remove()
   })
+
+  it('cuts a long agent name before it pushes the other facts out (agent-access)', async () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    await act(async () => root.render(
+      <ul><PhoneRow row={{ id: 't', title: 'Task 1', priority: 4, facts: [{ id: 'due', text: 'Today' }, { id: 'agent', text: 'Night watch', icon: 'bot', label: 'Added by Night watch' }] }} onToggle={() => {}} onOpen={() => {}} /></ul>,
+    ))
+    const agent = host.querySelector('[data-phone-facts] [data-fact="agent"]')!
+    expect(agent.className).toMatch(/\bmax-w-40\b/)
+    expect(agent.className).not.toContain('shrink-0')
+    expect(agent.querySelector('.truncate')?.textContent).toBe('Night watch')
+    expect(agent.querySelector('.sr-only')?.textContent).toBe('Added by Night watch')
+    await act(async () => root.unmount())
+    host.remove()
+  })
 })

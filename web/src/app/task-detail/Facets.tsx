@@ -105,7 +105,7 @@ export function useFacetParts(props: PropertiesProps, m: PropertiesModel, reveal
     projectArchived: !!m.project?.archived,
     sectionName: m.shownSection ? m.sectionMap.get(m.shownSection)?.name || t('Untitled section') : null,
     parentTitle: task.parent_id ? (parent?.title ?? '') : null,
-    originText: origin ? originText(origin) : null,
+    originText: origin ? originText(origin) : task.agent_name ? t('Added by {name}', { name: task.agent_name }) : null,
     // An origin the device will not open (a shell without Obsidian links) copies its link instead (obsidian-origin).
     originTitle: origin ? (originLink(origin) ? originTip(origin) : origin.url ? t('Copy link') : origin.title) ?? null : null,
     originLinked: !!origin?.url,

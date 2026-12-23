@@ -872,6 +872,11 @@ export const SETTINGS_COPY = {
       a2aSwitch: { label: msg('Agents may forward tasks'), description: msg('An agent account can pass the tasks assigned to it on to a remote agent.') },
     },
   },
+  'agent-access': {
+    title: msg('Agent accounts'),
+    icon: 'bot',
+    description: msg('An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.'),
+  },
   assistants: {
     title: msg('AI apps'),
     icon: 'bot',

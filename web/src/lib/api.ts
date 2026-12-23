@@ -431,7 +431,7 @@ export const api = {
   /** The user's own "Allow AI assistants to make changes" switch. */
   getAgentAccess: () => request<AgentAccess>('GET', '/api/v1/me/agent-access'),
   setAgentAccess: (allowWrites: boolean) => request<AgentAccess>('PUT', '/api/v1/me/agent-access', { allow_writes: allowWrites }),
-  listAgents: () => request<{ agents: import('./types').AgentAccount[] }>('GET', '/api/v1/agents'),
+  listAgents: () => request<import('./types').AgentAccounts>('GET', '/api/v1/agents'),
   createAgent: (name: string) => request<import('./types').AgentAccount>('POST', '/api/v1/agents', { name }),
   renameAgent: (id: string, name: string) => request<import('./types').AgentAccount>('PATCH', `/api/v1/agents/${encodeURIComponent(id)}`, { name }),
   disableAgent: (id: string) => request<import('./types').AgentAccount>('POST', `/api/v1/agents/${encodeURIComponent(id)}/disable`),
@@ -445,6 +445,8 @@ export const api = {
   listAgentTokens: (id: string) => request<{ tokens: ApiToken[] }>('GET', `/api/v1/agents/${encodeURIComponent(id)}/tokens`),
   createAgentToken: (id: string, name: string, workspaces?: string[]) =>
     request<{ token: ApiToken; secret: string }>('POST', `/api/v1/agents/${encodeURIComponent(id)}/tokens`, workspaces ? { name, scope: 'agent', workspaces } : { name, scope: 'agent' }),
+  createAgentKey: (id: string, name: string, expiresInDays: number) =>
+    request<{ token: ApiToken; secret: string }>('POST', `/api/v1/agents/${encodeURIComponent(id)}/tokens`, { name, expiresInDays }),
   deleteAgentToken: (id: string, tokenId: string) => request<void>('DELETE', `/api/v1/agents/${encodeURIComponent(id)}/tokens/${encodeURIComponent(tokenId)}`),
   /** The owner's A2A delegation switch (a2a-dispatch): off by default. */
   getA2ASetting: () => request<{ enabled: boolean }>('GET', '/api/v1/settings/a2a'),

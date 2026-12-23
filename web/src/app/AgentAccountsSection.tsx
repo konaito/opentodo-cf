@@ -4,7 +4,7 @@ import { SecretReveal } from './TokensSection'
 import { api, ApiError } from '../lib/api'
 import { useLoaded } from '../lib/useLoaded'
 import { useAction } from '../lib/useAction'
-import type { A2AConnection, AgentAccount } from '../lib/types'
+import type { A2AConnection, AgentAccount, AgentAccounts } from '../lib/types'
 import { type ApiToken, connectionSnippet } from '../lib/assistants'
 import { useMemberships, useProjects } from '../lib/localData'
 import type { ProjectRole } from '../lib/types'
@@ -12,6 +12,7 @@ import { t } from '../lib/i18n'
 import { cardCopy, rowCopy } from '../lib/settingsCopy'
 import { formatInstant } from '../lib/dates'
 import { useOnline } from '../lib/online'
+import { AgentAccessSection } from './AgentAccessSection'
 import { AiAccessLine } from './AiAccessLine'
 import { loadAiAccess, useAiAccess } from '../lib/aiAccess'
 
@@ -579,5 +580,8 @@ export function AgentAccountsSection({ connected, isOwner }: { connected: boolea
 /** Settings → AI → Agent accounts. */
 export function AgentAccountsPage({ isOwner }: { isOwner: boolean }) {
   const connected = useOnline()
+  const accounts = useLoaded(() => api.listAgents(), [], { initial: null as AgentAccounts | null, when: connected })
+  if (connected && !accounts.data && !accounts.error) return null
+  if (accounts.data?.access) return <AgentAccessSection accounts={accounts.data} connected={connected} />
   return <AgentAccountsSection connected={connected} isOwner={isOwner} />
 }

@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Verifies OpenTodo's Workers edition: edge checks with curl, then a browser
 # journey (Access login, first-run setup, quick add, reload, service worker).
-# usage: verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent]
+# usage: verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent|agents]
 # Exit: 0 every check passed, 1 a check failed, 2 the run could not start.
 set -uo pipefail
 
-usage() { echo "usage: $0 <prod|local> [all|doctor|edge|browser|my-turn|urgent]" >&2; }
+usage() { echo "usage: $0 <prod|local> [all|doctor|edge|browser|my-turn|urgent|agents]" >&2; }
 target=${1:-}
 mode=${2:-all}
 case $target in prod|local) ;; *) usage; exit 2 ;; esac
-case $mode in all|doctor|edge|browser|my-turn|urgent) ;; *) usage; exit 2 ;; esac
+case $mode in all|doctor|edge|browser|my-turn|urgent|agents) ;; *) usage; exit 2 ;; esac
 
 [[ $mode == urgent && $target != local ]] && { echo 'urgent creates and completes tasks: local only' >&2; exit 2; }
+[[ $mode == agents && $target != local ]] && { echo 'agents makes an agent, its key and tasks: local only' >&2; exit 2; }
 [[ $mode == my-turn && $target != local ]] && { echo 'my-turn runs against the fake observation: local only' >&2; exit 2; }
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -54,6 +55,8 @@ expect_email=""
 browser_open=0
 in_app=0
 skipped_setup=0
+agent_client=verify-agent.access
+agent_name='Night watch'
 
 say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$log" >&2; }
 json_or_string() { [[ -n $1 ]] && jq . >/dev/null 2>&1 <<<"$1" && printf '%s' "$1" || jq -Rn --arg s "$1" '$s'; }
@@ -103,6 +106,7 @@ launch_local() {
     fake_env=$(cat "$secrets/fake.json")
     while IFS= read -r line; do connect+=("$line"); done < <(jq -r 'to_entries[] | "\(.key)=\(.value)"' <<<"$fake_env")
   fi
+  [[ $mode == agents ]] && connect+=("AGENT_CLIENT_IDS=$agent_client")
   (cd "$repo/worker" && export "${connect[@]:-OTCF_UNCONNECTED=1}" && PORT=$port DEV_ACCESS_EMAIL=$expect_email exec node scripts/dev.mjs) >"$out/dev-server.log" 2>&1 &
   dev_pid=$!
   base="http://127.0.0.1:$port"
@@ -517,6 +521,156 @@ urgent() {
   wait_app
 }
 
+# as_agent <method> <path> [json] [client id]: sets st and leaves the answer in $secrets/a
+as_agent() {
+  local args=(-s -m 30 -o "$secrets/a" -w '%{http_code}' -X "$1" -H "CF-Access-Client-Id: ${4:-$agent_client}" -H 'Content-Type: application/json')
+  [[ -s "$secrets/agent-key" ]] && args+=(-H @"$secrets/agent-key")
+  [[ -n ${3:-} ]] && args+=(-d "$3")
+  st=$(curl "${args[@]}" "$base$2")
+}
+expect_agents() {
+  local id=$1 name=$2 want=$3 seen
+  for _ in 1 2 3; do
+    seen=$(page agents.js "$(jq -cn --arg p "$title" --arg m "$agent_name" --argjson w "$want" '{prefix: $p, madeBy: $m, want: $w}')")
+    jq -e '.asExpected' >/dev/null 2>&1 <<<"$seen" && break
+  done
+  echo "$seen" >"$out/$id.json"
+  if jq -e '.asExpected and (.overflow | not) and .markup == 0' >/dev/null 2>&1 <<<"$seen"; then pass=true; else pass=false; fi
+  record "$id" "$pass" "agents: $name" "$seen"
+}
+expect_answers() {
+  local id=$1 name=$2 got=$3 want=$4
+  if [[ $got == "$want" ]]; then pass=true; else pass=false; fi
+  record "$id" "$pass" "agents: $name" "$(jq -cn --arg g "$got" --arg w "$want" '{got: $g, want: $w}')"
+}
+
+agents() {
+  local theirs made memo got name method path body width
+  ab set viewport 1280 800 >/dev/null 2>>"$log"
+  browser_open=1
+  ab open "$base" >/dev/null 2>>"$log"
+  wait_app
+  in_app=1
+  page prefs.js >"$out/prefs-before.json"
+  ab wait '[data-setup-skip]' --timeout 20000 >/dev/null 2>>"$log"
+  ab click '[data-setup-skip]' >/dev/null 2>>"$log" && skipped_setup=1
+  ab wait --fn "!document.querySelector('[data-setup]')" --timeout 20000 >/dev/null 2>>"$log"
+
+  as_agent GET /api/v1/agent/tasks
+  expect_answers G1 "the service token without a key gets nothing" "$st" 401
+  ab open "$base/settings/ai/agents" >/dev/null 2>>"$log"
+  ab wait '[data-agent-new]' --timeout 20000 >/dev/null 2>>"$log"
+  shot g2-1280-none
+  ab click '[data-agent-new]' >/dev/null 2>>"$log"
+  ab fill '[data-testid=new-agent] input' "$agent_name" >/dev/null 2>>"$log" && ab press Enter >/dev/null 2>>"$log"
+  ab wait '[data-agent-new-key]' --timeout 10000 >/dev/null 2>>"$log"
+  ab click '[data-agent-new-key]' >/dev/null 2>>"$log"
+  ab wait '[data-agent-secret] code' --timeout 10000 >/dev/null 2>>"$log"
+  (umask 077; printf 'document.querySelector("[data-agent-secret] code").textContent' | ab eval --stdin 2>/dev/null | jq -r '"X-OpenTodo-Agent-Key: \(.)"' >"$secrets/agent-key")
+  expect_agents G2 "Settings makes an agent and a key, shown once" "{\"agents\":[\"$agent_name\"],\"keys\":1,\"secretShown\":true}"
+  ab reload >/dev/null 2>>"$log"
+  ab wait '[data-agent-row] button' --timeout 20000 >/dev/null 2>>"$log"
+  ab click '[data-agent-row] button' >/dev/null 2>>"$log"
+  expect_agents G2-again "opened again, the key is listed and its value is not" '{"keys":1,"secretShown":false}'
+  ab press Escape >/dev/null 2>>"$log"
+  for width in 1280 390; do
+    ab set viewport "$width" 844 >/dev/null 2>>"$log"
+    ab wait 600 >/dev/null 2>>"$log"
+    shot "g2-$width-list"
+    ab click '[data-agent-row] button' >/dev/null 2>>"$log"
+    ab wait '[data-agent-keys]' --timeout 10000 >/dev/null 2>>"$log"
+    ab wait 600 >/dev/null 2>>"$log"
+    shot "g2-$width-agent"
+    ab press Escape >/dev/null 2>>"$log"
+  done
+  ab set viewport 1280 800 >/dev/null 2>>"$log"
+
+  theirs=$(urgent_task theirs '{"priority":3}')
+  ab open "$base/urgent" >/dev/null 2>>"$log"
+  ab wait '[data-empty-state="urgent"]' --timeout 20000 >/dev/null 2>>"$log"
+  as_agent POST /api/v1/agent/tasks "$(jq -cn --arg t "$title made" '{title: $t, priority: 1}')"
+  made=$(jq -r '.id // empty' "$secrets/a")
+  expect_answers G3 "curl adds an urgent task" "$st" 201
+  expect_agents G3-screen "the open Urgent list shows it with the agent's name" "{\"rows\":[{\"title\":\"made\",\"agent\":\"$agent_name\"}]}"
+  as_agent POST "/api/v1/agent/tasks/$theirs/urgent"
+  expect_answers G4 "curl marks a person's task urgent" "$st $(jq -r .priority "$secrets/a")" "200 1"
+  expect_agents G4-screen "it joins the open Urgent list" "{\"rows\":[{\"title\":\"made\",\"agent\":\"$agent_name\"},{\"title\":\"theirs\",\"agent\":null}]}"
+  shot g4-1280-urgent
+
+  memo='Disk is **91%** full <img src=x onerror=alert(1)> [log](javascript:void)'
+  as_agent POST "/api/v1/agent/tasks/$theirs/comments" "$(jq -cn --arg b "$memo" '{body: $b}')"
+  expect_answers G5 "curl adds a comment" "$st" 201
+  for width in 1280 390; do
+    ab set viewport "$width" 844 >/dev/null 2>>"$log"
+    ab open "$base/task/$theirs" >/dev/null 2>>"$log"
+    expect_agents "G5-$width" "the task shows the comment under the agent's name, cleaned, at $width px" "{\"memos\":[{\"author\":\"$agent_name\",\"text\":\"Disk is 91% full <img src=x onerror=alert(1)> log\"}]}"
+    shot "g5-$width-comment"
+    if [[ $width == 1280 ]]; then
+      ab eval "(async () => { for (const b of document.querySelectorAll('[aria-haspopup=menu]')) { if (!b.querySelector('svg') || b.closest('[data-sidebar-primary], aside, nav, article')) continue; b.click(); await new Promise((r) => setTimeout(r, 300)); if (document.querySelector('[data-open-history]')) return; b.click(); } })()" >/dev/null 2>>"$log"
+      ab wait '[data-open-history]' --timeout 5000 >/dev/null 2>>"$log"
+      ab click '[data-open-history]' >/dev/null 2>>"$log"
+      expect_agents G5-history "Version history names the agent that made it urgent" '{"history":true}'
+      shot g5-1280-history
+    fi
+    ab open "$base/task/$made" >/dev/null 2>>"$log"
+    expect_agents "G6-$width" "the task it made says who added it, at $width px" '{"madeBy":true}'
+    shot "g6-$width-made"
+    ab open "$base/urgent" >/dev/null 2>>"$log"
+    expect_agents "G6-$width-list" "the list names it on the task it made only, at $width px" "{\"rows\":[{\"title\":\"made\",\"agent\":\"$agent_name\"},{\"title\":\"theirs\",\"agent\":null}]}"
+    shot "g6-$width-list"
+  done
+  ab set viewport 1280 800 >/dev/null 2>>"$log"
+
+  got=""
+  while read -r name method path body; do
+    as_agent "$method" "$path" "$body"
+    got+="$name:$st "
+  done <<REFUSED
+complete PATCH /api/v1/agent/tasks/$made {"completed_at":1}
+delete DELETE /api/v1/agent/tasks/$made
+lower POST /api/v1/agent/tasks/$made/urgent {"priority":4}
+extra POST /api/v1/agent/tasks {"title":"x","completed_at":1}
+rest-complete PATCH /api/v1/tasks/$made {"completed_at":1}
+rest-delete DELETE /api/v1/tasks/$made
+sync POST /api/v1/sync {"device":"d","cursor":0,"ops":[]}
+export GET /api/v1/export
+my-turn GET /api/v1/my-turn
+agents GET /api/v1/agents
+REFUSED
+  expect_answers G7 "completing, deleting, lowering, unknown fields and every other address are refused" "$got" \
+    "complete:403 delete:403 lower:400 extra:400 rest-complete:403 rest-delete:403 sync:403 export:403 my-turn:403 agents:403 "
+  as_agent GET /api/v1/agent/tasks '' other.access
+  expect_answers G7-client "another service token is refused with the same key" "$st" 403
+  as_agent GET "/api/v1/agent/tasks/$made"
+  expect_answers G7-after "the task is still open and unchanged" "$(jq -r '"\(.title == $t) \(.completed_at) \(.priority)"' --arg t "$title made" "$secrets/a")" "true null 1"
+
+  ab open "$base/settings/ai/agents" >/dev/null 2>>"$log"
+  ab wait '[data-agent-row] button' --timeout 20000 >/dev/null 2>>"$log"
+  ab click '[data-agent-row] button' >/dev/null 2>>"$log"
+  ab wait '[data-agent-toggle]' --timeout 10000 >/dev/null 2>>"$log"
+  got=""
+  for name in stopped again; do
+    ab click '[data-agent-toggle]' >/dev/null 2>>"$log"
+    ab wait 1500 >/dev/null 2>>"$log"
+    as_agent GET /api/v1/agent/tasks
+    got+="$name:$st "
+  done
+  ab click '[data-agent-delete]' >/dev/null 2>>"$log"
+  ab wait '[data-testid=confirm-dialog]' --timeout 10000 >/dev/null 2>>"$log"
+  shot g8-delete
+  ab eval "[...document.querySelectorAll('[data-testid=confirm-dialog] button')].at(-1)?.click()" >/dev/null 2>>"$log"
+  ab wait 1500 >/dev/null 2>>"$log"
+  as_agent GET /api/v1/agent/tasks
+  got+="deleted:$st"
+  expect_answers G8 "stopping, starting and deleting the agent count from the next request" "$got" "stopped:401 again:200 deleted:401"
+  ab open "$base/urgent" >/dev/null 2>>"$log"
+  expect_agents G8-stays "its task keeps the agent's name after that" "{\"rows\":[{\"title\":\"made\",\"agent\":\"$agent_name\"},{\"title\":\"theirs\",\"agent\":null}]}"
+  if grep -rqF "$(sed 's/^[^:]*: //' "$secrets/agent-key")" "$out"; then pass=false; else pass=true; fi
+  record G9 "$pass" "agents: the key is in no log or evidence of this run" null
+  ab open "$base" >/dev/null 2>>"$log"
+  wait_app
+}
+
 cleanup_browser() {
   [[ $browser_open == 1 ]] || return 0
   if [[ $in_app != 1 ]]; then ab close >/dev/null 2>&1; return 0; fi
@@ -600,4 +754,5 @@ doctor || exit 2
 [[ $mode == all || $mode == browser ]] && browser
 [[ $mode == my-turn ]] && my_turn
 [[ $mode == urgent ]] && urgent
+[[ $mode == agents ]] && agents
 exit 0

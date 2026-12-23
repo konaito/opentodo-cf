@@ -12,7 +12,7 @@ const TEAM_DOMAIN = 'https://example.cloudflareaccess.com';
 const AUD_TAG = 'local-dev-access-aud';
 const DEV_EMAIL = process.env.DEV_ACCESS_EMAIL || 'dev@example.com';
 const connections = Object.fromEntries(
-  ['OBSERVATION_URL', 'YONABE_URL', 'OBSERVATION_CLIENT_ID', 'OBSERVATION_CLIENT_SECRET', 'ACCESS_ALLOWED_EMAILS', 'SOURCE_URL']
+  ['OBSERVATION_URL', 'YONABE_URL', 'OBSERVATION_CLIENT_ID', 'OBSERVATION_CLIENT_SECRET', 'ACCESS_ALLOWED_EMAILS', 'SOURCE_URL', 'AGENT_CLIENT_IDS']
     .filter((name) => process.env[name])
     .map((name) => [name, process.env[name]]),
 );
@@ -108,7 +108,8 @@ async function start() {
   const port = Number(process.env.PORT || 8787);
   const proxy = http.createServer(async (req, res) => {
     try {
-      const jwt = await new SignJWT({ email: DEV_EMAIL, sub: `dev_${DEV_EMAIL}` })
+      const serviceToken = req.headers['cf-access-client-id'];
+      const jwt = await new SignJWT(serviceToken ? { common_name: serviceToken, sub: '' } : { email: DEV_EMAIL, sub: `dev_${DEV_EMAIL}` })
         .setProtectedHeader({ alg: 'RS256', kid: 'local-dev-1' })
         .setIssuer(TEAM_DOMAIN)
         .setAudience(AUD_TAG)
