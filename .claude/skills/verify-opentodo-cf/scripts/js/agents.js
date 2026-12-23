@@ -3,7 +3,7 @@ const look = () => ({
   rows: [...document.querySelectorAll('li[data-task-id]')]
     .map((li) => ({
       title: li.querySelector('[data-row-title]')?.textContent.trim() ?? '',
-      agent: li.querySelector('[data-agent-made] [data-origin-text]')?.textContent.trim() ?? null,
+      agent: li.querySelector('[data-agent-made] [data-origin-text], [data-fact=agent] .truncate')?.textContent.trim() ?? null,
     }))
     .filter((row, i, all) => row.title.startsWith(P.prefix) && all.findIndex((other) => other.title === row.title) === i)
     .map((row) => ({ ...row, title: row.title.slice(P.prefix.length).trim() }))

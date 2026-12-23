@@ -616,7 +616,7 @@ agents() {
     expect_agents "G6-$width" "the task it made says who added it, at $width px" '{"madeBy":true}'
     shot "g6-$width-made"
     ab open "$base/urgent" >/dev/null 2>>"$log"
-    ab wait 'li[data-task-id]' --timeout 20000 >/dev/null 2>>"$log"
+    expect_agents "G6-$width-list" "the list names it on the task it made only, at $width px" "{\"rows\":[{\"title\":\"made\",\"agent\":\"$agent_name\"},{\"title\":\"theirs\",\"agent\":null}]}"
     shot "g6-$width-list"
   done
   ab set viewport 1280 800 >/dev/null 2>>"$log"

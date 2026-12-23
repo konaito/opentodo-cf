@@ -78,6 +78,27 @@ describe('a phone row', () => {
     expect(factsOf(task({ due: { date: '2026-10-12' } }), undefined, of)[0].text).not.toBe('Yesterday')
   })
 
+  describe('the agent that made the task (agent-access)', () => {
+    const made = { agent_name: 'Night watch' }
+
+    it('ends the facts, named in full, and a task a person made has none', () => {
+      const facts = factsOf(task({ due: { date: '2026-10-20' }, project_id: work.id, ...made }), undefined, { ...of, project: work, labels: [{ id: 'l1', name: 'store' } as Label] })
+      expect(facts.map((f) => f.id)).toEqual(['due', 'project', 'labels', 'agent'])
+      expect(facts[3]).toMatchObject({ text: 'Night watch', icon: 'bot', label: 'Added by Night watch' })
+      expect(factsOf(task(made), undefined, of).map((f) => f.id)).toEqual(['agent'])
+      for (const agent_name of [undefined, null, '']) expect(factsOf(task({ agent_name } as Partial<Task>), undefined, of)).toEqual([])
+    })
+
+    it('keeps its place when the row already has four facts', () => {
+      const facts = factsOf(task({ due: { date: '2026-10-12' }, recurrence: 'every month', project_id: work.id, ...made }), undefined, full)
+      expect(facts.map((f) => f.id)).toEqual(['due', 'subtasks', 'repeat', 'agent'])
+    })
+
+    it('goes with the origin in Show on rows, as on the desktop row', () => {
+      expect(factsOf(task(made), undefined, { ...of, hidden: ['origin'] })).toEqual([])
+    })
+  })
+
   describe('labels and Show on rows (phone-row-labels)', () => {
     const lbl = (id: string, name: string, deleted_at: number | null = null) => ({ id, name, deleted_at }) as Label
     const labels = [lbl('l1', 'store'), lbl('l2', 'gone', 5), lbl('l3', 'errand')]

@@ -111,6 +111,15 @@ describe('DO SQLite rows read and written per request (workerd cursor counters)'
     expect(res.rejected).toEqual(['limit_ops_total', 'limit_ops_total']);
   });
 
+  it('stops an agent at four fifths of the limit, whole writes only, and a person at the limit', async () => {
+    await seed('limit-agent', 7);
+    const asAgent = (ops: WireOp[]) => call<Measured>('limit-agent', 'measuredApplyBatch', { userId: 'u1', ops, nowMs: Date.now(), maxOpsTotal: 10, fromAgent: true, strict: true });
+    expect(await asAgent(titleOps('two', 2))).toMatchObject({ applied: 0, rowsWritten: 0 });
+    expect((await asAgent(titleOps('one', 1))).applied).toBe(1);
+    expect(await asAgent(titleOps('more', 1))).toMatchObject({ applied: 0, rowsWritten: 0 });
+    expect(await apply('limit-agent', titleOps('person', 3), 10)).toMatchObject({ applied: 2, rejected: ['limit_ops_total'] });
+  });
+
   it('writes at most 10 rows for one new op (ops, scope_fields, sync_events and their indexes)', async () => {
     const res = await apply('write-amp', [
       { id: 'w1', entity: 'task', entityId: 'tw', field: 'title', value: 'x', ts: T0, device: 'devA' },

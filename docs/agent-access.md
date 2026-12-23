@@ -19,10 +19,12 @@ Then open Settings → AI → Agent accounts, choose **New agent**, then **New t
 
 ## See what it did
 
-A task it added shows its name in the list and in the task's details. In a phone's list the name is left out; open the task to see it. A comment it added has its name and an Agent badge, and you can delete it but not edit it. When it marks your task urgent, Version history names it.
+A task it added shows its name in the list, under the title on a phone, and in the task's details. A comment it added has its name and an Agent badge, and you can delete it but not edit it. When it marks your task urgent, Version history names it.
 
 ## Stop it
 
 **Revoke** ends one key, **Disable** stops the agent until you reactivate it, and **Delete** removes it. Each counts from its next request. What it added stays, with its name.
+
+Agents can fill 80% of the changes your account can store (`limits.opsPerUser`). Past that they are refused and the rest stays yours to write.
 
 An account with end-to-end encryption has no agents, because the server cannot read its tasks.

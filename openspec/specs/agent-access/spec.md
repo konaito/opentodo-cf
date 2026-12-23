@@ -28,18 +28,22 @@ A request SHALL need a verified Access service token whose Client ID is in `acce
 - **THEN** the request is refused with 403
 
 ### Requirement: The agent's name
-A task and a comment an agent made SHALL show its name. The name SHALL be written by the agent routes only, refused from sync and REST on creation and on change, and stay after the agent is deleted. A person SHALL NOT be offered to edit an agent's comment. The task's version history SHALL name the agent that changed its priority.
+A task and a comment an agent made SHALL show its name, in a phone's list too, where it stands in the line under the title. The name SHALL be written by the agent routes only, refused from sync and REST on creation and on change, and stay after the agent is deleted. A person SHALL NOT be offered to edit an agent's comment. The task's version history SHALL name the agent that changed its priority.
 
 #### Scenario: A forged name
 - **WHEN** a device syncs a task with `agent_name`
 - **THEN** that field is rejected and the rest is applied
 
 ### Requirement: Limits for an agent
-An agent SHALL be refused with 429 and `Retry-After` past 60 requests a minute or 200 writes a day, also when requests arrive at the same time, and with 413 past 64 KB. A refused request SHALL write nothing. The rows a list reads SHALL NOT grow with the number of tasks.
+An agent SHALL be refused with 429 and `Retry-After` past 60 requests a minute or 200 writes a day, also when requests arrive at the same time, and with 413 past 64 KB. It SHALL be refused with 409 when its write would take the owner's account past 80% of `limits.opsPerUser`; the rest is kept for the person, whose own limit does not change. A refused request SHALL write nothing. The rows a list reads SHALL NOT grow with the number of tasks.
 
 #### Scenario: At the limit
 - **WHEN** an agent sends its 61st request in a minute
 - **THEN** it is refused and nothing is written
+
+#### Scenario: The person's share
+- **WHEN** an agent creates a task and the account has 80% of its changes stored
+- **THEN** the agent gets 409 and nothing is written, and the person can still add a task
 
 ### Requirement: Repeated requests
 A creation with an `Idempotency-Key` SHALL make one thing. The same key and content SHALL return it, other content SHALL be refused with 409, and what a person deleted SHALL NOT be made again. A key SHALL say nothing about another agent's.

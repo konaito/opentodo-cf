@@ -93,6 +93,8 @@ export interface ExtractedScopeData {
 
 const enc = new TextEncoder();
 
+export const AGENT_SHARE_OF_OPS = 0.8;
+
 export function initScopeTables(sql: SqlStorage): void {
   sql.exec(`
     CREATE TABLE IF NOT EXISTS ops (
@@ -218,7 +220,12 @@ export class ScopeStorage {
       const refusedOps: WireOp[] = [];
       const opsLimit = input.maxOpsTotal ?? 0;
       // seq is AUTOINCREMENT and never reused, so the live op count never exceeds the highest seq.
-      const mayReachOpsLimit = opsLimit > 0 && result.latestSeq + input.ops.length > opsLimit;
+      const mayPass = (limit: number) => opsLimit > 0 && result.latestSeq + input.ops.length > limit;
+      const agentLimit = Math.floor(opsLimit * AGENT_SHARE_OF_OPS);
+      if (input.fromAgent && mayPass(agentLimit) && this.getOpsCount() + input.ops.length > agentLimit) {
+        return { ...result, rejectedStrict: { op: input.ops[0], reason: 'limit_ops_total' } };
+      }
+      const mayReachOpsLimit = mayPass(opsLimit);
       let currentOps = mayReachOpsLimit ? this.getOpsCount() : 0;
 
       for (const rawOp of input.ops) {

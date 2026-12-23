@@ -147,8 +147,10 @@ export function AgentChip({ name }: { name: string }) {
   const label = t('Added by {name}', { name })
   return (
     <Tooltip label={label}>
-      <span data-agent-made className="mt-0.5 inline-flex max-w-40 min-w-0 shrink-0">
-        <ReadAs label={label}><span className={QUIET}><Icon name="bot" size="xs" /><span className="truncate" data-origin-text>{name}</span></span></ReadAs>
+      <span data-agent-made className={`relative mt-0.5 ${QUIET}`}>
+        <Icon name="bot" size="xs" />
+        <span aria-hidden className="truncate" data-origin-text>{name}</span>
+        <span className="sr-only">{label}</span>
       </span>
     </Tooltip>
   )

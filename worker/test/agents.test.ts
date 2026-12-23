@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { startWorker, type TestWorker } from './fixtures/startWorker.ts';
 
 const AGENT_CLIENT = 'agents.access';
@@ -41,13 +41,13 @@ interface SyncedOp {
   device: string;
 }
 
-async function syncedOps(jwt = alice): Promise<SyncedOp[]> {
+async function syncedOps(jwt = alice, from = worker): Promise<SyncedOp[]> {
   const ops: SyncedOp[] = [];
   const device = `screen-${crypto.randomUUID()}`;
   let cursor = 0;
   let more = true;
   while (more) {
-    const { json } = await worker.call('/api/v1/sync', { jwt, body: { device, cursor, ops: [] } });
+    const { json } = await from.call('/api/v1/sync', { jwt, body: { device, cursor, ops: [] } });
     ops.push(...json.ops);
     cursor = json.cursor;
     more = json.hasMore;
@@ -529,5 +529,69 @@ describe('with the kill switch on', () => {
     } finally {
       await paused.stop();
     }
+  });
+});
+
+describe('the changes an account may store', () => {
+  const LIMIT = 100;
+  const FOR_AGENTS = 80;
+  let small: TestWorker;
+  let person: string;
+  let key: string;
+
+  const write = (path: string, body?: object, headers = {}) => small.call(`/api/v1/agent/${path}`, { jwt: service, key, method: 'POST', body, headers });
+  const personWrites = (path: string, body: object) => small.call(`/api/v1/${path}`, { jwt: person, body });
+  const stored = async () => (await syncedOps(person, small)).length;
+
+  async function fillAsAgent() {
+    for (let i = 0; i < LIMIT; i++) {
+      const made = await write('tasks', { title: `Filler ${i}`, description: 'x' }, { 'Idempotency-Key': `filler-${i}` });
+      if (made.status !== 201) return { made, count: i };
+    }
+    throw new Error('the agent was never refused');
+  }
+
+  beforeEach(async () => {
+    small = await startWorker('agents-small', { AGENT_CLIENT_IDS: AGENT_CLIENT, MAX_OPS_PER_USER: String(LIMIT), ACCESS_ALLOWED_EMAILS: 'alice@example.com,bob@example.com' });
+    person = await small.person('alice@example.com');
+    service = await small.service(AGENT_CLIENT);
+    await small.call('/api/v1/me', { jwt: person });
+    const { id } = (await personWrites('agents', { name: 'Night watch' })).json;
+    key = (await personWrites(`agents/${id}/tokens`, { name: 'cron' })).json.secret;
+  });
+  afterEach(async () => {
+    await small.stop();
+    service = await worker.service(AGENT_CLIENT);
+  });
+
+  it('leaves a fifth of them to the person, and says so', async () => {
+    const theirs = (await personWrites('tasks', { title: 'By a person' })).json.id;
+    const { made: refused, count } = await fillAsAgent();
+    expect([refused.status, refused.json.error.code]).toEqual([409, 'limit_ops_total']);
+    expect(refused.json.error.message).toMatch(/80%.*kept for the person/);
+
+    const full = await stored();
+    expect(full).toBeLessThanOrEqual(FOR_AGENTS);
+    const titles = (await syncedOps(person, small)).filter((op) => op.field === 'title').map((op) => op.value);
+    expect(titles).not.toContain(`Filler ${count}`);
+
+    expect((await write('tasks', { title: 'Filler 0', description: 'x' }, { 'Idempotency-Key': 'filler-0' })).status).toBe(200);
+    while ((await stored()) < FOR_AGENTS) expect((await personWrites('sync', { device: 'phone', cursor: 0, ops: [{ id: crypto.randomUUID(), entity: 'task', entityId: theirs, field: 'title', value: 'Edited', ts: Date.now(), device: 'phone' }] })).json.rejected).toEqual([]);
+    expect((await write(`tasks/${theirs}/urgent`)).status).toBe(409);
+    expect((await write(`tasks/${theirs}/comments`, { body: 'x' })).status).toBe(409);
+    expect(await stored()).toBe(FOR_AGENTS);
+
+    expect((await personWrites('tasks', { title: 'Still mine to write' })).status).toBe(201);
+    expect(await stored()).toBeGreaterThan(FOR_AGENTS);
+  });
+
+  it('is counted for the personal tasks of someone who also shares, and has no limit inside the shared project', async () => {
+    await small.call('/api/v1/me', { jwt: await small.person('bob@example.com') });
+    const project = (await personWrites('projects', { name: 'Shared' })).json.id;
+    expect((await personWrites(`projects/${project}/members`, { email: 'bob@example.com', role: 'editor' })).status).toBeLessThan(300);
+    expect((await fillAsAgent()).made.status).toBe(409);
+    expect((await personWrites('tasks', { title: 'Still mine to write' })).status).toBe(201);
+
+    for (let i = 0; i < 20; i++) expect((await write('tasks', { title: `Shared ${i}`, project_id: project })).status).toBe(201);
   });
 });

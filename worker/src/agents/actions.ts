@@ -1,4 +1,4 @@
-import type { ScanPosition } from '../do/scopeStorage.ts';
+import { AGENT_SHARE_OF_OPS, type ScanPosition } from '../do/scopeStorage.ts';
 import { listUserProjectAccess } from '../directory.ts';
 import { createSyncOpsForCreate, getProjectScopeStub, getUserSyncStub, SyncCoordinator } from '../sync/coordinator.ts';
 import { AGENT_DEVICE_PREFIX } from '../sync/schema.ts';
@@ -219,7 +219,7 @@ export class AgentActions {
 
   private refusedWrite({ reason, detail }: { reason: string; detail?: string }) {
     if (reason === 'forbidden') return refuse(403, 'forbidden', 'the owner of the key cannot write here');
-    if (reason === 'limit_ops_total') return refuse(409, reason, 'the account has reached its limit of changes');
+    if (reason === 'limit_ops_total') return refuse(409, reason, `agents may fill ${AGENT_SHARE_OF_OPS * 100}% of the changes this account can store, and that is full; the rest is kept for the person. The operator can raise limits.opsPerUser`);
     return refuse(400, reason, detail ?? reason);
   }
 }
