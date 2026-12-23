@@ -1,0 +1,1 @@
+- **The Workers edition shows only what it can do, and installs behind Cloudflare Access.** Settings, buttons and pages that failed because the server lacks them are gone, and their addresses open a page that works. The browser can read the app's manifest again, so the app can be added to the home screen. Nothing changes with the Go server.

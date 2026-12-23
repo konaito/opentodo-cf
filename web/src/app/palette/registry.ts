@@ -64,7 +64,8 @@ import { canRecord } from '../../lib/voice/support'
 import { noteAssistantCommands } from '../notes/noteAssistant'
 import { FEATURES, featureName, featureOffered, type FeatureId } from '../../lib/features'
 import { isAvailable } from '../../lib/unavailable'
-import { ROUTE_FEATURES, routeOffered } from '../screens'
+import { routeOffered } from '../routeParts'
+import { ROUTE_FEATURES } from '../screens'
 
 /** What the registry needs to know about the screen the palette was opened on. */
 export interface PaletteContext {
