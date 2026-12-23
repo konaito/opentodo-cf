@@ -8,6 +8,7 @@
     "check:config": "node void.config.ts",
     "build": "node void.config.ts && node scripts/stage-web.mjs && vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "endpoints": "node scripts/endpoints.mjs",
     "dev": "node scripts/dev.mjs",
     "test": "vitest run -c vitest.config.ts",
     "postinstall": "OPENTODO_CONFIG=opentodo.config.example.json void prepare"

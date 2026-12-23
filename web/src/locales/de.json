@@ -7210,6 +7210,7 @@
   "Applies to everyone on this server": "Gilt für alle auf diesem Server",
   "Copies of the whole server, where they go, and how to restore one.": "Kopien des ganzen Servers, wohin sie gehen und wie du eine wiederherstellst.",
   "How quick add reads what you type, and where new tasks go.": "Wie die Schnelleingabe liest, was du tippst, und wohin neue Aufgaben kommen.",
+  "A reminder appears only while OpenTodo is open.": "Eine Erinnerung erscheint nur, solange OpenTodo geöffnet ist.",
   "Reminders on this device and how notifications reach it.": "Erinnerungen auf diesem Gerät und wie Benachrichtigungen es erreichen.",
   "Rules for signing in and inviting people that apply to every account.": "Regeln für die Anmeldung und für Einladungen, die für jedes Konto gelten.",
   "The assistant inside OpenTodo: its provider, your consent and what it may do.": "Der Assistent in OpenTodo: sein Anbieter, deine Zustimmung und was er tun darf.",

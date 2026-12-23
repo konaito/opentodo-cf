@@ -4457,6 +4457,7 @@
   "Reminders": "Påminnelser",
   "Reminders are scheduled on this phone and shown without a push service.": "Påminnelser schemaläggs på den här telefonen och visas utan push-tjänst.",
   "Reminders may arrive a few minutes late.": "Påminnelser kan komma några minuter sent.",
+  "A reminder appears only while OpenTodo is open.": "En påminnelse visas bara medan OpenTodo är öppet.",
   "Reminders on this device and how notifications reach it.": "Påminnelser på den här enheten och hur aviseringar når den.",
   "Reminders when you arrive at or leave a place. Your position stays on the phone.": "Påminnelser när du kommer till eller lämnar en plats. Din position stannar på telefonen.",
   "Remote agent token": "Fjärragentens token",

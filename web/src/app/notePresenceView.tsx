@@ -6,6 +6,7 @@ import { Plugin, PluginKey } from 'prosemirror-state'
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view'
 import { useEffect, useMemo } from 'react'
 import { t } from '../lib/i18n'
+import { isAvailable } from '../lib/unavailable'
 import { CONTEXT_CHARS, joinNote, locateCaret, usePresence, type CaretState, type PresentClient } from '../lib/notePresence'
 import { Avatar, avatarHue } from '../ui'
 import { useMembershipMap } from '../lib/localData'
@@ -120,7 +121,7 @@ export function useNotePresence(view: { readonly current: EditorView | null }, n
   // Your own other tabs and devices are not someone else.
   const others = useMemo(() => all.filter((c) => c.user_id !== me), [all, me])
   useEffect(() => {
-    if (!noteId || !shared) return
+    if (!noteId || !shared || !isAvailable('note-presence')) return
     const handle = joinNote(noteId)
     const mover = (v: EditorView) => { if (v === view.current && v.hasFocus()) handle.move(caretOf(v.state.doc, v.state.selection.head)) }
     movers.add(mover)

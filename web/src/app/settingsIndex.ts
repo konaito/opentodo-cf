@@ -7,6 +7,7 @@ import { getHosted } from '../lib/hosted'
 import { t } from '../lib/i18n'
 import { SETTINGS_COPY, type CardCopyEntry, type CopyText, type SettingsCopyId } from '../lib/settingsCopy'
 import type { User } from '../lib/types'
+import { isAvailable, type Part } from '../lib/unavailable'
 import { prepare, prepareQuery } from '../ui'
 import { navigate, type Route, type SettingsSectionId } from './router'
 import { resolveSection, SETTINGS_SECTIONS, type SettingsSection, visiblePages, visibleSections } from './settingsSections'
@@ -28,6 +29,8 @@ export interface SettingsEntry {
   keywords?: string
   /** Who sees the row; the section's own visibility applies first. */
   visible?: (user: User) => boolean
+  /** What the server must have for the entry to show (lib/unavailable). */
+  needs?: Part
   /** On a hosted service (multi-tenant-host): 'managed' rows belong to the operator and are hidden, 'only' rows exist only there. */
   hosted?: 'managed' | 'only'
 }
@@ -40,6 +43,10 @@ interface CardLocation {
   hosted?: 'managed' | 'only'
   keywords?: string
   rowAnchors?: Readonly<Record<string, string>>
+  needs?: Part
+  rowNeeds?: Readonly<Record<string, Part>>
+  /** The page that holds the card while this server lacks its own. */
+  otherwise?: string
   rowVisible?: Readonly<Record<string, (user: User) => boolean>>
   rowHosted?: Readonly<Record<string, 'managed' | 'only'>>
 }
@@ -68,6 +75,7 @@ export const CARD_LOCATIONS: Readonly<Record<SettingsCopyId, CardLocation | null
   features: {
     section: 'features', page: 'all',
     keywords: 'features switches toggles optional',
+    rowNeeds: { routines: 'routines' },
     rowAnchors: {
       habits: 'habits',
       sectors: 'time-sectors',
@@ -91,21 +99,21 @@ export const CARD_LOCATIONS: Readonly<Record<SettingsCopyId, CardLocation | null
   'features-work': { section: 'features', page: 'all', keywords: 'focus timer time tracking energy billing locations workspace turn on' },
   'features-notes': { section: 'features', page: 'all', keywords: 'notes habits mentions formatting workspace turn on' },
   invitations: { section: 'account', page: 'invitations', keywords: 'invite project workspace' },
-  session: { section: 'account', page: 'security', keywords: 'logout log out sign out' },
+  session: { section: 'account', page: 'security', rowNeeds: { connect: 'connected-apps' }, keywords: 'logout log out sign out' },
   'delete-account': { section: 'account', page: 'security', anchor: 'delete-account', keywords: 'delete account erase remove' },
-  password: { section: 'account', page: 'security' },
-  mfa: { section: 'account', page: 'security', keywords: '2fa totp mfa two factor' },
-  security: { section: 'account', page: 'security', keywords: 'webauthn passkey' },
-  linked: { section: 'account', page: 'security', keywords: 'sso oidc' },
-  e2ee: { section: 'account', page: 'security', keywords: 'e2ee passphrase recovery key' },
+  password: { section: 'account', page: 'security', needs: 'password' },
+  mfa: { section: 'account', page: 'security', needs: 'two-factor', keywords: '2fa totp mfa two factor' },
+  security: { section: 'account', page: 'security', needs: 'passkeys', keywords: 'webauthn passkey' },
+  linked: { section: 'account', page: 'security', needs: 'linked-accounts', keywords: 'sso oidc' },
+  e2ee: { section: 'account', page: 'security', needs: 'encryption', keywords: 'e2ee passphrase recovery key' },
   'app-lock': { section: 'account', page: 'security', keywords: 'android fingerprint face pin biometric privacy' },
-  activity: { section: 'account', page: 'security', keywords: 'sessions sign-ins' },
+  activity: { section: 'account', page: 'security', needs: 'account-activity', keywords: 'sessions sign-ins' },
   // Workspaces
   'workspaces-list': { section: 'workspaces', keywords: 'workspace team' },
   'workspace-identity': { section: 'workspaces', keywords: 'workspace name colour color' },
   'workspace-members': { section: 'workspaces' },
-  'workspace-groups': { section: 'workspaces' },
-  'workspace-invites': { section: 'workspaces' },
+  'workspace-groups': { section: 'workspaces', needs: 'workspace-groups' },
+  'workspace-invites': { section: 'workspaces', needs: 'workspace-invites' },
   'workspace-danger': { section: 'workspaces' },
   // Appearance
   appearance: {
@@ -152,7 +160,7 @@ export const CARD_LOCATIONS: Readonly<Record<SettingsCopyId, CardLocation | null
   'reminder-sound': { section: 'notifications', page: 'reminders', keywords: 'sound silent quiet mute vibrate notification' },
   notifications: { section: 'notifications', page: 'push', keywords: 'reminders push' },
   'location-reminders': { section: 'notifications', page: 'push', keywords: 'location place geofence arrive leave gps background phone android iphone' },
-  'app-badge': { section: 'notifications', page: 'push', keywords: 'badge count icon home screen today' },
+  'app-badge': { section: 'notifications', page: 'push', otherwise: 'reminders', keywords: 'badge count icon home screen today' },
   'routine-runs': { section: 'notifications', page: 'push', keywords: 'routine notification' },
   'notification-channels': { section: 'notifications', page: 'channels', keywords: 'ntfy pushover gotify webhook phone' },
   'email-digest': { section: 'notifications', page: 'digest', keywords: 'email summary review statistics' },
@@ -161,7 +169,7 @@ export const CARD_LOCATIONS: Readonly<Record<SettingsCopyId, CardLocation | null
   'add-position': { section: 'capture', page: 'quick-add', anchor: 'add-position', keywords: 'new tasks top bottom first last order position insert' },
   'quick-add-notification': { section: 'capture', page: 'quick-add', keywords: 'android notification' },
   'voice-settings': { section: 'capture', page: 'voice', keywords: 'dictation microphone' },
-  capture: { section: 'capture', page: 'browser', keywords: 'browser bookmarklet extension' },
+  capture: { section: 'capture', page: 'browser', rowNeeds: { extension: 'api-tokens' }, keywords: 'browser bookmarklet extension' },
   'email-inbox': { section: 'capture', page: 'email', keywords: 'mail inbox' },
   // About
   about: {
@@ -194,7 +202,7 @@ export const CARD_LOCATIONS: Readonly<Record<SettingsCopyId, CardLocation | null
   assistants: { section: 'ai', page: 'apps', keywords: 'mcp claude chatgpt cursor connected apps ai apps' },
   'agent-accounts': { section: 'ai', page: 'agents', keywords: 'agent agents bot a2a delegate delegation token' },
   // Data
-  data: { section: 'data', keywords: 'backup download json zip todoist things ticktick linear csv offline pending', rowVisible: { backups: owner }, rowHosted: { backups: 'managed', attachments: 'managed' } },
+  data: { section: 'data', rowNeeds: { import: 'import', backups: 'server-settings' }, keywords: 'backup download json zip todoist things ticktick linear csv offline pending', rowVisible: { backups: owner }, rowHosted: { backups: 'managed', attachments: 'managed' } },
   projects: { section: 'data', keywords: 'archive archived projects trash' },
   // People
   users: { section: 'people', page: 'users', keywords: 'admin deactivate reset password' },
@@ -239,6 +247,7 @@ function joinKeywords(...parts: (string | readonly string[] | undefined)[]): str
 }
 
 interface RawSettingsEntry extends Omit<SettingsEntry, 'label' | 'description'> {
+  otherwise?: string
   labelKey: string
   descriptionKey: string
 }
@@ -265,6 +274,8 @@ function buildRawIndex(): RawSettingsEntry[] {
         anchor: cardAnchor,
         ...(cardKw ? { keywords: cardKw } : {}),
         ...(loc.visible ? { visible: loc.visible } : {}),
+        ...(loc.needs ? { needs: loc.needs } : {}),
+        ...(loc.otherwise ? { otherwise: loc.otherwise } : {}),
         ...(loc.hosted ? { hosted: loc.hosted } : {}),
       })
     }
@@ -275,6 +286,7 @@ function buildRawIndex(): RawSettingsEntry[] {
       const rowKw = joinKeywords(row.keywords, cardKw)
       const rowAnchor = loc.rowAnchors?.[rowKey] ?? cardAnchor
       const rowVisible = loc.rowVisible?.[rowKey] ?? loc.visible
+      const rowNeeds = loc.rowNeeds?.[rowKey] ?? loc.needs
       const rowHosted = loc.rowHosted?.[rowKey] ?? loc.hosted
       out.push({
         section: loc.section,
@@ -286,6 +298,8 @@ function buildRawIndex(): RawSettingsEntry[] {
         anchor: rowAnchor,
         ...(rowKw ? { keywords: rowKw } : {}),
         ...(rowVisible ? { visible: rowVisible } : {}),
+        ...(rowNeeds ? { needs: rowNeeds } : {}),
+        ...(loc.otherwise ? { otherwise: loc.otherwise } : {}),
         ...(rowHosted ? { hosted: rowHosted } : {}),
       })
     }
@@ -295,7 +309,11 @@ function buildRawIndex(): RawSettingsEntry[] {
 
 const RAW_INDEX: readonly RawSettingsEntry[] = buildRawIndex()
 
-function materialize(r: RawSettingsEntry): SettingsEntry {
+const pageNeeds = new Map<string, Part | undefined>(SETTINGS_SECTIONS.flatMap((s) => (s.pages ?? []).map((p) => [`${s.id}/${p.id}`, p.needs] as const)))
+const pageOffered = (section: string, page: string | undefined) => !page || isAvailable(pageNeeds.get(`${section}/${page}`))
+
+function materialize(entry: RawSettingsEntry): SettingsEntry {
+  const r = pageOffered(entry.section, entry.page) ? entry : { ...entry, page: entry.otherwise }
   return {
     section: r.section,
     cardId: r.cardId,
@@ -316,7 +334,7 @@ export function visibleEntries(user: User): SettingsEntry[] {
   const order = new Map(sections.map((s, i) => [s.id, i]))
   const hosted = getHosted()
   const out = RAW_INDEX
-    .filter((e) => order.has(e.section) && (!e.visible || e.visible(user)) &&
+    .filter((e) => order.has(e.section) && (!e.visible || e.visible(user)) && isAvailable(e.needs) && (pageOffered(e.section, e.page) || !!e.otherwise) &&
       (e.hosted === 'managed' ? !hosted : e.hosted === 'only' ? hosted : true))
     .map(materialize)
   out.sort((a, b) => (order.get(a.section) ?? 99) - (order.get(b.section) ?? 99))

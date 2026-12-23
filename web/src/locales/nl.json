@@ -3958,6 +3958,7 @@
   "Reminder: {title}": "Herinnering: {title}",
   "Reminders": "Herinneringen",
   "Reminders are scheduled on this phone and shown without a push service.": "Herinneringen worden op deze telefoon gepland en zonder pushservice weergegeven.",
+  "A reminder appears only while OpenTodo is open.": "Een herinnering verschijnt alleen zolang OpenTodo open is.",
   "Reminders on this device and how notifications reach it.": "Herinneringen op dit apparaat en hoe notificaties het bereiken.",
   "Reminders when you arrive at or leave a place. Your position stays on the phone.": "Herinneringen wanneer je aankomt bij of vertrekt van een locatie. Je locatie blijft op de telefoon.",
   "Remove": "Verwijderen",

@@ -4,7 +4,7 @@
 // person moves on from it. Calendar is in every start, as in a new account (simple-core).
 import type { IconName } from '../ui'
 import { msg, t } from './i18n'
-import { FEATURES, featureOn, type FeatureId } from './features'
+import { FEATURES, featureOffered, featureOn, type FeatureId } from './features'
 import type { Workspace } from './types'
 
 export type SetupPresetId = 'personal' | 'work' | 'study' | 'home'
@@ -23,7 +23,7 @@ export const presetLabel = (id: SetupPresetId): string => t(SETUP_PRESETS.find((
 
 /** The features a start turns on; `null` is the basics. */
 export function presetFeatures(id: SetupPresetId | null): FeatureId[] {
-  return [...(id ? SETUP_PRESETS.find((p) => p.id === id)!.features : BASICS)]
+  return (id ? SETUP_PRESETS.find((p) => p.id === id)!.features : BASICS).filter(featureOffered)
 }
 
 /** The features the workspace has on now, in Settings order. */
@@ -34,7 +34,7 @@ export function featuresOn(ws: Pick<Workspace, 'features'> | null | undefined): 
 /** The switches that differ between the workspace and the chosen set: one PATCH body, or null when nothing changes. */
 export function featureChanges(ws: Pick<Workspace, 'features'>, chosen: readonly FeatureId[]): Record<string, boolean> | null {
   const out: Record<string, boolean> = {}
-  for (const id of FEATURES) {
+  for (const id of FEATURES.filter(featureOffered)) {
     const want = chosen.includes(id)
     if (want !== featureOn(ws, id)) out[id] = want
   }

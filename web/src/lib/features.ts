@@ -8,11 +8,15 @@ import { createContext, useContext, useMemo } from 'react'
 import { msg, t } from './i18n'
 import { useWorkspaceState } from './localData'
 import type { Workspace } from './types'
+import { isAvailable, useUnavailable } from './unavailable'
 import { ALL_WORKSPACES, type WorkspaceState } from './workspaces'
 
 /** The switchable features, in Settings order. */
 export const FEATURES = ['notes', 'calendar', 'habits', 'time-tracking', 'focus', 'routines', 'reviews', 'locations'] as const
 export type FeatureId = (typeof FEATURES)[number]
+
+/** Whether this server has the feature at all, whatever a workspace says. */
+export const featureOffered = (id: FeatureId): boolean => id !== 'routines' || isAvailable('routines')
 
 const NAMES: Record<FeatureId, string> = {
   notes: msg('Notes'), calendar: msg('Calendar'), habits: msg('Habits'), 'time-tracking': msg('Time tracking'),
@@ -46,7 +50,7 @@ export const featureLine = (id: FeatureId): string => t(LINES[id])
 
 /** Whether the workspace allows the feature: anything but an explicit `false` is on. */
 export function featureOn(ws: Pick<Workspace, 'features'> | null | undefined, id: FeatureId): boolean {
-  return ws?.features?.[id] !== false
+  return featureOffered(id) && ws?.features?.[id] !== false
 }
 
 /**
@@ -80,6 +84,7 @@ export function useCurrentWorkspaceRow(): Workspace | undefined {
 
 /** Whether the current workspace allows the feature, live and offline (from the cached directory). */
 export function useFeature(id: FeatureId): boolean {
+  useUnavailable()
   return featureOn(useCurrentWorkspaceRow(), id)
 }
 
@@ -88,6 +93,7 @@ export function useFeature(id: FeatureId): boolean {
  * check several); the same function until a switch changes, so memoised readers stay put.
  */
 export function useFeatures(): (id: FeatureId | null | undefined) => boolean {
+  useUnavailable()
   const ws = useCurrentWorkspaceRow()
   const off = FEATURES.filter((id) => !featureOn(ws, id)).join(',')
   return useMemo(() => {

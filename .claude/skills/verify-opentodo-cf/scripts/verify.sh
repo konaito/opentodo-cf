@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Verifies OpenTodo's Workers edition: edge checks with curl, then a browser
 # journey (Access login, first-run setup, quick add, reload, service worker).
-# usage: verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent|agents]
+# usage: verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent|agents|screens]
 # Exit: 0 every check passed, 1 a check failed, 2 the run could not start.
 set -uo pipefail
 
-usage() { echo "usage: $0 <prod|local> [all|doctor|edge|browser|my-turn|urgent|agents]" >&2; }
+usage() { echo "usage: $0 <prod|local> [all|doctor|edge|browser|my-turn|urgent|agents|screens]" >&2; }
 target=${1:-}
 mode=${2:-all}
 case $target in prod|local) ;; *) usage; exit 2 ;; esac
-case $mode in all|doctor|edge|browser|my-turn|urgent|agents) ;; *) usage; exit 2 ;; esac
+case $mode in all|doctor|edge|browser|my-turn|urgent|agents|screens) ;; *) usage; exit 2 ;; esac
 
 [[ $mode == urgent && $target != local ]] && { echo 'urgent creates and completes tasks: local only' >&2; exit 2; }
+[[ $mode == screens && $target != local ]] && { echo 'screens reads the request log of dev.mjs: local only' >&2; exit 2; }
 [[ $mode == agents && $target != local ]] && { echo 'agents makes an agent, its key and tasks: local only' >&2; exit 2; }
 [[ $mode == my-turn && $target != local ]] && { echo 'my-turn runs against the fake observation: local only' >&2; exit 2; }
 
@@ -55,6 +56,8 @@ expect_email=""
 browser_open=0
 in_app=0
 skipped_setup=0
+jar="$secrets/cookies"
+requests="$out/requests.jsonl"
 agent_client=verify-agent.access
 agent_name='Night watch'
 
@@ -107,6 +110,7 @@ launch_local() {
     while IFS= read -r line; do connect+=("$line"); done < <(jq -r 'to_entries[] | "\(.key)=\(.value)"' <<<"$fake_env")
   fi
   [[ $mode == agents ]] && connect+=("AGENT_CLIENT_IDS=$agent_client")
+  [[ $mode == all || $mode == screens ]] && connect+=("REQUEST_LOG=$requests")
   (cd "$repo/worker" && export "${connect[@]:-OTCF_UNCONNECTED=1}" && PORT=$port DEV_ACCESS_EMAIL=$expect_email exec node scripts/dev.mjs) >"$out/dev-server.log" 2>&1 &
   dev_pid=$!
   base="http://127.0.0.1:$port"
@@ -151,7 +155,8 @@ doctor() {
     record D0 true "doctor: tools, token, readiness, gog" "$(jq -c --argjson b "$build" '{versionId, build: $b}' <<<"$ready")"
   else
     local hz
-    hz=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$base/healthz")
+    curl -s -m 20 -c "$jar" -o /dev/null "$base/cdn-cgi/access/login?redirect_url=/healthz"
+    hz=$(curl -s -m 20 -b "$jar" -o /dev/null -w '%{http_code}' "$base/healthz")
     [[ $hz == 200 ]] || { record D0 false "doctor: $base/healthz is 200" "\"$hz\""; return 1; }
     record D0 true "doctor: tools and dev server" "$build"
   fi
@@ -161,6 +166,7 @@ doctor() {
 get() {
   local path=$1 auth=${2:-auth} args=(-s -m 30 -L -D "$secrets/h" -o "$secrets/b")
   [[ $auth == auth && $target == prod ]] && args+=(-H @"$hdr")
+  [[ $auth == auth && $target == local ]] && args+=(-b "$jar")
   st=$(curl "${args[@]}" -w '%{http_code}' "$base$path")
   hops=$(grep -E '^HTTP/' "$secrets/h" | awk '{print $2}' | paste -sd'>' -)
 }
@@ -671,6 +677,113 @@ REFUSED
   wait_app
 }
 
+screen_paths='["/my-turn","/inbox","/today","/upcoming","/urgent","/someday","/anytime","/completed","/assigned","/day","/week","/month","/quarter","/plan","/labels","/locations","/projects","/routines","/routines/runs","/routines/starters","/routines/new","/views","/views/new","/triage","/trash","/activity","/ask","/help","/review","/review/monthly","/waiting","/stats","/habits","/goals","/focus","/notes","/notes?view=graph","/notes?view=stream","/notes/resurface","/import","/settings/import","/share","/settings"]'
+settings_sections='["account","appearance","general","features","notifications","capture","workspaces","ai","integrations","data","people","server","about"]'
+
+# walk <browser session> <width> <paths json>: opens each path in the page, writes what it saw
+walk() {
+  local who=$1 width=$2 paths=$3 part
+  jq -c '_nwise(12)' <<<"$paths" | while IFS= read -r part; do
+    session=$who page screens.js "$(jq -cn --argjson p "$part" '{paths: $p, quietMs: 350, maxMs: 1500}')" </dev/null
+  done | jq -sc '{visits: map(.visits[]?), links: (map(.links[]?) | unique)}' >"$out/screens-$width.json"
+}
+
+screens_at() {
+  local who=$1 size=$2 width=${2%x*} seeded=$3 paths pages
+  agent-browser --session "$who" set viewport "$width" "${size#*x}" >/dev/null 2>>"$log"
+  agent-browser --session "$who" open "$base" >/dev/null 2>>"$log"
+  session=$who wait_app
+  agent-browser --session "$who" wait '[data-setup-skip]' --timeout 10000 >/dev/null 2>>"$log" \
+    && agent-browser --session "$who" click '[data-setup-skip]' >/dev/null 2>>"$log"
+  agent-browser --session "$who" wait 1500 >/dev/null 2>>"$log"
+  walk "$who" "$width-settings" "$(jq -c 'map("/settings/" + .)' <<<"$settings_sections")"
+  pages=$(jq -c '[.links[] | select(startswith("/settings/"))]' "$out/screens-$width-settings.json")
+  paths=$(jq -cn --argjson a "$screen_paths" --argjson b "$pages" --argjson c "$seeded" '$a + $c + $b | unique')
+  walk "$who" "$width" "$paths"
+}
+
+screens() {
+  local task project note seeded size width visits bad seen
+  local second="$session-b"
+  ab set viewport 1280 800 >/dev/null 2>>"$log"
+  browser_open=1
+  ab open "$base" >/dev/null 2>>"$log"
+  wait_app
+  in_app=1
+  page prefs.js >"$out/prefs-before.json"
+  make() { ab eval "fetch('/api/v1/$1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify($2) }).then((r) => r.json()).then((r) => r.id)" 2>>"$log" | jq -r .; }
+  project=$(make projects "{ name: '$title' }")
+  task=$(make tasks "{ title: '$title', project_id: '$project' }")
+  note=$(make notes "{ title: '$title', description: 'text' }")
+  seeded=$(jq -cn --arg t "$task" --arg p "$project" --arg n "$note" '["/task/" + $t, "/project/" + $p, "/notes/" + $n]')
+
+  seen=$(node "$here/install-check.mjs" "$(ab get cdp-url 2>>"$log")" "$base" 2>>"$log")
+  if jq -e '.installabilityErrors == [] and .manifestErrors == [] and .start == "/" and (.icons | length > 0)' >/dev/null 2>&1 <<<"$seen"; then pass=true; else pass=false; fi
+  record S1 "$pass" "install: the browser reads the manifest behind Access and finds nothing against installing" "${seen:-null}"
+  local file files=""
+  for file in / /sw.js /manifest.webmanifest $(jq -r '.icons[]?' <<<"${seen:-null}"); do
+    get "$file"; files+="$file:$st "
+  done
+  if [[ $files == *manifest.webmanifest:200* ]] && ! grep -qE ':([^2]|2[^0])' <<<"$files"; then pass=true; else pass=false; fi
+  record S2 "$pass" "install: a signed-in person reads the start page, the service worker, the manifest and its icons" "$(jq -Rn --arg f "$files" '$f')"
+  get /manifest.webmanifest none
+  if [[ $(awk '/^HTTP/ {print $2; exit}' "$secrets/h") == 302 ]]; then pass=true; else pass=false; fi
+  record S3 "$pass" "install: without the Access cookie the manifest is still refused" "\"$hops\""
+
+  screens_at "$session" 1280x800 "$seeded" &
+  local wide=$!
+  screens_at "$second" 390x844 "$seeded" &
+  local narrow=$!
+  wait "$wide" "$narrow"
+  skipped_setup=1
+
+  for width in 1280 390; do
+    visits=$(jq -c '.visits' "$out/screens-$width.json")
+    if jq -e --argjson n "$(jq length <<<"$screen_paths")" 'length > $n + 20 and all(.crashed | not) and all(.overflow | not) and all(.text > 0)' >/dev/null 2>&1 <<<"$visits"; then pass=true; else pass=false; fi
+    record "S4-$width" "$pass" "screens: every screen and settings page opens at $width px" \
+      "$(jq -c '{opened: length, wrong: map(select(.crashed or .overflow or .text == 0) | {path, crashed, overflow, text})}' <<<"$visits")"
+  done
+  bad=$(jq -sc '[.[] | select(.url | startswith("/cdn-cgi/") | not) | select(.status >= 300 and .status != 304)
+      | select((.signedIn | not) and .status == 302 and ((.to // "") | startswith("/cdn-cgi/")) | not)
+      | select((.url == "/manifest.webmanifest" and (.signedIn | not) and .at < $until) | not)]
+      | group_by(.method + " " + (.url | split("?")[0]) + " " + (.status | tostring))
+      | map({request: (.[0].method + " " + (.[0].url | split("?")[0])), status: .[0].status, times: length})' \
+    --argjson until "$(jq '[.visits[].at] | min' "$out/screens-1280-settings.json")" "$requests")
+  echo "$bad" >"$out/failed-requests.json"
+  if [[ $bad == "[]" ]]; then pass=true; else pass=false; fi
+  record S5 "$pass" "screens: no request of any screen is answered with 302, 404 or another failure" "$bad"
+  local moved
+  moved=$(jq -c --argjson want '{"/routines":"/","/settings/import":"/settings/data","/settings/ai":"/settings/ai/agents","/settings/integrations":"/settings/integrations/app-links","/settings/notifications":"/settings/notifications/reminders"}' \
+    '[.visits[] | select($want[.path]) | {path, shown, want: $want[.path]}]' "$out/screens-1280.json")
+  if jq -e 'length == 5 and all(.shown == .want)' >/dev/null 2>&1 <<<"$moved"; then pass=true; else pass=false; fi
+  record S6 "$pass" "screens: the address of something this edition lacks opens a page that is there" "$moved"
+
+  local due how rang seen_after
+  due=$(ab eval "fetch('/api/v1/reminders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task_id: '$task', kind: 'absolute', fire_at: Date.now() + 3000 }) }).then((r) => r.status)" 2>>"$log")
+  ab open "$base/" >/dev/null 2>>"$log"
+  wait_app
+  if ab wait '[data-reminder-done]' --timeout 40000 >/dev/null 2>>"$log"; then rang=true; else rang=false; fi
+  shot screens-reminder
+  record S7 "$rang" "screens: a reminder appears in the open app when it is due" "\"create answered $due\""
+  for how in here everywhere delete; do
+    ab open "$base/settings/account/security" >/dev/null 2>>"$log"
+    ab wait '#sessions button' --timeout 20000 >/dev/null 2>>"$log"
+    [[ $how == here ]] && shot screens-security
+    seen=$(page leave.js "$(jq -cn --arg h "$how" '{how: $h}')")
+    sleep 1
+    seen_after=$(jq -sc --argjson at "$(jq '.at // 0' <<<"$seen")" '[.[] | select(.at >= $at and .method != "GET" and (.url | test("/auth/logout|/me$|sign-out-everywhere"))) | "\(.method) \(.url) \(.status)"]' "$requests")
+    case $how in
+      here) jq -e 'index("POST /api/v1/auth/logout 200")' >/dev/null <<<"$seen_after" && pass=true || pass=false ;;
+      everywhere) jq -e 'index("POST /api/v1/me/sign-out-everywhere 200") and index("POST /api/v1/auth/logout 200")' >/dev/null <<<"$seen_after" && pass=true || pass=false ;;
+      delete) jq -e 'index("DELETE /api/v1/me 204") and index("POST /api/v1/auth/logout 200")' >/dev/null <<<"$seen_after" && pass=true || pass=false ;;
+    esac
+    jq -e .left >/dev/null 2>&1 <<<"$seen" || pass=false
+    record "S8-$how" "$pass" "screens: leaving the account from Settings ($how) goes through" "$(jq -cn --argjson p "${seen:-null}" --argjson r "$seen_after" '{page: $p, requests: $r}')"
+  done
+  ab open "$base/" >/dev/null 2>>"$log"
+  wait_app
+}
+
 cleanup_browser() {
   [[ $browser_open == 1 ]] || return 0
   if [[ $in_app != 1 ]]; then ab close >/dev/null 2>&1; return 0; fi
@@ -755,4 +868,5 @@ doctor || exit 2
 [[ $mode == my-turn ]] && my_turn
 [[ $mode == urgent ]] && urgent
 [[ $mode == agents ]] && agents
+[[ $mode == screens ]] && screens
 exit 0

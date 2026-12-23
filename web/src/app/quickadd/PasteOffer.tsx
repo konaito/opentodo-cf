@@ -4,6 +4,7 @@
 // add (all three layouts) and the Add subtask field.
 import { type ClipboardEvent, type RefObject, useState } from 'react'
 import { t } from '../../lib/i18n'
+import { isAvailable } from '../../lib/unavailable'
 import { messageOf } from '../../lib/errorText'
 import { joinPastedLines, MAX_PASTED_LINES, splitPastedLines } from '../../lib/pasteLines'
 import { Button, ErrorText, Popover } from '../../ui'
@@ -80,7 +81,7 @@ export function PasteOfferPanel({ anchor, kind, lines, onClose, onConfirm, onPas
     <Popover open onClose={onClose} anchor={anchor} label={tooMany ? t('Too many lines') : question} align="start" width="sm:w-80" className="p-3">
       <div data-paste-offer={tooMany ? 'too-many' : 'add'} className="space-y-3">
         {tooMany ? (
-          <p className="text-body text-default">{t('That is more than {max} lines. Use Import for long lists.', { max: MAX_PASTED_LINES })}</p>
+          <p className="text-body text-default">{isAvailable('import') ? t('That is more than {max} lines. Use Import for long lists.', { max: MAX_PASTED_LINES }) : t('Too many lines')}</p>
         ) : (
           <>
             {/* On a phone the sheet's title already asks the question. */}
@@ -96,7 +97,7 @@ export function PasteOfferPanel({ anchor, kind, lines, onClose, onConfirm, onPas
           {tooMany ? (
             <>
               <Button variant="secondary" size="sm" onClick={onPasteAsLine} data-paste-one-line>{t('Paste as one line')}</Button>
-              <Button variant="primary" size="sm" autoFocus onClick={() => { onClose(); navigate({ view: 'import' }) }} data-paste-import>{t('Import')}</Button>
+              {isAvailable('import') && <Button variant="primary" size="sm" autoFocus onClick={() => { onClose(); navigate({ view: 'import' }) }} data-paste-import>{t('Import')}</Button>}
             </>
           ) : (
             <>

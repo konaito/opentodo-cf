@@ -7,6 +7,7 @@
 //
 // This module has no runtime imports: the docs build loads it directly in Node.
 import type { FeatureId } from '../lib/features'
+import { isAvailable, type Part } from '../lib/unavailable'
 import type { Route } from './router'
 
 /**
@@ -81,6 +82,19 @@ export const ROUTE_FEATURES: Partial<Record<Route['view'], FeatureId>> = {
   day: 'calendar', week: 'calendar', month: 'calendar', quarter: 'calendar', plan: 'calendar',
   places: 'locations', place: 'locations', rules: 'routines',
   review: 'reviews', stats: 'reviews', habits: 'habits', focus: 'focus', notes: 'notes',
+}
+
+const ROUTE_PARTS: Partial<Record<Route['view'], Part>> = {
+  import: 'import', ask: 'assistant', rules: 'routines', 'workspace-activity': 'workspace-activity',
+}
+
+/** Whether this server has what a page needs. */
+export const routeOffered = (view: Route['view']): boolean => isAvailable(ROUTE_PARTS[view])
+
+/** The page an address opens instead when this server lacks what it needs. */
+export function offeredRoute(route: Route): Route {
+  if (routeOffered(route.view)) return route
+  return route.view === 'import' ? { view: 'settings', section: 'data' } : { view: 'inbox' }
 }
 
 /**

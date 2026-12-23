@@ -13,6 +13,7 @@ import { InviteLinksSection } from './InviteLinksSection'
 import { PublicLinksSection } from './PublicLinksSection'
 import { AgentAccessRow } from './AgentAccessRow'
 import { t, msg, translatedMap } from '../lib/i18n'
+import { isAvailable } from '../lib/unavailable'
 import { roleLabel } from '../lib/roleNames'
 import { useWorkspaceGroups, useWorkspaceState } from '../lib/localData'
 import { ShareDirectory } from './ShareDirectory'
@@ -144,9 +145,9 @@ export function ShareDialog({ project, userId, cached, section, onPublicLinks, o
             {t('If {email} has an account on this server, they get an invitation to accept. For someone without an account, create an invite link.', { email: invited })}
           </p>
         )}
-        {roles.length > 0 && <InviteLinksSection projectId={project.id} myRole={myRole} />}
-        {!locked && (myRole === 'owner' || myRole === 'admin') && <PublicLinksSection projectId={project.id} focus={section === 'public'} onChange={onPublicLinks} />}
-        <AgentAccessRow projectId={project.id} projectName={project.name} canChange={!locked && (myRole === 'owner' || myRole === 'admin')} />
+        {isAvailable('project-invites') && roles.length > 0 && <InviteLinksSection projectId={project.id} myRole={myRole} />}
+        {isAvailable('public-links') && !locked && (myRole === 'owner' || myRole === 'admin') && <PublicLinksSection projectId={project.id} focus={section === 'public'} onChange={onPublicLinks} />}
+        {isAvailable('project-agent-access') && <AgentAccessRow projectId={project.id} projectName={project.name} canChange={!locked && (myRole === 'owner' || myRole === 'admin')} />}
         {locked && <p className="mb-3 text-body text-muted" data-testid="demo-share-note">{t('Sharing changes: {note}', { note: t(DEMO_RESTRICTED_NOTE) })}</p>}
         {treeNote && <SubprojectsNote note={treeNote} name={subs.name} />}
         {error && <ErrorText size="body" className="mb-3">{error}</ErrorText>}

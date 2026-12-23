@@ -4203,6 +4203,7 @@
   "Reminders": "Напоминания",
   "Reminders are scheduled on this phone and shown without a push service.": "Напоминания планируются на этом телефоне и показываются без push-сервиса.",
   "Reminders may arrive a few minutes late.": "Напоминания могут приходить с опозданием на несколько минут.",
+  "A reminder appears only while OpenTodo is open.": "Напоминание появляется, только пока OpenTodo открыт.",
   "Reminders on this device and how notifications reach it.": "Напоминания на этом устройстве и как до него доходят уведомления.",
   "Reminders when you arrive at or leave a place. Your position stays on the phone.": "Напоминания, когда вы приходите в место или уходите из него. Ваше местоположение остаётся на телефоне.",
   "Remove": "Удалить",

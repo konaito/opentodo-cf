@@ -62,8 +62,9 @@ import { openNoteComposer } from '../notes/noteComposer'
 import { openVoiceNote } from '../notes/voiceNote'
 import { canRecord } from '../../lib/voice/support'
 import { noteAssistantCommands } from '../notes/noteAssistant'
-import { FEATURES, featureName, type FeatureId } from '../../lib/features'
-import { ROUTE_FEATURES } from '../screens'
+import { FEATURES, featureName, featureOffered, type FeatureId } from '../../lib/features'
+import { isAvailable } from '../../lib/unavailable'
+import { ROUTE_FEATURES, routeOffered } from '../screens'
 
 /** What the registry needs to know about the screen the palette was opened on. */
 export interface PaletteContext {
@@ -483,7 +484,7 @@ export function commands(ctx: PaletteContext): Command[] {
     // Routines (routines-engine "Run a routine from the palette"): the open task goes along.
     { id: 'routine:run', label: t('Run routine…'), icon: 'zap', keywords: 'routine rule automation run now', run: async () => (await import('./routineCommand')).runRoutineStep(ctx.task) },
     { id: 'new:slot', label: t('New slot'), icon: 'layers', keywords: 'slot calendar batch small tasks admin errands checklist add create', run: () => act(newSlotNow()) },
-    ...ROUTES.filter((r) => on(ROUTE_FEATURES[r.route.view])).map((r): Command => ({ id: `go:${r.route.view}${'step' in r.route && r.route.step ? `:${r.route.step}` : ''}`, label: r.label, icon: r.icon, shortcut: r.shortcut, keywords: r.keywords, run: () => navigate(r.route) })),
+    ...ROUTES.filter((r) => on(ROUTE_FEATURES[r.route.view]) && routeOffered(r.route.view)).map((r): Command => ({ id: `go:${r.route.view}${'step' in r.route && r.route.step ? `:${r.route.step}` : ''}`, label: r.label, icon: r.icon, shortcut: r.shortcut, keywords: r.keywords, run: () => navigate(r.route) })),
     ...(ctx.user ? visibleSections(ctx.user) : []).map((s): Command => ({ id: `go:settings:${s.id}`, label: t('Open Settings: {section}', { section: s.label }), icon: s.icon, run: () => navigate({ view: 'settings', section: s.id }) })),
     // Workspaces (workspaces D6): one switch command per other workspace and New workspace; no keys.
     ...(ctx.workspaces?.list ?? []).filter((w) => ctx.workspaces?.all || w.id !== ctx.workspaces?.current).map((w): Command => ({
@@ -526,7 +527,7 @@ export function commands(ctx: PaletteContext): Command[] {
   if (canDescribe) {
     out.push({ id: 'routine:describe', label: t('Describe a routine'), icon: 'message-circle', keywords: 'routine automation describe draft ai assistant sentence',
       run: () => navigate({ view: 'rules', describe: true }) })
-  } else if (st && st.reason !== 'demo' && /describ/i.test(ctx.query)) {
+  } else if (st && isAvailable('assistant') && st.reason !== 'demo' && /describ/i.test(ctx.query)) {
     out.push({ id: 'routine:describe-setup', label: t('Set up the assistant to describe a routine'), icon: 'settings', keywords: 'routine describe draft ai assistant',
       run: () => navigate({ view: 'settings', section: 'ai', page: 'assistant' }) })
   }
@@ -540,7 +541,7 @@ export function commands(ctx: PaletteContext): Command[] {
 
 /** A feature the workspace has off is still found by name (simple-core, #2746): Turn on opens its switch. */
 function turnOnCommands(on: (id: FeatureId) => boolean): Command[] {
-  return FEATURES.filter((id) => !on(id)).map((id) => ({
+  return FEATURES.filter((id) => featureOffered(id) && !on(id)).map((id) => ({
     id: `feature:on:${id}`, label: t('Turn on {feature}', { feature: featureName(id) }), icon: 'sliders-horizontal' as const,
     keywords: `${id} ${featureName(id)} feature enable add`, run: () => navigate({ view: 'settings', section: 'features', page: 'all' }),
   }))

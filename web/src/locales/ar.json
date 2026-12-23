@@ -4209,6 +4209,7 @@
   "Reminders": "التذكيرات",
   "Reminders are scheduled on this phone and shown without a push service.": "تُجدول التذكيرات على هذا الهاتف وتُعرض دون خدمة إشعارات فورية.",
   "Reminders may arrive a few minutes late.": "قد تصل التذكيرات متأخرة بضع دقائق.",
+  "A reminder appears only while OpenTodo is open.": "يظهر التذكير فقط أثناء فتح OpenTodo.",
   "Reminders on this device and how notifications reach it.": "التذكيرات على هذا الجهاز وكيف تصل إليه الإشعارات.",
   "Reminders when you arrive at or leave a place. Your position stays on the phone.": "تذكيرات عند وصولك إلى مكان أو مغادرته. يبقى موقعك على الهاتف.",
   "Remove": "إزالة",

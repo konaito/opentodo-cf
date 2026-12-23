@@ -4208,6 +4208,7 @@
   "Reminders": "Hatırlatıcılar",
   "Reminders are scheduled on this phone and shown without a push service.": "Hatırlatıcılar bu telefonda zamanlanır ve anlık bildirim hizmeti olmadan gösterilir.",
   "Reminders may arrive a few minutes late.": "Hatırlatıcılar birkaç dakika gecikmeli gelebilir.",
+  "A reminder appears only while OpenTodo is open.": "Bir hatırlatıcı yalnızca OpenTodo açıkken görünür.",
   "Reminders on this device and how notifications reach it.": "Bu cihazdaki hatırlatıcılar ve bildirimlerin nasıl ulaştığı.",
   "Reminders when you arrive at or leave a place. Your position stays on the phone.": "Bir yere vardığınızda veya oradan ayrıldığınızda hatırlatıcılar. Konumunuz telefonda kalır.",
   "Remove": "Kaldır",

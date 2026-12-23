@@ -32,6 +32,7 @@ import { Shell } from './Shell'
 import { PhoneFrameSkeleton } from './phoneFrame'
 import { DEMO_LIMIT_NOTICE, expireSandboxIfGone, sandboxErrorMessage, setDemo, startSandbox, useDemo } from '../lib/demo'
 import { setHosted } from '../lib/hosted'
+import { setUnavailable } from '../lib/unavailable'
 import { setBranding } from '../lib/branding'
 import { rememberServerVersion } from '../lib/serverVersion'
 import { PanelBoundary } from './PanelBoundary'
@@ -173,6 +174,7 @@ export function App() {
       const status = await api.authStatus().finally(() => { answered = true; clearTimeout(wait) })
       setDemo(status.demo)
       setHosted(status.hosted)
+      setUnavailable(status.unavailable)
       setBranding(status.branding)
       rememberServerVersion(status.version)
       setOutgoingEmail(status.outgoingEmail?.enabled)

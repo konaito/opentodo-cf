@@ -11,6 +11,7 @@ import { ProjectMark } from './Sidebar'
 import { useShortcutScope } from './shortcuts'
 import { keysOf } from '../lib/shortcuts'
 import { t } from '../lib/i18n'
+import { isAvailable } from '../lib/unavailable'
 import { inMaintenance } from '../lib/reviewCadence'
 import { useLiveTasks, useOpenTaskCount } from '../lib/liveTasks'
 import { percentOf, projectProgressOf, shareOf, showsProgress } from '../lib/progress'
@@ -80,7 +81,7 @@ export function ProjectHeader({ project, userId, actions, display, menuGroups, s
     after: print ? printItems() : [], extra: extraGroups, openTasks, onPublicLinks: setPublicLinks,
   } })
   const { membership, role, editable } = menu
-  const managesLinks = canManageMembers(role) && !demo
+  const managesLinks = canManageMembers(role) && !demo && isAvailable('public-links')
   useEffect(() => {
     if (!online || !managesLinks) { setPublicLinks(0); return }
     let cancelled = false

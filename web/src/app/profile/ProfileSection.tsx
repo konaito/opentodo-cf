@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError, isNetworkError } from '../../lib/api'
 import { setOwnAvatar } from '../../lib/avatars'
 import { errorMessage, t } from '../../lib/i18n'
+import { isAvailable } from '../../lib/unavailable'
 import { useOnline } from '../../lib/online'
 import { cardCopy, noticeCopy, rowCopy } from '../../lib/settingsCopy'
 import type { Profile, User } from '../../lib/types'
@@ -115,9 +116,9 @@ export function ProfileSection({ user }: { user: User }) {
             {managed && <span className="text-hint text-faint">{rowCopy('profile', 'email', { variant: emailVariant, values: { provider: managed } }).description}</span>}
           </div>
         </div>
-        <Button variant="ghost" size="sm" disabled={!online} onClick={() => setEditing('picture')} data-profile-edit="picture" className="shrink-0">
+        {isAvailable('avatar') && <Button variant="ghost" size="sm" disabled={!online} onClick={() => setEditing('picture')} data-profile-edit="picture" className="shrink-0">
           {profile.avatarVersion > 0 ? t('Change picture') : t('Add a picture')}
-        </Button>
+        </Button>}
       </div>
       {profile.emailByLink && profile.emailVerified === false && !profile.pendingEmail && (
         <Notice tone="info" action={<Button variant="secondary" size="sm" disabled={!online} onClick={() => void confirmCurrent()} data-profile-confirm-email>{t('Send a confirmation link')}</Button>}>

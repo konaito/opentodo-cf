@@ -11,6 +11,7 @@ import {
 } from './utils.ts';
 import { ensureDefaultWorkspace, listUserWorkspaces } from './directory.ts';
 import { isKillSwitchActive } from './ratelimit.ts';
+import { unavailableFor } from '../lib/unavailable.ts';
 
 export interface AuthContextVars {
   user?: AuthUser;
@@ -228,6 +229,7 @@ export function registerAuthRoutes(app: Hono<{ Bindings: Env; Variables: AuthCon
       oidc: { enabled: false },
       outgoingEmail: { enabled: false },
       ...(encryption ? { encryption } : {}),
+      unavailable: unavailableFor({ encrypted: encryption !== null }),
     });
   });
 

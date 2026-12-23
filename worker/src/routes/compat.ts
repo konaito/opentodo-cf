@@ -12,7 +12,6 @@ export function registerCompatRoutes(app: Hono<{ Bindings: Env; Variables: AuthC
   app.get('/api/v1/me/apps', requireAuth, (c) => c.json({ apps: [] }));
   app.get('/api/v1/tokens', requireAuth, (c) => c.json({ tokens: [] }));
   app.get('/api/v1/me/connected-apps', requireAuth, (c) => c.json({ apps: [] }));
-  app.get('/api/v1/me/activity', requireAuth, (c) => c.json({ events: [] }));
   app.get('/api/v1/me/email-digest', requireAuth, (c) => c.json({ enabled: false }));
   app.get('/api/v1/me/rules', requireAuth, (c) => c.json({ enabled: false, paused: false, rules: [] }));
   app.get('/api/v1/me/rules/runs', requireAuth, (c) => c.json({ runs: [] }));

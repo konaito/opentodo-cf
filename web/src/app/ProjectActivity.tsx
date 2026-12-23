@@ -11,6 +11,7 @@ import { openTask } from './signals'
 import { useDateTimeFormat } from './DateTimePrefsProvider'
 import { useFieldDefs } from './useFields'
 import { t } from '../lib/i18n'
+import { isAvailable } from '../lib/unavailable'
 import { isReusable, mergedDuplicates } from '../lib/reusable'
 
 /**
@@ -36,7 +37,7 @@ function ActivityList({ project }: { project: Project }) {
   const projects = useAllProjects()
   const [older, setOlder] = useState<ActivityEvent[]>([])
   const [cursor, setCursor] = useState<string | undefined>()
-  const [more, setMore] = useState(true)
+  const [more, setMore] = useState(isAvailable('activity-history'))
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
   const [actor, setActor] = useState('')
   const [kind, setKind] = useState('')
@@ -44,7 +45,7 @@ function ActivityList({ project }: { project: Project }) {
   useEffect(() => {
     setOlder([])
     setCursor(undefined)
-    setMore(true)
+    setMore(isAvailable('activity-history'))
   }, [project.id])
 
   // Opening a shared project's activity marks it seen up to its newest event
