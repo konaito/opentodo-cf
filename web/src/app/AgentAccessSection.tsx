@@ -76,7 +76,7 @@ function AgentKeys({ agent, off, canCreate }: { agent: AgentAccount; off: boolea
                 <p className="truncate text-body font-medium text-default">{key.name}</p>
                 <KeyMeta token={key} />
               </div>
-              <Button variant="ghost" size="sm" disabled={off || busy} aria-label={t('Revoke {name}', { name: key.name })} onClick={() => revoke(key.id)}>{t('Revoke')}</Button>
+              <Button variant="ghost" size="sm" className="shrink-0 whitespace-nowrap" disabled={off || busy} aria-label={t('Revoke {name}', { name: key.name })} onClick={() => revoke(key.id)}>{t('Revoke')}</Button>
             </li>
           ))}
         </ul>
