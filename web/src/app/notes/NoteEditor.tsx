@@ -21,6 +21,7 @@ import { resettable } from '../../lib/moduleState'
 import { useResetOnChange } from '../../lib/useResetOnChange'
 import { Button, ComboboxPanel, hueFor, Icon, LabelChip, PageBody, PageHeader, Popover, Tooltip } from '../../ui'
 import { t } from '../../lib/i18n'
+import { isAvailable } from '../../lib/unavailable'
 import { act } from '../actionError'
 import { LinkedRefs, Markdown } from '../Markdown'
 import { PanelFrame } from '../PanelFrame'
@@ -260,7 +261,7 @@ export function NoteActions({ note, editable, details }: { note: Note; editable:
   // A note page (note-public-links D3): the author of a personal note, the owner or an
   // admin of a shared project; pages are server data, so offline there is no marker.
   const role = roleOf(note.project_id, useMembershipMap())
-  const canPublish = role === 'owner' || role === 'admin'
+  const canPublish = isAvailable('note-pages') && (role === 'owner' || role === 'admin')
   useSyncExternalStore(subscribeTaskPages, taskPagesVersion)
   const page = canPublish && online ? knownNotePage(note.id) : null
   const [pageDialog, setPageDialog] = useState(false)

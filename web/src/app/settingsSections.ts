@@ -6,6 +6,8 @@
 import { getHosted } from '../lib/hosted'
 import { isAdministrator } from '../lib/roles'
 import type { User } from '../lib/types'
+import { isAvailable, type Part } from '../lib/unavailable'
+import { cardCopy, rowCopy } from '../lib/settingsCopy'
 import type { IconName } from '../ui'
 import type { SettingsSectionId } from './router'
 import { t, msg, translatedList, currentLanguage, currentLocale } from '../lib/i18n'
@@ -27,6 +29,10 @@ export interface SettingsPage {
   icon: IconName
   /** Who sees it, after the section's own visibility; everyone when absent. `hosted` is the multi-tenant-host flag. */
   visible?: (user: User, hosted: boolean) => boolean
+  /** What the server must have for the page to show (lib/unavailable). */
+  needs?: Part
+  /** The label when the server lacks a part the full label names. */
+  otherwise?: readonly [Part, string]
   /** Features the demo instance refuses on this page (named in its note). */
   demo?: readonly string[]
   /** The page's Help screen; the section's when absent. */
@@ -72,7 +78,11 @@ export interface SettingsSection {
 const owner = (u: User) => u.role === 'owner'
 const ownsServer = (u: User, hosted: boolean) => owner(u) && !hosted
 const page = (p: SettingsPage): SettingsPage => p
-const pages = (list: SettingsPage[]): readonly SettingsPage[] => translatedList<SettingsPage, 'label'>(list, 'label')
+const pages = (list: SettingsPage[]): readonly SettingsPage[] => translatedList<SettingsPage, 'label'>(list, 'label').map((p, i) => {
+  if (!p.otherwise) return p
+  const [part, label] = p.otherwise, full = list[i].label
+  return Object.defineProperty(p, 'label', { get: () => t(isAvailable(part) ? full : label) })
+})
 
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = translatedList<SettingsSection, 'label'>([
   // settings-regroup D1: You, How you work, Together and connected, This server.
@@ -87,7 +97,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = translatedList<Sett
       // The language, the date and time formats and the calendar grid (settings-calm D2), a page of Account since settings-regroup.
       page({ id: 'language', label: msg('Language and region'), icon: 'languages', help: 'settings/language' }),
       // Invitations to join a project or workspace (member-add-consent).
-      page({ id: 'invitations', label: msg('Invitations'), icon: 'mail', help: 'settings/invitations', anchors: ['invitations'] }),
+      page({ id: 'invitations', needs: 'member-invitations', label: msg('Invitations'), icon: 'mail', help: 'settings/invitations', anchors: ['invitations'] }),
     ]),
   },
   {
@@ -119,7 +129,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = translatedList<Sett
       page({ id: 'focus', label: msg('Focus timer'), icon: 'timer', help: 'settings/focus' }),
       // daily-notes: one note per day.
       page({ id: 'notes', label: msg('Notes'), icon: 'notebook-pen', help: 'settings/notes' }),
-      page({ id: 'maps', label: msg('Maps'), icon: 'map', help: 'settings/general' }),
+      page({ id: 'maps', needs: 'maps', label: msg('Maps'), icon: 'map', help: 'settings/general' }),
     ]),
   },
   {
@@ -127,9 +137,9 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = translatedList<Sett
     description: () => t('Default reminders, push notifications on this device, delivery channels and the weekly digest'),
     pages: pages([
       page({ id: 'reminders', label: msg('Reminders'), icon: 'alarm-clock', help: 'settings/default-reminders' }),
-      page({ id: 'push', label: msg('Push notifications'), icon: 'bell', help: 'settings/notifications', demo: [msg('push notifications')] }),
-      page({ id: 'channels', label: msg('Delivery channels'), icon: 'send', help: 'settings/notification-channels' }),
-      page({ id: 'digest', label: msg('Weekly digest'), icon: 'mail', help: 'settings/digest', demo: [msg('the weekly digest')] }),
+      page({ id: 'push', needs: 'push', label: msg('Push notifications'), icon: 'bell', help: 'settings/notifications', demo: [msg('push notifications')] }),
+      page({ id: 'channels', needs: 'notification-channels', label: msg('Delivery channels'), icon: 'send', help: 'settings/notification-channels' }),
+      page({ id: 'digest', needs: 'email-digest', label: msg('Weekly digest'), icon: 'mail', help: 'settings/digest', demo: [msg('the weekly digest')] }),
     ]),
   },
   {
@@ -138,14 +148,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = translatedList<Sett
     pages: pages([
       page({ id: 'quick-add', label: msg('Quick add'), icon: 'zap', help: 'settings/quick-add' }),
       page({ id: 'voice', label: msg('Voice capture'), icon: 'mic', help: 'settings/voice', scope: 'device' }),
-      page({ id: 'browser', label: msg('Bookmarklet and extension'), icon: 'globe', help: 'settings/capture' }),
-      page({ id: 'email', label: msg('Email to task'), icon: 'mail', help: 'settings/email', demo: [msg('email to task')] }),
+      page({ id: 'browser', label: msg('Bookmarklet and extension'), otherwise: ['api-tokens', msg('Bookmarklet')], icon: 'globe', help: 'settings/capture' }),
+      page({ id: 'email', needs: 'email-inbox', label: msg('Email to task'), icon: 'mail', help: 'settings/email', demo: [msg('email to task')] }),
     ]),
   },
   // workspaces: the account's workspaces, their members, groups and invite links.
   {
     id: 'workspaces', label: msg('Workspaces'), group: 'together', icon: 'layers',
-    description: () => t('Workspaces, their members, groups and invite links'),
+    description: () => (isAvailable('workspace-groups') ? t('Workspaces, their members, groups and invite links') : joinList([t('General'), t('Features'), t('Members')])),
     demo: () => [msg('workspaces')],
   },
   // The AI section (settings-ai D1, ai-settings-clarity D1–D2): an overview that starts from what you want
@@ -155,14 +165,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = translatedList<Sett
     description: () => t('The assistant, AI apps that use your tasks, and agent accounts'),
     pages: pages([
       // The built-in assistant: who answers, whether you accept it, and this device's switches.
-      page({ id: 'assistant', label: msg('Assistant'), icon: 'sparkles', help: 'settings/assistant', anchors: ['ai'], demo: [msg('the assistant')],
+      page({ id: 'assistant', needs: 'assistant', label: msg('Assistant'), icon: 'sparkles', help: 'settings/assistant', anchors: ['ai'], demo: [msg('the assistant')],
         line: () => t('Chat with AI inside OpenTodo') }),
       // External AI apps that connect to your tasks.
-      page({ id: 'apps', label: msg('AI apps'), icon: 'bot', help: 'settings/assistants', demo: [msg('AI apps')],
+      page({ id: 'apps', needs: 'ai-apps', label: msg('AI apps'), icon: 'bot', help: 'settings/assistants', demo: [msg('AI apps')],
         line: () => t('Let Claude, ChatGPT or another app use your tasks') }),
       page({ id: 'agents', label: msg('Agent accounts'), icon: 'users', help: 'settings/assistants', demo: [msg('agent accounts')],
         line: () => t('Give an AI its own account to assign tasks to') }),
-      page({ id: 'routines', label: msg('Routines and memory'), icon: 'rotate-ccw', help: 'settings/assistant', demo: [msg('the assistant')], apart: true }),
+      page({ id: 'routines', needs: 'assistant', label: msg('Routines and memory'), icon: 'rotate-ccw', help: 'settings/assistant', demo: [msg('the assistant')], apart: true }),
     ]),
   },
   {
@@ -170,25 +180,25 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = translatedList<Sett
     description: () => t('Calendar apps (CalDAV), calendar feeds and sync, issues, webhooks, links to other apps and API tokens'),
     pages: pages([
       // CalDAV apps, feeds and sync in one page with tabs (settings-calm D2).
-      page({ id: 'calendars', label: msg('Calendars'), icon: 'calendar-sync', help: 'settings/caldav',
+      page({ id: 'calendars', needs: 'calendar-connections', label: msg('Calendars'), icon: 'calendar-sync', help: 'settings/caldav',
         demo: [msg('calendar apps (CalDAV)'), msg('calendar feeds'), msg('calendar sync')] }),
-      page({ id: 'issues', label: msg('Issues'), icon: 'git-pull-request', help: 'settings/issues' }),
-      page({ id: 'webhooks', label: msg('Webhooks'), icon: 'webhook', help: 'settings/webhooks', demo: [msg('webhooks')] }),
+      page({ id: 'issues', needs: 'issues', label: msg('Issues'), icon: 'git-pull-request', help: 'settings/issues' }),
+      page({ id: 'webhooks', needs: 'webhooks', label: msg('Webhooks'), icon: 'webhook', help: 'settings/webhooks', demo: [msg('webhooks')] }),
       page({ id: 'app-links', label: msg('Links to other apps'), icon: 'external-link', help: 'settings/app-links' }),
       // Keys for scripts, the command line and AI apps (account-access "API tokens in Settings").
-      page({ id: 'tokens', label: msg('API tokens'), icon: 'key', help: 'settings/tokens', demo: [msg('API tokens')] }),
+      page({ id: 'tokens', needs: 'api-tokens', label: msg('API tokens'), icon: 'key', help: 'settings/tokens', demo: [msg('API tokens')] }),
     ]),
   },
-  { id: 'data', label: msg('Data'), group: 'together', icon: 'download', description: () => t('Export, import, sync status and archived projects') },
+  { id: 'data', label: msg('Data'), group: 'together', icon: 'download', description: () => (isAvailable('import') ? t('Export, import, sync status and archived projects') : joinList([rowCopy('data', 'export').label, rowCopy('data', 'sync').label, cardCopy('projects').title])) },
   {
     id: 'people', label: msg('People'), group: 'server', icon: 'users',
     description: (u) => (owner(u) ? (getHosted() ? t('Users, invitations, members and access policies') : t('Users, invitations, members, access policies and single sign-on')) : t('Users, invitations and members')),
     visible: (u) => isAdministrator(u),
     pages: pages([
-      page({ id: 'users', label: msg('Users and invitations'), icon: 'users', help: 'settings/users', demo: [msg('users and invitations')] }),
-      page({ id: 'access-policies', label: msg('Access policies'), icon: 'shield-check', help: 'settings/access', anchors: ['access-policies'], visible: owner,
+      page({ id: 'users', needs: 'users', label: msg('Users and invitations'), icon: 'users', help: 'settings/users', demo: [msg('users and invitations')] }),
+      page({ id: 'access-policies', needs: 'users', label: msg('Access policies'), icon: 'shield-check', help: 'settings/access', anchors: ['access-policies'], visible: owner,
         demo: [msg('the two-factor policy'), msg('project invite links')] }),
-      page({ id: 'sso', label: msg('Single sign-on'), icon: 'key-round', help: 'settings/sso', visible: ownsServer, demo: [msg('single sign-on')] }),
+      page({ id: 'sso', needs: 'users', label: msg('Single sign-on'), icon: 'key-round', help: 'settings/sso', visible: ownsServer, demo: [msg('single sign-on')] }),
     ]),
   },
   {
@@ -196,16 +206,16 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = translatedList<Sett
     description: () => (getHosted() ? t('Download your data, branding, maps, task lists, automations and the audit log') : t('Backups, attachments, outgoing email, branding, maps, task lists, automations, speech to text and the audit log')),
     visible: owner,
     pages: pages([
-      page({ id: 'backups', label: msg('Backups'), icon: 'archive', help: 'settings/backups', visible: ownsServer, demo: [msg('backups')] }),
-      page({ id: 'download', label: msg('Download your data'), icon: 'download', help: 'settings/server', visible: (_, hosted) => hosted }),
-      page({ id: 'attachments', label: msg('Attachments'), icon: 'paperclip', help: 'settings/attachments', visible: ownsServer }),
-      page({ id: 'outgoing-email', label: msg('Outgoing email'), icon: 'mail', help: 'settings/outgoing-email', visible: ownsServer, demo: [msg('outgoing email')] }),
-      page({ id: 'branding', label: msg('Branding'), icon: 'palette', help: 'settings/branding' }),
+      page({ id: 'backups', needs: 'server-settings', label: msg('Backups'), icon: 'archive', help: 'settings/backups', visible: ownsServer, demo: [msg('backups')] }),
+      page({ id: 'download', needs: 'server-settings', label: msg('Download your data'), icon: 'download', help: 'settings/server', visible: (_, hosted) => hosted }),
+      page({ id: 'attachments', needs: 'server-settings', label: msg('Attachments'), icon: 'paperclip', help: 'settings/attachments', visible: ownsServer }),
+      page({ id: 'outgoing-email', needs: 'server-settings', label: msg('Outgoing email'), icon: 'mail', help: 'settings/outgoing-email', visible: ownsServer, demo: [msg('outgoing email')] }),
+      page({ id: 'branding', needs: 'server-settings', label: msg('Branding'), icon: 'palette', help: 'settings/branding' }),
       // Maps and task lists: the owner's defaults for everyone (settings-calm D2); click-default D2 sets what a click on a task does.
-      page({ id: 'defaults', label: msg('Defaults'), icon: 'sliders-horizontal', help: 'settings/server' }),
-      page({ id: 'automations', label: msg('Automations'), icon: 'zap', help: 'settings/server' }),
-      page({ id: 'speech', label: msg('Speech to text'), icon: 'audio-lines', help: 'settings/server', visible: ownsServer }),
-      page({ id: 'audit', label: msg('Audit log'), icon: 'scroll-text', help: 'settings/server', anchors: ['audit-log'] }),
+      page({ id: 'defaults', needs: 'server-settings', label: msg('Defaults'), icon: 'sliders-horizontal', help: 'settings/server' }),
+      page({ id: 'automations', needs: 'server-settings', label: msg('Automations'), icon: 'zap', help: 'settings/server' }),
+      page({ id: 'speech', needs: 'server-settings', label: msg('Speech to text'), icon: 'audio-lines', help: 'settings/server', visible: ownsServer }),
+      page({ id: 'audit', needs: 'server-settings', label: msg('Audit log'), icon: 'scroll-text', help: 'settings/server', anchors: ['audit-log'] }),
     ]),
   },
   // welcome-note: the version, docs, website, feedback and support links. Reached from the list's
@@ -220,7 +230,7 @@ export function scopeOf(section: SettingsSection, page?: SettingsPage | null): S
 
 /** The sections this user may see, in list order. */
 export function visibleSections(user: User): SettingsSection[] {
-  return SETTINGS_SECTIONS.filter((s) => !s.visible || s.visible(user))
+  return SETTINGS_SECTIONS.filter((s) => (!s.visible || s.visible(user)) && (!s.pages || s.pages.some((p) => isAvailable(p.needs))))
 }
 
 /** Visible sections grouped for the list; empty groups are omitted. */
@@ -240,19 +250,30 @@ export function firstSection(user: User): SettingsSection {
   return visibleSections(user)[0]
 }
 
+const allowedPages = (user: User, section: SettingsSection, hosted: boolean) => (section.pages ?? []).filter((p) => !p.visible || p.visible(user, hosted))
+const shownPages = (user: User, section: SettingsSection, hosted: boolean) => allowedPages(user, section, hosted).filter((p) => isAvailable(p.needs))
+
+/** Whether this server lacks pages of the section that the viewer would otherwise see. */
+const narrowed = (user: User, section: SettingsSection, hosted: boolean) => allowedPages(user, section, hosted).some((p) => !isAvailable(p.needs))
+
+/** A section's line in the list; it names the pages when this server lacks some of them. */
+export function sectionLine(user: User, section: SettingsSection, hosted = getHosted()): string {
+  return narrowed(user, section, hosted) ? joinList(shownPages(user, section, hosted).map((p) => p.label)) : section.description(user)
+}
+
 /**
  * The sub-pages this viewer sees in a section. A section with one visible page
  * (an admin's People) has no overview: it is that page, so the list is empty.
  */
 export function visiblePages(user: User, section: SettingsSection, hosted = getHosted()): SettingsPage[] {
-  const list = (section.pages ?? []).filter((p) => !p.visible || p.visible(user, hosted))
-  return list.length > 1 ? list : []
+  const list = shownPages(user, section, hosted)
+  return list.length > 1 || narrowed(user, section, hosted) ? list : []
 }
 
 /** The pages a section with one visible page renders as itself (see visiblePages). */
 export function soleVisiblePage(user: User, section: SettingsSection, hosted = getHosted()): SettingsPage | null {
-  const list = (section.pages ?? []).filter((p) => !p.visible || p.visible(user, hosted))
-  return list.length === 1 ? list[0] : null
+  const list = shownPages(user, section, hosted)
+  return list.length === 1 && !narrowed(user, section, hosted) ? list[0] : null
 }
 
 /** The sub-page for a route's page id, or null (none, unknown, or not visible). */
@@ -265,7 +286,7 @@ export function resolvePage(user: User, section: SettingsSection, id: string | u
 export function demoFeatures(user: User, section: SettingsSection, current?: SettingsPage | null, hosted = getHosted()): string[] {
   if (current) return [...(current.demo ?? [])]
   if (section.pages) {
-    const all = (section.pages ?? []).filter((p) => !p.visible || p.visible(user, hosted))
+    const all = shownPages(user, section, hosted)
     return all.flatMap((p) => [...(p.demo ?? [])])
   }
   return section.demo?.(user) ?? []

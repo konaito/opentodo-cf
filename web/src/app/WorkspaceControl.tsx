@@ -9,6 +9,7 @@ import { useMemo } from 'react'
 import { Icon, Menu, MenuItem, MenuSeparator, StatusDot } from '../ui'
 import { WorkspaceMark } from './WorkspaceMark'
 import { t } from '../lib/i18n'
+import { isAvailable } from '../lib/unavailable'
 import { archivedIds, assignedToSomeoneElse, listed } from '../lib/dayLists'
 import { inboxParents, isInboxTask } from '../lib/inbox'
 import { useTasksOfEveryWorkspace } from '../lib/liveTasks'
@@ -106,7 +107,7 @@ export function WorkspaceControl({ route, collapsed = false }: { route: Route; c
           )
         })}
         <MenuSeparator />
-        <MenuItem icon="activity" label={t('Activity')} onSelect={() => navigate({ view: 'workspace-activity', id: state.current })} data-workspace-activity />
+        {isAvailable('workspace-activity') && <MenuItem icon="activity" label={t('Activity')} onSelect={() => navigate({ view: 'workspace-activity', id: state.current })} data-workspace-activity />}
         <MenuItem icon="plus" label={t('New workspace')} onSelect={requestNewWorkspace} data-new-workspace />
         <MenuItem icon="settings" label={t('Manage workspaces')} onSelect={() => navigate({ view: 'settings', section: 'workspaces' })} data-manage-workspaces />
       </Menu>

@@ -1,6 +1,7 @@
 import { useFeatures } from '../lib/features'
 import { AllWorkspacesEmpty, useAllWorkspacesNone } from './AllWorkspacesEmpty'
 import { removeItem } from '../lib/deviceStorage'
+import { offeredRoute, routeOffered } from './routeParts'
 import { ROUTE_FEATURES } from './screens'
 import { useHabitsEnabled } from '../lib/habitPrefs'
 import { resettable } from '../lib/moduleState'
@@ -74,6 +75,10 @@ import { inlineDelta, inlineKey } from '../lib/direction'
 
 // A page of a feature the workspace has off (workspace-feature-switches D4), loaded when one is opened.
 const FeatureOff = lazy(() => import('./FeatureOff'))
+function Elsewhere({ route }: { route: Route }) {
+  useEffect(() => navigate(offeredRoute(route), { replace: true }), [route])
+  return null
+}
 // Optional Vim layer (vim-keybindings): its own chunk, fetched only while the
 // per-device switch is on, so the default bundle carries just this boundary.
 const VimLayer = lazy(() => import('./vim/VimLayer'))
@@ -390,7 +395,7 @@ export function Shell({ user, onLogout }: { user: User; onLogout: () => void }) 
   const frame = useRef<HTMLElement>(null)
   // Folded to icons while a docked panel needs the room (tablet-layouts D2).
   const { sidebar, toggle: toggleSidebar } = useRoomFold(frame), noneShown = useAllWorkspacesNone(route.view)
-  const on = useFeatures(), go = (r: Parameters<typeof navigate>[0]) => () => (on(ROUTE_FEATURES[r.view]) ? navigate(r) : false) // off in the workspace: the key does nothing (workspace-feature-switches D4)
+  const on = useFeatures(), go = (r: Parameters<typeof navigate>[0]) => () => (on(ROUTE_FEATURES[r.view]) && routeOffered(r.view) ? navigate(r) : false) // off in the workspace: the key does nothing (workspace-feature-switches D4)
   // Off means off (habits-home D2, daily-notes D5): `g Shift+H` and `g j` do nothing unless Habits or Daily notes is on (habitsOn, dailyOn above).
   const habitForm = useHabitForm()
   useShortcutScope('global', {
@@ -462,7 +467,7 @@ export function Shell({ user, onLogout }: { user: User; onLogout: () => void }) 
           className={`relative min-h-0 flex-1 overflow-y-auto scroll-pb-(--list-scroll-pad) ${addRoom && !phoneChrome ? 'max-md:pb-(--add-room)' : ''} ${sidebarOpen ? 'max-md:overflow-hidden' : ''}`}>
           {/* One screen failing (a render bug, a chunk gone after an upgrade) leaves the shell usable (client-sync-robustness). */}
           {noneShown ? <AllWorkspacesEmpty /> : <PanelBoundary resetKey={route}><PhoneOr on={phoneUi} onMenu={openDrawer}>
-          {!on(ROUTE_FEATURES[route.view]) ? <Suspense fallback={null}><FeatureOff id={ROUTE_FEATURES[route.view]!} /></Suspense> : route.view === 'help' ? (
+          {!routeOffered(route.view) ? <Elsewhere route={route} /> : !on(ROUTE_FEATURES[route.view]) ? <Suspense fallback={null}><FeatureOff id={ROUTE_FEATURES[route.view]!} /></Suspense> : route.view === 'help' ? (
             <Suspense fallback={<p className="px-4 py-6 text-body text-muted" role="status">{t('Loading help…')}</p>}><HelpView page={route.page} q={route.q} /></Suspense>
           ) : route.view === 'settings' ? (
             <Suspense fallback={SCREEN_LOADING}><SettingsView user={user} onLogout={onLogout} section={route.section} page={route.page} anchor={route.anchor} /></Suspense>

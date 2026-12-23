@@ -4,6 +4,7 @@
 // and "read" is applied locally first and confirmed with the server when online.
 import { api } from './api'
 import { db } from './db'
+import { isAvailable } from './unavailable'
 
 /**
  * Send pending reads, then replace the cache with the server's list. A local read
@@ -11,6 +12,7 @@ import { db } from './db'
  * never affect the sync state (an older server answers 404 here).
  */
 export async function refreshNotifications(): Promise<void> {
+  if (!isAvailable('notifications')) return
   try {
     await flushReads()
     const res = await api.listNotifications()

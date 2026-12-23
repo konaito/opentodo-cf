@@ -8,7 +8,7 @@
 import { Suspense, useState } from 'react'
 import { Button, Dialog, Tooltip } from '../ui'
 import { useDemo } from '../lib/demo'
-import { FEATURES, featureOn, useCurrentWorkspaceRow } from '../lib/features'
+import { FEATURES, featureOffered, featureOn, useCurrentWorkspaceRow } from '../lib/features'
 import { t } from '../lib/i18n'
 import { lazy } from '../lib/lazy'
 import { useUserPrefsRow } from '../lib/localData'
@@ -25,7 +25,7 @@ export function useMoreFeatures(): number {
   const row = useUserPrefsRow()
   const demo = useDemo()
   if (!ws || demo || !manages(ws.role) || row === undefined || offeredTips(row).includes('features')) return 0
-  return FEATURES.filter((id) => !featureOn(ws, id)).length
+  return FEATURES.filter((id) => featureOffered(id) && !featureOn(ws, id)).length
 }
 
 /** The footer's button, beside the bell: the blocks icon with the number off, opening the sheet. */

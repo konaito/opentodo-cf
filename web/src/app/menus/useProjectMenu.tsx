@@ -12,6 +12,7 @@ import { billingOn } from '../../lib/billing'
 import { useProjectPrefsRow } from '../../lib/liveData'
 import { setFavourite } from '../../lib/favourites'
 import { t } from '../../lib/i18n'
+import { isAvailable } from '../../lib/unavailable'
 import { canEditProject, canManageMembers } from '../../lib/sharing'
 import { useMethodMode } from '../../lib/method/mode'
 import { keysOf } from '../../lib/shortcuts'
@@ -89,7 +90,7 @@ export function useProjectMenu(project: Project, o: { userId?: string; rename: (
     // What links with the project (notes-graph D3), offered while something does.
     ...(connected ? [{ kind: 'action' as const, id: 'connections', label: t('Show connections'), icon: 'waypoints' as const, onSelect: () => openConnections('project', project.id) }] : []),
     // The project's routines on the Routines page (routines-shared D12).
-    { kind: 'action', id: 'routines', label: t('Routines'), icon: 'zap', onSelect: () => navigate({ view: 'rules', project: project.id }) },
+    ...(isAvailable('routines') ? [{ kind: 'action' as const, id: 'routines', label: t('Routines'), icon: 'zap' as const, onSelect: () => navigate({ view: 'rules', project: project.id }) }] : []),
     // What's next? (assistant-in-context): the project-next skill on this project, while the assistant is available.
     ...(assistantAvailable ? [{ kind: 'action' as const, id: 'assistant-next', label: t('What’s next?'), icon: 'sparkles' as const,
       onSelect: () => openAssistantWith({ skill: 'project-next', text: t.plain('What’s next in “{name}”?', { name: project.name }), send: true }) }] : []),
@@ -99,7 +100,7 @@ export function useProjectMenu(project: Project, o: { userId?: string; rename: (
   ] }
   // Every role gets the copies (project-templates D6); editing items follow the role inside projectMenuGroups.
   const groups: ActionGroup[] = projectMenuGroups(project, { role, shared: !!membership, targets, subCount, shownSubs, openTasks: o.page?.openTasks, pinned, workspaces: otherWorkspaces, mode, reviewEvery, billing: billingOn(prefs), moves: o.moves, groups: [...(o.page?.extra ?? []), panels] },
-    { rename: o.rename, duplicate: () => setDialog('duplicate'), saveTemplate: () => setDialog('template'), fields: () => setDialog('fields'), desk: () => setDialog('desk'), pin: () => setFavourite('project', project.id, !pinned), left })
+    { rename: o.rename, duplicate: () => setDialog('duplicate'), saveTemplate: () => setDialog('template'), fields: () => setDialog('fields'), desk: isAvailable('forms') ? () => setDialog('desk') : undefined, pin: () => setFavourite('project', project.id, !pinned), left })
   const dialogs: ReactNode = <PanelBoundary><Suspense fallback={null}>
     {sharing && <ShareDialog project={project} userId={o.userId ?? ''} cached={membership ?? undefined} section={sharing === 'public' ? 'public' : undefined}
       onPublicLinks={o.page?.onPublicLinks} onClose={() => setSharing(false)} />}

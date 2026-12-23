@@ -1454,6 +1454,8 @@ export interface AuthStatus {
   outgoingEmail?: { enabled: boolean }
   /** A tenant of a hosted service (OpenSpec `multi-tenant-host`): the operator owns server settings; absent when self-hosted. */
   hosted?: boolean
+  /** What this edition of the server lacks (`lib/unavailable.ts`); absent when it has everything. */
+  unavailable?: string[]
 }
 
 /** Outgoing email settings (owner only); the password is never returned. */

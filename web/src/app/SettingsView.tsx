@@ -3,8 +3,9 @@ import { PersonAvatar } from './PersonAvatar'
 import { Badge, Icon, type IconName, Input, LearnMore, PageBody, PageHeader, SettingsPageProvider, TruncatedText, useMediaQuery, useSettingsPageLead, Kbd } from '../ui'
 import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '../lib/types'
+import { isAvailable, useUnavailable } from '../lib/unavailable'
 import { LEGACY_SETTINGS_IDS, SETTINGS_TWO_COLUMN_QUERY, navigate, routePath, type SettingsSectionId } from './router'
-import { firstSection, groupedSections, resolvePage, resolveSection, scopeOf, soleVisiblePage, visiblePages, type SettingsPage, type SettingsScope, type SettingsSection } from './settingsSections'
+import { firstSection, groupedSections, resolvePage, sectionLine, resolveSection, scopeOf, soleVisiblePage, visiblePages, type SettingsPage, type SettingsScope, type SettingsSection } from './settingsSections'
 import { anchorTarget, entryRoute, openSetting, requestSettingsFocus, searchSettingsRanked, takeSettingsFocus, type RankedSettingHit } from './settingsIndex'
 import { ConfigWarningsNotice } from './ConfigWarnings'
 import { msg, t } from '../lib/i18n'
@@ -77,6 +78,7 @@ let leftPage: { section: string; page: string } | null = null
  * section's overview), all replacing the address.
  */
 export function SettingsView({ user, onLogout, section, page: pageId, anchor }: { user: User; onLogout: () => void; section?: SettingsSectionId; page?: string; anchor?: string }) {
+  useUnavailable()
   const current = resolveSection(user, section)
   const twoColumn = useMediaQuery(SETTINGS_TWO_COLUMN_QUERY)
   const first = firstSection(user)
@@ -92,7 +94,8 @@ export function SettingsView({ user, onLogout, section, page: pageId, anchor }: 
   const resolvedSub: SettingsPage | null = shown && current ? resolvePage(user, shown, pageId) : null
   // settings-calm D1: from 1024 px, opening a section with sub-pages opens its first sub-page directly instead of a duplicate overview,
   // unless the section's overview says more than the pane (ai-settings-clarity D1).
-  const skipsOverview = twoColumn && hasOverview && shown?.overview !== 'always'
+  const onlyPage = pages.length === 1
+  const skipsOverview = onlyPage || (twoColumn && hasOverview && shown?.overview !== 'always')
   const sub: SettingsPage | null = resolvedSub ?? (skipsOverview ? pages[0] : null)
   const sole = shown ? soleVisiblePage(user, shown) : null
 
@@ -190,7 +193,7 @@ export function SettingsView({ user, onLogout, section, page: pageId, anchor }: 
       <a href={routePath({ view: 'settings' })} className="shrink-0 rounded-control pointer-coarse:-my-3 pointer-coarse:py-3 hover:text-default focus-visible:outline-2 focus-visible:outline-focus"
         onClick={(e) => followLink(e, { view: 'settings' })}>{t('Settings')}</a>
       <Icon name="chevron-right" size="xs" />
-      {sub && (
+      {sub && !onlyPage && (
         <>
           <a href={routePath(toSection)} className="truncate rounded-control pointer-coarse:-my-3 pointer-coarse:py-3 hover:text-default focus-visible:outline-2 focus-visible:outline-focus"
             onClick={(e) => followLink(e, toSection)} data-settings-crumb-section>{shown.label}</a>
@@ -199,7 +202,7 @@ export function SettingsView({ user, onLogout, section, page: pageId, anchor }: 
       )}
     </span>
   )
-  const back = sub
+  const back = sub && !onlyPage
     ? { label: shown.label, href: routePath(toSection), onClick: () => navigate(toSection) }
     : { label: t('Settings'), href: routePath({ view: 'settings' }), onClick: () => navigate({ view: 'settings' }), hideFrom: 'lg' as const }
   const wide = shown.id === 'workspaces'
@@ -207,12 +210,12 @@ export function SettingsView({ user, onLogout, section, page: pageId, anchor }: 
     <div ref={pageRef} className="outline-none" data-settings-section={shown.id} data-settings-page={sub?.id}>
       <div className="px-page-gutter">
         <PageHeader title={title} leading={crumb} titleRef={headingRef} titleTabIndex={-1} help={sub?.help ?? PAGE_HELP_SCREENS[shown.id]} sticky={false}
-          back={twoColumn && sub ? undefined : back} />
+          back={twoColumn && sub && !onlyPage ? undefined : back} />
       </div>
       <div className="lg:-mt-page-gap lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
         {twoColumn && (
           <aside ref={paneRef} className="hidden border-e border-soft lg:sticky lg:top-0 lg:block lg:max-h-[calc(100dvh-4.5rem)] lg:min-h-[calc(100dvh-4.5rem)] lg:self-start lg:overflow-y-auto lg:ps-page-gutter lg:pe-4 lg:py-5" aria-label={t('Settings')} data-settings-pane>
-            <SettingsList user={user} current={shown.id} page={sub?.id} inPage={!!sub} compact
+            <SettingsList user={user} current={shown.id} page={sub?.id} inPage={!!sub && !onlyPage} compact
               query={searchQuery} onQueryChange={onSearchChange} hits={rankedHits}
               activeIndex={activeIndex} onActiveIndexChange={setActiveIndex} onOpenResult={openRanked}
               onEscapeEmpty={() => paneRef.current?.querySelector<HTMLElement>('[data-settings-link]')?.focus()} />
@@ -226,7 +229,7 @@ export function SettingsView({ user, onLogout, section, page: pageId, anchor }: 
           ) : (
             <SettingsPageProvider key={`${shown.id}/${sub?.id ?? ''}`} title={title}>
               <SettingsPageHead title={title} showTitle={twoColumn} scope={scopeOf(shown, sub ?? sole)}
-                lead={sub ? (PAGE_LEADS[`${shown.id}/${sub.id}`] ? t(PAGE_LEADS[`${shown.id}/${sub.id}`]) : undefined) : PAGE_LEADS[shown.id] ? t(PAGE_LEADS[shown.id]) : shown.description(user)} />
+                lead={sub ? pageLead(`${shown.id}/${sub.id}`) : PAGE_LEADS[shown.id] ? t(PAGE_LEADS[shown.id]) : sectionLine(user, shown)} />
               <SettingsPendingGate key={`${shown.id}/${sub?.id ?? ''}`}>
                 {hasOverview && !sub
                   ? <SettingsOverviewPage section={shown} user={user} />
@@ -270,6 +273,12 @@ const PAGE_LEADS: Readonly<Record<string, string>> = {
   'features/all': msg('Turn on only what you use; everything else stays out of the way.'),
   'account/language': msg('The language, the date and time formats, and the calendar grid.'),
   'server/defaults': msg('What every account starts with: the map provider and what a click on a task does.'),
+}
+
+function pageLead(page: string): string | undefined {
+  if (page === 'account/security' && !isAvailable('password')) return undefined
+  const lead = PAGE_LEADS[page] ? t(PAGE_LEADS[page]) : undefined
+  return page === 'notifications/reminders' && !isAvailable('push') ? `${lead} ${t('A reminder appears only while OpenTodo is open.')}` : lead
 }
 
 /**
@@ -385,7 +394,7 @@ export function SettingsList({
                         : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-accent-soft text-on-accent-soft"><Icon name={s.icon} size="md" /></span>}
                       <span className="min-w-0 flex-1">
                         <span className={`block font-medium ${compact ? 'truncate' : ''}`}>{s.label}</span>
-                        {!compact && <span className="block text-meta text-muted">{s.description(user)}</span>}
+                        {!compact && <span className="block text-meta text-muted">{sectionLine(user, s)}</span>}
                       </span>
                       {s.id === 'about' && newsDot && <NewsDot />}
                       {!compact && <span className="text-faint"><Icon name="chevron-right" /></span>}
@@ -423,7 +432,7 @@ export function SettingsList({
  */
 function PanePages({ user, section, page }: { user: User; section: SettingsSection; page?: string }) {
   const pages = visiblePages(user, section)
-  if (pages.length === 0) return null
+  if (pages.length < 2) return null
   return (
     <ul className="mt-1 mb-1.5 ms-3.5 space-y-0.5 border-s border-soft ps-2.5" aria-label={section.label} data-settings-pane-pages={section.id}>
       {pages.map((p) => {

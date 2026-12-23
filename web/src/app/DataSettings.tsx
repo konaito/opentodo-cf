@@ -16,6 +16,7 @@ import type { HueName } from '../ui'
 import { followLink } from './settingsLinks'
 import { useDateTimeFormat } from './DateTimePrefsProvider'
 import { t } from '../lib/i18n'
+import { isAvailable } from '../lib/unavailable'
 import { cardCopy, rowCopy, SETTINGS_COPY } from '../lib/settingsCopy'
 
 const SYNC: Record<SyncState, { label: string; hue: HueName }> = {
@@ -114,7 +115,7 @@ export function YourDataView({ demo, isOwner, sync, attachments = null, readable
         control={(
           <>
             <LinkButton size="sm" icon="download" href="/api/v1/export" download="opentodo-export.json">{t('Download export (JSON)')}</LinkButton>
-            {!demo && attachments && (attachments.enabled || attachments.used_bytes > 0) && (
+            {isAvailable('export-files') && !demo && attachments && (attachments.enabled || attachments.used_bytes > 0) && (
               <LinkButton size="sm" icon="paperclip" href="/api/v1/export?format=zip" download="opentodo-export.zip">{t('Download export with files (ZIP)')}</LinkButton>
             )}
           </>
@@ -124,12 +125,12 @@ export function YourDataView({ demo, isOwner, sync, attachments = null, readable
         <SettingRow {...rowCopy('data', 'attachments', { variant: attachments.enabled ? 'on' : 'off', values: { bytes: formatBytes(attachments.max_file_bytes) } })}
           status={<span data-testid="attachment-usage">{usageText(attachments)}</span>} />
       )}
-      <SettingRow label={rowCopy('data', 'import').label}
+      {isAvailable('import') && <SettingRow label={rowCopy('data', 'import').label}
         description={<>{t.rich(SETTINGS_COPY.data.rows.import.description, { kbd: <Kbd hint k={keysOf('go.import')} /> })}</>}
         status={demo ? <span id="demo-import-note" className="text-muted">{t('Import: {note}', { note: t(DEMO_RESTRICTED_NOTE) })}</span> : undefined}
         control={demo
           ? <Button size="sm" disabled aria-describedby="demo-import-note">{t('Import data')}</Button>
-          : <LinkButton size="sm" icon="upload" href="/settings/import" onClick={(e) => followLink(e, { view: 'import' })}>{t('Import data')}</LinkButton>} />
+          : <LinkButton size="sm" icon="upload" href="/settings/import" onClick={(e) => followLink(e, { view: 'import' })}>{t('Import data')}</LinkButton>} />}
       <SettingRow {...rowCopy('data', 'sync')}
         status={(
           // The badge on its own line: its word changes while syncing and must not rewrap the sentence (motion-polish D2).
@@ -144,7 +145,7 @@ export function YourDataView({ demo, isOwner, sync, attachments = null, readable
           </span>
         )} />
       {sync.error && sync.state === 'error' && <div className="py-3"><Notice tone="danger">{sync.error}</Notice></div>}
-      {isOwner && (
+      {isOwner && isAvailable('server-settings') && (
         <SettingRow {...rowCopy('data', 'backups')}
           status={(
             <span data-testid="backups-link">

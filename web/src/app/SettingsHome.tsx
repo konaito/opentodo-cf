@@ -8,11 +8,12 @@ import { useHosted } from '../lib/hosted'
 import { t } from '../lib/i18n'
 import { useOnline } from '../lib/online'
 import type { User } from '../lib/types'
+import { isAvailable } from '../lib/unavailable'
 import { Icon } from '../ui'
 import { followLink } from './settingsLinks'
 import { openSetting } from './settingsIndex'
 import { routePath, type SettingsSectionId } from './router'
-import { groupedSections } from './settingsSections'
+import { groupedSections, sectionLine } from './settingsSections'
 
 export interface AttentionItem {
   id: 'backups' | 'outgoing-email' | 'mfa' | 'push'
@@ -57,7 +58,7 @@ function useHomeState(user: User, online: boolean, hosted: boolean, override?: H
     const isOwner = user.role === 'owner'
     const fetchAll = async () => {
       const next: HomeState = {}
-      const jobs: Promise<void>[] = [
+      const jobs: Promise<void>[] = !isAvailable('two-factor') ? [] : [
         api.mfaStatus().then((d) => { next.mfaOff = !d.mfa?.enrolled }).catch(() => {}),
       ]
       if (isOwner && !hosted) {
@@ -66,7 +67,7 @@ function useHomeState(user: User, online: boolean, hosted: boolean, override?: H
           api.backupStatus().then((d) => { next.backupUnrun = !!d.enabled && !d.lastRun }).catch(() => {}),
         )
       }
-      if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
+      if (isAvailable('push') && typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
         next.pushOff = true
       }
       await Promise.all(jobs)
@@ -132,7 +133,7 @@ export function SettingsHome({ user, stateOverride, onlineOverride }: { user: Us
                     <span className="text-muted"><Icon name={s.icon} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium text-strong">{s.label}</span>
-                      <span className="block truncate text-meta text-muted">{s.description(user)}</span>
+                      <span className="block truncate text-meta text-muted">{sectionLine(user, s)}</span>
                     </span>
                     <span className="text-faint"><Icon name="chevron-right" size="xs" /></span>
                   </a>

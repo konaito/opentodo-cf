@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { Badge, Button, Field, Input, Select, SettingsSection } from '../ui'
 import { act, actionErrorMessage } from './actionError'
 import { t } from '../lib/i18n'
+import { isAvailable } from '../lib/unavailable'
 import { roleLabel } from '../lib/roleNames'
 import type { PendingMember, User, Workspace, WorkspaceMember, WorkspaceRole } from '../lib/types'
 import { workspaceApi } from '../lib/workspaceApi'
@@ -18,7 +19,7 @@ export function WorkspaceMembers({ ws, members, user, canManage, online }: { ws:
   // The open invitations come from the server, for the owner and admins only.
   const [pending, setPending] = useState<PendingMember[]>([])
   const load = useCallback(() => {
-    if (canManage && online) workspaceApi.pending(ws.id).then(setPending, () => undefined)
+    if (canManage && online && isAvailable('member-invitations')) workspaceApi.pending(ws.id).then(setPending, () => undefined)
   }, [ws.id, canManage, online])
   useEffect(load, [load])
   return (

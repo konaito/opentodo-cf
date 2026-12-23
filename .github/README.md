@@ -300,11 +300,19 @@ The order matters: if you remove Access first, only the Worker's own check prote
 
 ## Limits
 
-- These parts of OpenTodo's server do not work. Where the app still shows them, they are empty or off
-  - Notifications, email digests, and automation (rules and routines)
-  - Calendar sync, CalDAV, webhooks, and links to issues on GitHub and elsewhere
-  - API tokens, MCP, the AI assistant, and maps
-  - Passkeys, two-factor sign-in and OIDC. Cloudflare Access handles the sign-in
+- These parts of OpenTodo need a server this version does not have, so the app leaves them out. Their address opens the nearest page that is there. Each endpoint is listed in [worker/ENDPOINTS.md](../worker/ENDPOINTS.md)
+  - Push notifications, notification channels, the notification list and the email digest. A reminder appears only while OpenTodo is open
+  - Routines. Those already in your data stay there and in the export
+  - The AI assistant, AI apps (MCP), connected apps, API tokens and a project's access for agents. [Agents](#let-an-ai-agent-add-tasks) work
+  - Calendar sync, calendar feeds and CalDAV, webhooks, links to issues on GitHub and elsewhere, adding by email, and maps
+  - Import, and the export as a ZIP of Markdown files. The JSON and CSV exports work, but there is no way to load them back
+  - Public links, invitation links, and public pages for tasks and notes. Adding someone who already has an account by email works
+  - Groups and activity of a workspace, activity older than what the device holds, who else is viewing a note, and forms
+  - Password, passkeys, two-factor sign-in, linked accounts and OIDC. Cloudflare Access handles the sign-in
+  - Turning on end-to-end encryption. An account that already has it keeps its settings as they were
+  - The profile picture, and the pages for the server and its users
+- By [Cloudflare's documentation](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/#log-out-as-a-user), both **Sign out** and **Sign out everywhere** end your sign-in on every device and in every app of the same Access account, 20 to 30 seconds later. Copies of your tasks on your other devices stay there
+- If you lose a device, disable the person's account at the identity provider, then revoke the sign-in in **Zero Trust** > **Team & Resources** > **Users** with **Action** > **Revoke**
 - OpenTodo's iPhone and Android apps do not support this version. On a phone, use the browser
 - There is no tool to move data from the Go server
 - There is no rate limit. Nothing stops heavy use by someone Access lets in

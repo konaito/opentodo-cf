@@ -33,6 +33,8 @@ OPENTODO_CONFIG=opentodo.config.example.json bun run build
 
 `bun run dev` needs no settings file. It passes `OBSERVATION_URL`, `YONABE_URL`, `OBSERVATION_CLIENT_ID`, `OBSERVATION_CLIENT_SECRET`, `ACCESS_ALLOWED_EMAILS`, `AGENT_CLIENT_IDS` and `SOURCE_URL` from the shell to the Worker, and lets requests out to the origin of `OBSERVATION_URL` only. A request with a `CF-Access-Client-Id` header gets the JWT of that service token instead of the person's.
 
+The dev server stands behind an imitation of Access (`worker/scripts/fake-access.mjs`): a request without its cookie gets the 302 to a sign-in, as in production. `curl` therefore needs `-H 'Cookie: CF_Authorization=session'` or `-L` with a cookie jar. `REQUEST_LOG=<file>` writes one line per request.
+
 `worker/test/private-values.test.ts` fails when an account ID, a team name, an email address or a similar value of a real deployment is in this fork's own files. Put your own words to look for, one per line, in `.private-values` (gitignored).
 
 ## Deploying
@@ -47,10 +49,12 @@ This repository deploys nothing by itself. To deploy from CI, keep `opentodo.con
 git fetch upstream
 git switch -c merge-upstream origin/main
 git merge upstream/main
-cd worker && bun run test
+cd worker && bun run endpoints && bun run test
 ```
 
 Run the tests before you push. Upstream's workflows are kept in `.github/upstream-workflows`, where GitHub does not run them. Git follows that rename when upstream edits them, but a workflow that upstream adds lands in `.github/workflows` without a conflict and would run on the push. `worker/test/workflows.test.ts` fails when that happens: move the new file with `git mv`.
+
+`bun run endpoints` compares what `web/src` calls with the Worker's routes and rewrites `worker/ENDPOINTS.md`. It fails when the app calls something new that the Worker lacks, when a name in `worker/lib/unavailable.ts` hides an endpoint that has arrived, and when a name hides nothing in the app. Add the endpoint, or add its name there and in `web/src/lib/unavailable.ts` and leave out what needs it. `auth/status` sends the names as `unavailable`; the Go server sends none, so its app is unchanged.
 
 Upstream's `make repo-check` and `make deploy-check` read the workflows from `.github/workflows`, so parts of them fail in this fork. This fork's CI runs neither.
 

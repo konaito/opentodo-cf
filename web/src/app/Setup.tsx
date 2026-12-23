@@ -11,7 +11,7 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BrandMark, BrandWordmark, Button, Icon, useOverlay, useOverlayRoot } from '../ui'
 import { createPortal } from 'react-dom'
-import { FEATURE_DISCOVERY_ORDER, featureName, type FeatureId } from '../lib/features'
+import { FEATURE_DISCOVERY_ORDER, featureName, featureOffered, type FeatureId } from '../lib/features'
 import { formatList, t } from '../lib/i18n'
 import { useWorkspaceState } from '../lib/localData'
 import { useOnline } from '../lib/online'
@@ -113,7 +113,7 @@ export function Setup({ fresh, sampleOffer = false, onClose, initialStep = 'welc
                 </span>
                 <span className="setup-text text-muted">{t(p.line)}</span>
                 <span className="mt-1 flex flex-wrap gap-1.5">
-                  {p.features.map((id) => <span key={id} className="rounded-full bg-accent-soft px-2.5 py-0.5 text-meta font-medium text-on-accent-soft">{featureName(id)}</span>)}
+                  {p.features.filter(featureOffered).map((id) => <span key={id} className="rounded-full bg-accent-soft px-2.5 py-0.5 text-meta font-medium text-on-accent-soft">{featureName(id)}</span>)}
                 </span>
               </button>
             )

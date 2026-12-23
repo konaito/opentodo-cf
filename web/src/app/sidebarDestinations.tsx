@@ -10,7 +10,7 @@ import { useReviewRow } from '../lib/localData'
 import { readMethodMode, type MethodMode } from '../lib/method/mode'
 import { dayClosed, monthlyDue, reviewAgo, reviewDue } from '../lib/review'
 import { SHORTCUTS } from '../lib/shortcuts'
-import { FEATURES, type FeatureId } from '../lib/features'
+import { FEATURES, featureOffered, type FeatureId } from '../lib/features'
 import type { Review, UserPrefs } from '../lib/types'
 import { useFrameState } from './nativeFrame'
 import { navigateFromSidebar, type Route } from './router'
@@ -118,7 +118,7 @@ export function moreEntriesOf(o: { shared: boolean; reviewDot: ReactNode; review
     { id: 'filter', route: { view: 'filter' }, label: t('New view'), icon: 'filter' },
     ...(o.ask ? [{ id: 'ask' as const, route: { view: 'ask' } as Route, label: t('Assistant'), icon: 'message-circle' as IconName }] : []),
     // While the workspace has a feature off (a new account starts with the core, #2746): where to turn it on.
-    ...(FEATURES.some((f) => !on(f)) ? [{ id: 'features' as const, route: { view: 'settings', section: 'features', page: 'all' } as Route, label: t('Add features'), icon: 'sliders-horizontal' as IconName }] : []),
+    ...(FEATURES.some((f) => featureOffered(f) && !on(f)) ? [{ id: 'features' as const, route: { view: 'settings', section: 'features', page: 'all' } as Route, label: t('Add features'), icon: 'sliders-horizontal' as IconName }] : []),
   ]
   return all.filter((m) => routeOn(m.route, on))
 }

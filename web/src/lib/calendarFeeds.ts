@@ -6,6 +6,7 @@
 import { api } from './api'
 import { addDaysISO, daysBetweenISO, logicalToday } from './dates'
 import { db, getMeta, setMeta } from './db'
+import { isAvailable } from './unavailable'
 import type { CalendarEvent, CalendarSubscription, EventCommand } from './types'
 
 const WINDOW_KEY = 'calendar.events.window'
@@ -75,6 +76,7 @@ export function requestRanges(win: DayRange): DayRange[] {
  * cannot be read the state is unknown and the events request is made anyway.
  */
 async function calendarsOn(): Promise<boolean> {
+  if (!isAvailable('calendar-connections')) return false
   try {
     return (await api.calendarFeedsSwitch.get()).enabled || (await api.calendarSyncSwitch.get()).enabled
   } catch {

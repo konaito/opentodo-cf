@@ -34,5 +34,6 @@ Each feature file starts with an H1 and one paragraph, then four H2 sections in 
 - [My turn](./my-turn.md): the first screen, with observation unconnected, answering, failing and hostile (fake, local only).
 - [Urgent](./urgent.md): every open priority 1 task, its red count, a second device and offline (local only).
 - [Agents](./agents.md): an unattended agent's key, what it may do with curl, and its name on the screen (local only).
+- [Screens](./screens.md): every screen without a 404 or 302, installing behind Access, reminders, signing out and deleting the account (local only).
 - [Quick add a task](./quick-add.md): creating a task from the quick add and seeing it survive a reload and reach the server.
 - [Service worker install](./service-worker.md): the signed-app install check and its trust record.

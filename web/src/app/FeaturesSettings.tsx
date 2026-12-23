@@ -9,7 +9,7 @@ import { useState, type ReactNode } from 'react'
 import { billingOn, setBilling } from '../lib/billing'
 import { useDemo } from '../lib/demo'
 import { energyLevelsOn, setEnergyLevels } from '../lib/energy'
-import { featureOn, type FeatureId } from '../lib/features'
+import { featureOffered, featureOn, type FeatureId } from '../lib/features'
 import { goalsEnabled, setGoalsOn } from '../lib/goalPrefs'
 import { setHabitsOn, useHabitsEnabled } from '../lib/habitPrefs'
 import { t } from '../lib/i18n'
@@ -130,7 +130,7 @@ export function FeaturesSettings() {
       {ws && !online && <p className="text-meta text-muted" data-features-offline>{t('Some switches need a connection to your server.')}</p>}
       <SettingsSection {...cardCopy('features-plan')}>
         {W('calendar')}
-        {W('routines')}
+        {featureOffered('routines') && W('routines')}
         {W('reviews')}
         {featureOn(ws, 'reviews') && <FeatureRow feature="objectives" checked={objectivesOn(prefs)} onChange={(v) => act(setObjectivesOn(v))} />}
         {/* Off by default (OpenSpec change goals): off hides the Goals space and trackers, never deletes a goal. */}

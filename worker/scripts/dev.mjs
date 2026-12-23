@@ -6,6 +6,7 @@ import * as esbuild from 'esbuild';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { fetch as outboundFetch, Miniflare } from 'miniflare';
 import { ASSET_ROUTING, DEFAULT_LIMITS } from '../lib/settings.ts';
+import { createFakeAccess, createRequestLog } from './fake-access.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TEAM_DOMAIN = 'https://example.cloudflareaccess.com';
@@ -106,8 +107,17 @@ async function start() {
   }
 
   const port = Number(process.env.PORT || 8787);
+  const access = createFakeAccess(TEAM_DOMAIN);
+  const log = createRequestLog(process.env.REQUEST_LOG);
   const proxy = http.createServer(async (req, res) => {
     try {
+      const gate = access({ url: req.url || '/', headers: req.headers });
+      res.on('finish', () => log({ method: req.method, url: req.url, status: res.statusCode, signedIn: gate.signedIn, to: gate.headers?.Location ?? res.getHeader('location') }));
+      if (gate.status) {
+        res.writeHead(gate.status, gate.headers);
+        res.end();
+        return;
+      }
       const serviceToken = req.headers['cf-access-client-id'];
       const jwt = await new SignJWT(serviceToken ? { common_name: serviceToken, sub: '' } : { email: DEV_EMAIL, sub: `dev_${DEV_EMAIL}` })
         .setProtectedHeader({ alg: 'RS256', kid: 'local-dev-1' })

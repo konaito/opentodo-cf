@@ -4,7 +4,7 @@
 // sees them disabled. A switch writes one key through PATCH, merged on the server.
 import { useState } from 'react'
 import { Icon, type IconName } from '../ui'
-import { FEATURE_DISCOVERY_ORDER, FEATURES, featureLine, featureName, featureOn, type FeatureId } from '../lib/features'
+import { FEATURE_DISCOVERY_ORDER, FEATURES, featureLine, featureName, featureOffered, featureOn, type FeatureId } from '../lib/features'
 import { openHelp } from '../lib/helpRequest'
 import { t } from '../lib/i18n'
 import type { Workspace } from '../lib/types'
@@ -45,7 +45,7 @@ export default function WorkspaceFeatures({ ws, online, described = false, wide 
     <section id="workspace-features" aria-label={t('Features')} data-testid="workspace-features">
       {!canManage && <p className="pb-3 text-meta text-muted" data-features-read-only>{t('Only the owner and admins can change these.')}</p>}
       <div className={`grid grid-cols-2 gap-2.5 sm:grid-cols-3 ${wide ? 'lg:grid-cols-4 lg:gap-3' : ''}`}>
-        {(described ? FEATURE_DISCOVERY_ORDER : FEATURES).map((id) => {
+        {(described ? FEATURE_DISCOVERY_ORDER : FEATURES).filter(featureOffered).map((id) => {
           const checked = chosen ? chosen.includes(id) : pending[id] ?? featureOn(ws, id)
           return (
             <button key={id} id={`feature-${id}`} type="button" role="switch" aria-checked={checked}

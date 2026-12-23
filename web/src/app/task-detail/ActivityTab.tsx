@@ -16,6 +16,7 @@ import { Icon, type IconName, Tooltip } from '../../ui'
 import { useFieldDefs } from '../useFields'
 import { RelativeTime } from './RelativeTime'
 import { t } from '../../lib/i18n'
+import { isAvailable } from '../../lib/unavailable'
 
 const KIND_ICON: Record<ActivityKind, IconName> = {
   created: 'plus', completed: 'circle-check-big', reopened: 'undo-2', deleted: 'trash-2', restored: 'rotate-ccw', rescheduled: 'calendar-days',
@@ -102,13 +103,13 @@ export function useActivityRuns(task: Task, userId?: string) {
   const projects = useAllProjects()
   const [older, setOlder] = useState<ActivityEvent[]>([])
   const [cursor, setCursor] = useState<string | undefined>()
-  const [more, setMore] = useState(true)
+  const [more, setMore] = useState(isAvailable('activity-history'))
   const [loadState, setLoadState] = useState<'idle' | 'loading' | 'error'>('idle')
 
   useEffect(() => {
     setOlder([])
     setCursor(undefined)
-    setMore(true)
+    setMore(isAvailable('activity-history'))
     setLoadState('idle')
   }, [task.id])
 

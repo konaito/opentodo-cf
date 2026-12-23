@@ -12,6 +12,7 @@ import { isActivationTarget, useShortcutScope } from './shortcuts'
 import { useDateTimeFormat } from './DateTimePrefsProvider'
 import { Button, DESKTOP_HEADER_QUERY, ErrorText, hueFor, Icon, ListGroupHeader, Menu, MenuGroup, MenuItem, PageBody, PageHeader, Skeleton, Tooltip, useMediaQuery } from '../ui'
 import { t } from '../lib/i18n'
+import { isAvailable } from '../lib/unavailable'
 import { ProjectMark } from './ProjectMark'
 
 /**
@@ -47,7 +48,7 @@ export function FeedView() {
   const [kinds, setKinds] = useState<FeedKind[]>([])
   const [older, setOlder] = useState<ActivityEvent[]>([])
   const [cursor, setCursor] = useState<string | undefined>()
-  const [more, setMore] = useState(true)
+  const [more, setMore] = useState(isAvailable('activity-history'))
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
   const [selected, setSelected] = useState<string | null>(null)
 
@@ -55,7 +56,7 @@ export function FeedView() {
   useEffect(() => {
     setOlder([])
     setCursor(undefined)
-    setMore(true)
+    setMore(isAvailable('activity-history'))
   }, [project, actor, kinds])
 
   // Opening the feed (and anything arriving while it is open) marks each listed

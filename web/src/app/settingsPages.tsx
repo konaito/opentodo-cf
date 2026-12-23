@@ -8,6 +8,7 @@ import type { User } from '../lib/types'
 import { LearnMore, Notice } from '../ui'
 import { useDemo } from '../lib/demo'
 import { useHosted } from '../lib/hosted'
+import { isAvailable, useUnavailable } from '../lib/unavailable'
 import { t } from '../lib/i18n'
 import { noticeCopy, SETTINGS_COPY } from '../lib/settingsCopy'
 import { HowYouWorkSection } from './method/HowYouWorkSection'
@@ -87,21 +88,21 @@ const PAGES: Record<string, (p: PageProps) => ReactNode> = {
     <>
       <Anchor id="security">
         <DemoDisabled on={demo}>
-          <PasswordSection />
-          <TwoFactorPanel user={user} />
-          <SecurityPanel />
-          <LinkedAccountsPanel />
+          {isAvailable('password') && <PasswordSection />}
+          {isAvailable('two-factor') && <TwoFactorPanel user={user} />}
+          {isAvailable('passkeys') && <SecurityPanel />}
+          {isAvailable('linked-accounts') && <LinkedAccountsPanel />}
         </DemoDisabled>
       </Anchor>
-      <Anchor id="encryption"><DemoDisabled on={demo}><EncryptionPanel /></DemoDisabled></Anchor>
+      {isAvailable('encryption') && <Anchor id="encryption"><DemoDisabled on={demo}><EncryptionPanel /></DemoDisabled></Anchor>}
       {/* The Android app's lock (android-app-lock): only where the shell offers it, and never demo-disabled (it is the phone's). */}
       <AppLockSection />
       <Anchor id="delete-account">
         <DemoDisabled on={demo}><DeleteAccountPanel email={user.email} onLogout={onLogout} /></DemoDisabled>
       </Anchor>
       <Anchor id="sessions">
-        <SessionPanel onLogout={onLogout}><AppSessions /><ConnectedApps /><ConnectAppRow /></SessionPanel>
-        <ActivityPanel />
+        <SessionPanel onLogout={onLogout}>{isAvailable('connected-apps') && <><AppSessions /><ConnectedApps /><ConnectAppRow /></>}</SessionPanel>
+        {isAvailable('account-activity') && <ActivityPanel />}
       </Anchor>
     </>
   ),
@@ -120,7 +121,7 @@ const PAGES: Record<string, (p: PageProps) => ReactNode> = {
   'appearance/theme': ({ user }) => <AppearanceSection author={user.name || user.email} />,
   'appearance/layout': () => <><SidebarSection /><TaskDetailsSection /></>,
   // Default reminders touch no server feature, so they stay usable on the demo (default-reminders D8).
-  'notifications/reminders': () => <><DefaultRemindersSection /><ReminderSoundSection /></>,
+  'notifications/reminders': () => <><DefaultRemindersSection /><ReminderSoundSection />{!isAvailable('push') && <AppBadgeSection />}</>,
   'notifications/push': ({ demo }) => <><DemoDisabled on={demo}><NotificationsSettings /></DemoDisabled><Suspense fallback={null}><LocationRemindersSection /></Suspense><AppBadgeSection /><RoutineRunsSection /></>,
   'notifications/channels': ({ user, demo }) => <DemoDisabled on={demo}><NotificationChannelsCard isOwner={user.role === 'owner'} /></DemoDisabled>,
   'notifications/digest': ({ demo }) => <DemoDisabled on={demo}><DigestCard /></DemoDisabled>,
@@ -185,6 +186,7 @@ export function SettingsPageContent({ section, page, sole, user, onLogout }: { s
   const demo = !!useDemo()
   // A hosted service's operator owns the server-level settings (multi-tenant-host D4).
   const hosted = useHosted()
+  useUnavailable()
   const shown = page ?? sole ?? null
   const refused = demo ? demoFeatures(user, section, shown, hosted) : []
   const props = { user, onLogout, demo, hosted }

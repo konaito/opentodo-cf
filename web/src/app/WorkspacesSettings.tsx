@@ -10,6 +10,7 @@ import { Badge, Button, Icon, Notice, Tabs, useMediaQuery } from '../ui'
 import { useDemo } from '../lib/demo'
 import { useEncryption } from '../lib/e2ee'
 import { t } from '../lib/i18n'
+import { isAvailable } from '../lib/unavailable'
 import { useWorkspaceMembers, useWorkspaceState } from '../lib/localData'
 import { useOnline } from '../lib/online'
 import { roleLabel, roleName } from '../lib/roleNames'
@@ -129,8 +130,8 @@ function WorkspaceDetail({ ws, user, online, encrypted, onBack }: { ws: Workspac
     { id: 'features', label: t('Features') },
     ...(ws.default ? [] : [
       { id: 'members', label: t('Members'), count: members.length },
-      { id: 'groups', label: t('Groups') },
-      ...(canManage ? [{ id: 'invites', label: t('Invites') }] : []),
+      ...(isAvailable('workspace-groups') ? [{ id: 'groups', label: t('Groups') }] : []),
+      ...(canManage && isAvailable('workspace-invites') ? [{ id: 'invites', label: t('Invites') }] : []),
     ]),
   ]
   const general = <WorkspaceGeneral ws={ws} members={members} user={user} online={online} />

@@ -16,6 +16,7 @@ import type { Label, Priority, Project, Task } from '../../lib/types'
 import { toggleTracking } from '../../lib/timeEntries'
 import { useOnline } from '../../lib/online'
 import { t } from '../../lib/i18n'
+import { isAvailable } from '../../lib/unavailable'
 import { act } from '../actionError'
 import { useShortcutScope } from '../shortcuts'
 import { commitTitleEdit } from '../titleEdit'
@@ -77,7 +78,7 @@ export function useTaskDetail({ taskId, initial, readOnly, projects, labelMap, o
   // Task pages (task-pages): the task's owner, or the owner and admins of its shared
   // project, publish a top-level task; the status comes from the server when online.
   const role = memberships ? roleOf(task?.project_id, memberships) : null
-  const canPublish = !!task && !task.parent_id && !readOnly && (role === 'owner' || role === 'admin')
+  const canPublish = isAvailable('task-pages') && !!task && !task.parent_id && !readOnly && (role === 'owner' || role === 'admin')
   const { status: pageStatus } = useTaskPageStatus(taskId, canPublish)
   const [pageDialog, setPageDialog] = useState(false)
   const online = useOnline()

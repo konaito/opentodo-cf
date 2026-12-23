@@ -7,6 +7,7 @@ import { SettingRow, SettingsSection } from '../ui'
 import { bookmarklet } from '../lib/share'
 import { navigate } from './router'
 import { t } from '../lib/i18n'
+import { isAvailable } from '../lib/unavailable'
 import { cardCopy, noticeCopy, rowCopy, SETTINGS_COPY } from '../lib/settingsCopy'
 
 /**
@@ -50,8 +51,8 @@ export function CaptureView({ code, linkRef, copied, onCopy }: {
           <textarea className="ui-input mt-1 font-mono text-meta" readOnly rows={3} value={code} onFocus={(e) => e.currentTarget.select()} />
         </label>
       )}
-      <SettingRow label={rowCopy('capture', 'extension').label} description={<>{t.rich(SETTINGS_COPY.capture.rows.extension.description, { path: <code>extension/</code> })}</>}
-        control={<LinkButton icon="circle-help" href="/help/capture" onClick={(e) => { e.preventDefault(); navigate({ view: 'help', page: 'capture' }) }}>{t('How to install')}</LinkButton>} />
+      {isAvailable('api-tokens') && <SettingRow label={rowCopy('capture', 'extension').label} description={<>{t.rich(SETTINGS_COPY.capture.rows.extension.description, { path: <code>extension/</code> })}</>}
+        control={<LinkButton icon="circle-help" href="/help/capture" onClick={(e) => { e.preventDefault(); navigate({ view: 'help', page: 'capture' }) }}>{t('How to install')}</LinkButton>} />}
       <SettingRow {...rowCopy('capture', 'phone')} />
     </SettingsSection>
   )

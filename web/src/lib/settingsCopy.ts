@@ -13,6 +13,7 @@
 // (web-layering: src/ui never imports src/app).
 import { msg, t } from './i18n'
 import type { TValues } from './i18n/catalog'
+import { isAvailable } from './unavailable'
 
 /** A text, or named variants of it chosen by state. */
 export type CopyText = string | Readonly<Record<string, string>>
@@ -138,8 +139,8 @@ export const SETTINGS_COPY = {
     description: msg('This device is signed in to your server.'),
     learnMore: 'settings/session',
     rows: {
-      device: { label: msg('Sign out here'), description: msg('Clears your tasks from this device after uploading unsynced changes.') },
-      everywhere: { label: msg('Sign out everywhere'), description: msg('Every device, plus your API tokens and app passwords.') },
+      device: { label: msg('Sign out here'), description: { server: msg('Clears your tasks from this device after uploading unsynced changes.'), access: msg('Uploads changes, then clears your tasks here. Other devices and apps are signed out too.') } },
+      everywhere: { label: msg('Sign out everywhere'), description: { server: msg('Every device, plus your API tokens and app passwords.'), access: msg('Every device and browser. Copies of your tasks on other devices stay there.') } },
       connect: { label: msg('Connect an app'), description: msg('Apps such as OpenTodoFamily find this server from a code.') },
     },
   },
@@ -1160,6 +1161,9 @@ export function pickText(text: CopyText | undefined, variant: string | undefined
   if (v === undefined) throw new Error(`settings copy ${where}: needs one of the variants ${Object.keys(text).join(', ')}`)
   return v
 }
+
+/** Who signs people in: this server, or Cloudflare Access in front of it. */
+export const signInVariant = (): 'server' | 'access' => (isAvailable('password') ? 'server' : 'access')
 
 const entry = (id: SettingsCopyId): CardCopyEntry => SETTINGS_COPY[id]
 

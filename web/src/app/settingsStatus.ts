@@ -8,6 +8,7 @@ import { api } from '../lib/api'
 import { currentLanguage, t } from '../lib/i18n'
 import { nativeName } from '../locales'
 import type { User } from '../lib/types'
+import { isAvailable } from '../lib/unavailable'
 import type { StatusTone } from '../ui'
 
 /** A sub-page's state: its word and, for a state that blocks or fails, the tone the sub-page shows it in. */
@@ -23,7 +24,7 @@ const warn = (text: string): PageState => ({ text, tone: 'warn' })
 export const PAGE_STATUS: Readonly<Record<string, Loader>> = {
   'language/language': async () => nativeName(currentLanguage()),
   'account/profile': async (u) => u.name || null,
-  'account/security': async () => ((await api.mfaStatus()).mfa.enrolled ? t('Two-factor on') : warn(t('Two-factor off'))),
+  'account/security': async () => (!isAvailable('two-factor') ? null : (await api.mfaStatus()).mfa.enrolled ? t('Two-factor on') : warn(t('Two-factor off'))),
   'notifications/digest': async () => { const d = await api.emailDigest(); return d.available ? onOff(d.enabled) : null },
   'integrations/caldav': async () => onOff((await api.caldavSwitch.get()).enabled),
   'integrations/calendar-feeds': async () => onOff((await api.calendarFeedsSwitch.get()).enabled),

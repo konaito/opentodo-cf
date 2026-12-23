@@ -6,7 +6,7 @@ import { Button, Dialog, DialogFooter, Field, Input, Notice } from '../ui'
 import { ConfirmDialog, SettingRow, SettingsSection } from '../ui'
 import { api, ApiError } from '../lib/api'
 import { errorMessage, t } from '../lib/i18n'
-import { cardCopy, rowCopy } from '../lib/settingsCopy'
+import { cardCopy, rowCopy, signInVariant } from '../lib/settingsCopy'
 import { SignOutDialog } from './SignOutDialog'
 
 /**
@@ -29,15 +29,17 @@ export function SessionPanel({ onLogout, onSignOutEverywhere = signOutEverywhere
   const [confirming, setConfirming] = useState<'device' | 'everywhere' | null>(null)
   return (
     <SettingsSection {...cardCopy('session')}>
-      <SettingRow {...rowCopy('session', 'device')}
+      <SettingRow {...rowCopy('session', 'device', { variant: signInVariant() })}
         control={<Button variant="secondary" icon="log-out" onClick={() => setConfirming('device')}>{t('Sign out')}</Button>} />
       {children}
-      <SettingRow {...rowCopy('session', 'everywhere')}
+      <SettingRow {...rowCopy('session', 'everywhere', { variant: signInVariant() })}
         control={<Button variant="danger" icon="log-out" onClick={() => setConfirming('everywhere')}>{t('Sign out everywhere')}</Button>} />
       {confirming === 'device' && <SignOutDialog onConfirm={onLogout} onCancel={() => setConfirming(null)} />}
       {confirming === 'everywhere' && (
         <ConfirmDialog title={t('Sign out everywhere?')} confirmLabel={t('Sign out everywhere')}
-          consequence={t('Every device and browser signed in to your account is signed out, remembered browsers must enter a code again, and your API tokens and app passwords stop working at once. Scripts, calendar apps and assistants need new ones. Other devices remove their copy of your data when they next connect, and changes they have not synced yet are lost. Your data stays on your server.')}
+          consequence={signInVariant() === 'access'
+            ? t('Every device and browser signed in to your account is signed out, and so are other apps behind the same sign-in. Copies of your tasks on your other devices stay there. Your data stays on your server.')
+            : t('Every device and browser signed in to your account is signed out, remembered browsers must enter a code again, and your API tokens and app passwords stop working at once. Scripts, calendar apps and assistants need new ones. Other devices remove their copy of your data when they next connect, and changes they have not synced yet are lost. Your data stays on your server.')}
           onConfirm={async () => { await onSignOutEverywhere(); onLogout() }} onCancel={() => setConfirming(null)} />
       )}
     </SettingsSection>
