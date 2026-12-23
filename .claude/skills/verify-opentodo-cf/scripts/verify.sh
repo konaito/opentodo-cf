@@ -609,7 +609,7 @@ agents() {
     expect_agents "G6-$width" "the task it made says who added it, at $width px" '{"madeBy":true}'
     shot "g6-$width-made"
     ab open "$base/urgent" >/dev/null 2>>"$log"
-    ab wait '[data-agent-made]' --timeout 20000 >/dev/null 2>>"$log"
+    ab wait 'li[data-task-id]' --timeout 20000 >/dev/null 2>>"$log"
     shot "g6-$width-list"
   done
   ab set viewport 1280 800 >/dev/null 2>>"$log"

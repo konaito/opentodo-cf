@@ -243,7 +243,7 @@ The tasks and comments stay, with the agent's name.
 
 #### Good to know
 
-- An account with [end-to-end encryption](../docs/end-to-end-encryption.md) cannot have agents. The server cannot read its tasks, and what an agent added would not be encrypted. Turning encryption on stops the agents that exist
+- An account with [end-to-end encryption](../docs/e2ee.md) cannot have agents. The server cannot read its tasks, and what an agent added would not be encrypted. Turning encryption on stops the agents that exist
 - When an agent marks your task urgent, the task's version history names the agent. The activity list says only "AI assistant"
 - Moving a task between a shared project and your own makes a copy, and the copy does not name the agent
 - What an agent writes can come from anywhere. Treat it as you would mail from a stranger, also when another AI reads it
