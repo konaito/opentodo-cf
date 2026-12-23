@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
-// "Pin to sidebar" in every menu (OpenSpec change sidebar-favourites, task 2.1):
-// the item reflects the state, a toggle writes one preference op (plus the flag for a
-// saved filter), and pinning a shared project writes no project op.
+// No menu offers a pin (OpenSpec change areas-sidebar D5), and the pins that the API,
+// routines and older clients write are still stored as before: one preference op (plus
+// the flag for a saved filter), and no project op for a shared project.
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../lib/db'
+import { setFavourite } from '../lib/favourites'
 import { resetDeviceId } from '../lib/ops'
 import type { Label, Project, View } from '../lib/types'
 import { click, render, waitFor } from '../ui/test-utils'
@@ -29,73 +30,51 @@ beforeEach(async () => {
 })
 afterEach(() => { vi.unstubAllGlobals(); resetPanel() })
 
-const pinItem = () => document.querySelector<HTMLElement>('[data-action="pin"]')
-// The item names the state (menus-one-order): "Pin to sidebar", or "Unpin from sidebar" once pinned.
-const pinLabel = () => pinItem()?.getAttribute('data-menu-label')
 const ops = async () => (await db.outbox.toArray()).map((o) => `${o.entity}.${o.field}=${JSON.stringify(o.value)}`).sort()
 
-async function openMenu(root: ParentNode, name: string) {
-  document.body.click()
-  await waitFor(() => pinItem() === null && !!root.querySelector(`button[aria-label="${name}"]`), 'the menu button, no menu open')
+async function actionsOf(root: ParentNode, name: string) {
+  await waitFor(() => !!root.querySelector(`button[aria-label="${name}"]`), 'the menu button')
   await click(root.querySelector(`button[aria-label="${name}"]`)!)
-  await waitFor(() => pinItem() !== null)
+  await waitFor(() => !!document.querySelector('[data-action="rename"]'), 'the menu')
+  return [...document.querySelectorAll('[data-action]')].map((e) => e.getAttribute('data-action'))
 }
 
-describe('Pin to sidebar', () => {
-  it('Pin from the header: one preference op, Unpin in every menu of the project', async () => {
-    const r = await render(<ProjectHeader project={project} />)
-    await openMenu(r.container, 'Project menu')
-    expect(pinLabel()).toBe('Pin to sidebar')
-    await click(pinItem()!)
-    await waitFor(async () => (await db.outbox.count()) > 0, 'the pin written')
-    expect(await ops()).toEqual(['user_prefs.favourites="project:home"'])
-    await openMenu(r.container, 'Project menu')
-    expect(pinLabel()).toBe('Unpin from sidebar')
-    await r.unmount()
+describe('no menu pins to the sidebar', () => {
+  it.each([
+    ['the project header', () => <ProjectHeader project={project} />, 'Project menu'],
+    ['the labels overview', () => <LabelsView route={{ view: 'labels' }} />, 'Menu for label errand'],
+    ['the label header', () => <LabelMenu label={label} />, 'Label menu'],
+    ['a view', () => <ViewMenu view={view} />, 'Menu for view Waiting'],
+  ] as const)('%s, pinned or not', async (_where, ui, name) => {
+    for (const on of [false, true]) {
+      await setFavourite('project', 'home', on)
+      await setFavourite('label', 'errand', on)
+      const r = await render(ui())
+      expect(await actionsOf(r.container, name)).not.toContain('pin')
+      await r.unmount()
+      document.body.innerHTML = ''
+    }
   })
+})
 
-  it('Shared project pinned by one member: no project op is written', async () => {
+describe('the pins are still written as before', () => {
+  it('a project: one preference op, and no project op even when it is shared', async () => {
     await db.memberships.put({ projectId: 'home', role: 'editor', ownerId: 'bob', members: [] } as never)
-    const r = await render(<ProjectHeader project={project} />)
-    await openMenu(r.container, 'Project menu')
-    await click(pinItem()!)
-    await waitFor(async () => (await db.outbox.count()) > 0, 'the pin written')
+    await setFavourite('project', 'home', true)
     expect(await ops()).toEqual(['user_prefs.favourites="project:home"'])
-    expect((await db.outbox.toArray()).some((o) => o.entity === 'project')).toBe(false)
-    await r.unmount()
   })
 
-  it('Pin from the labels overview: one preference op, and the label view header menu offers Unpin', async () => {
-    const r = await render(<LabelsView route={{ view: 'labels' }} />)
-    await waitFor(() => r.container.querySelector('[data-label-row]') !== null)
-    await openMenu(r.container, 'Menu for label errand')
-    await click(pinItem()!)
-    await waitFor(async () => (await db.outbox.count()) > 0, 'the pin written')
+  it('a label: one preference op', async () => {
+    await setFavourite('label', 'errand', true)
     expect(await ops()).toEqual(['user_prefs.favourites="label:errand"'])
-    await r.unmount()
-    const header = await render(<LabelMenu label={label} />)
-    await openMenu(header.container, 'Label menu')
-    // The header reads the favourites from its own live query.
-    await waitFor(() => pinLabel() === 'Unpin from sidebar', 'the header menu offers Unpin')
-    await header.unmount()
   })
 
   it('a saved filter pins with its flag and its entry in one batch, and unpins both', async () => {
-    const r = await render(<ViewMenu view={view} />)
-    await openMenu(r.container, 'Menu for view Waiting')
-    expect(pinLabel()).toBe('Pin to sidebar')
-    await click(pinItem()!)
-    await waitFor(async () => (await db.outbox.count()) > 0, 'the pin written')
+    await setFavourite('view', 'v1', true)
     expect(await ops()).toEqual(['user_prefs.favourites="view:v1"', 'view.pinned=true'])
-    const batch = new Set((await db.outbox.toArray()).map((o) => o.ts))
-    expect(batch.size).toBe(1)
+    expect(new Set((await db.outbox.toArray()).map((o) => o.ts)).size).toBe(1)
     await db.outbox.clear()
-    await r.rerender(<ViewMenu view={(await db.views.get('v1'))!} />)
-    await openMenu(r.container, 'Menu for view Waiting')
-    expect(pinLabel()).toBe('Unpin from sidebar')
-    await click(pinItem()!)
-    await waitFor(async () => (await db.outbox.count()) > 0, 'the pin written')
+    await setFavourite('view', 'v1', false)
     expect(await ops()).toEqual(['user_prefs.favourites=""', 'view.pinned=false'])
-    await r.unmount()
   })
 })

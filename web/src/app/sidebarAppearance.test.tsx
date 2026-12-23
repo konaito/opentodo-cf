@@ -3,7 +3,6 @@ import 'fake-indexeddb/auto'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../lib/db'
-import { setFavourite } from '../lib/favourites'
 import { createLabel, LABEL_PALETTE } from '../lib/labels'
 import { createProject, resetDeviceId } from '../lib/ops'
 import type { User } from '../lib/types'
@@ -32,7 +31,7 @@ async function openMenu(root: ParentNode, group: string, name: string) {
   const trigger = () => root.querySelector(`[data-sidebar-group="${group}"] button[aria-label="Menu for project ${name}"]`)
   await waitFor(() => !!trigger(), `the ${group} project menu`)
   await click(trigger()!)
-  await waitFor(() => !!item('pin'), 'the open project menu')
+  await waitFor(() => !!item('activity'), 'the open project menu')
 }
 
 async function startProject(root: ParentNode) {
@@ -48,10 +47,9 @@ async function startProject(root: ParentNode) {
 }
 
 describe('sidebar project appearance (#1127)', () => {
-  it.each(['Projects', 'Favourites'])('renames, icons and recolours an existing project from %s', async (group) => {
+  it.each(['Projects', 'Areas'])('renames, icons and recolours an existing project from %s', async (group) => {
     // Red, so that picking blue is always a change (an automatic colour can be blue).
-    const id = await createProject({ name: 'Work', color: HUES.find((h) => h.name === 'red')!.hex })
-    await setFavourite('project', id, true)
+    const id = await createProject({ name: 'Work', color: HUES.find((h) => h.name === 'red')!.hex, ...(group === 'Areas' ? { flow_mode: 'area' as const } : {}) })
     const { container } = await sidebar()
     await openMenu(container, group, 'Work')
     // The project header's menu (sidebar-project-menu): Rename and Appearance first (menus-one-order), no colours on top.
@@ -59,19 +57,13 @@ describe('sidebar project appearance (#1127)', () => {
     expect(item('rename')).toBeTruthy()
     expect(item('appearance')).toBeTruthy()
     await click(item('rename')!)
-    const name = () => document.querySelector<HTMLInputElement>(group === 'Projects'
-      ? '[data-sidebar-group="Projects"] [data-project-rename]'
-      : '[role="dialog"][aria-label="Rename project"] input[aria-label="Project name"]')
+    const name = () => document.querySelector<HTMLInputElement>(`[data-sidebar-group="${group}"] [data-project-rename]`)
     await waitFor(() => !!name(), 'the name field for this group')
     await type(name()!, ' Studio ')
-    if (group === 'Projects') {
-      expect(document.activeElement).toBe(name())
-      expect(document.querySelector('[role="dialog"][aria-label="Rename project"]')).toBeNull()
-      await key(name()!, 'Enter')
-      await waitFor(() => document.activeElement?.getAttribute('data-project-id') === id, 'focus on the project row')
-    } else {
-      await act(async () => name()!.form!.requestSubmit())
-    }
+    expect(document.activeElement).toBe(name())
+    expect(document.querySelector('[role="dialog"][aria-label="Rename project"]')).toBeNull()
+    await key(name()!, 'Enter')
+    await waitFor(() => document.activeElement?.getAttribute('data-project-id') === id, 'focus on the project row')
     await waitFor(async () => (await db.projects.get(id))?.name === 'Studio')
 
     await openMenu(container, group, 'Studio')
@@ -129,12 +121,13 @@ describe('sidebar project appearance (#1127)', () => {
   })
 
   it.each(['admin', 'editor', 'viewer'] as const)('uses the project header permissions for a shared %s', async (role) => {
-    const id = await createProject({ name: 'Shared' })
-    await db.memberships.put({ projectId: id, role, ownerId: 'other', members: [] })
-    await setFavourite('project', id, true)
+    for (const [name, area] of [['Shared', {}], ['Shared area', { flow_mode: 'area' as const }]] as const) {
+      const id = await createProject({ name, ...area })
+      await db.memberships.put({ projectId: id, role, ownerId: 'other', members: [] })
+    }
     const { container } = await sidebar()
-    for (const group of ['Projects', 'Favourites']) {
-      await openMenu(container, group, 'Shared')
+    for (const [group, name] of [['Projects', 'Shared'], ['Areas', 'Shared area']]) {
+      await openMenu(container, group, name)
       expect(Boolean(item('rename'))).toBe(role === 'admin')
       expect(Boolean(item('appearance'))).toBe(role === 'admin')
       await key(document, 'Escape')
@@ -144,16 +137,18 @@ describe('sidebar project appearance (#1127)', () => {
 
 // #1663 (sidebar-project-menu): a right-click or the row's menu button opens the project header's whole menu.
 describe('the sidebar project menu is the header menu', () => {
-  it('offers the header menu items in Projects and Favourites, plus the row moves that can happen, and a right-click opens it', async () => {
+  it('offers the header menu items in Projects and Areas, plus the row moves that can happen, and a right-click opens it', async () => {
     const id = await createProject({ name: 'Work' })
-    await setFavourite('project', id, true)
     // A second row, so the first can move down and has no Move up (menus-one-order).
-    await setFavourite('project', await createProject({ name: 'Home' }), true)
+    await createProject({ name: 'Home' })
+    await createProject({ name: 'Finance', flow_mode: 'area' })
+    await createProject({ name: 'Sales', flow_mode: 'area' })
     const { container } = await sidebar()
-    for (const group of ['Projects', 'Favourites']) {
-      await openMenu(container, group, 'Work')
+    for (const [group, name] of [['Projects', 'Work'], ['Areas', 'Finance']]) {
+      await openMenu(container, group, name)
       const actions = new Set([...document.querySelectorAll('[data-action]')].map((el) => el.getAttribute('data-action')))
-      for (const a of ['pin', 'duplicate', 'save-template', 'fields', 'move', 'rename', 'appearance', 'archive', 'delete', 'activity', 'history', 'routines', 'display', 'down']) {
+      expect(actions.has('pin'), `${group}: no pin`).toBe(false)
+      for (const a of ['duplicate', 'save-template', 'fields', 'move', 'rename', 'appearance', 'archive', 'delete', 'activity', 'history', 'routines', 'display', 'down']) {
         expect(actions.has(a), `${group}: ${a}`).toBe(true)
       }
       expect(actions.has('up'), `${group}: no Move up on the first row`).toBe(false)

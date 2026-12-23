@@ -6,6 +6,7 @@ import { keysOf } from '../lib/shortcuts'
 import { useShortcutHints } from '../lib/shortcutHints'
 import { lazy } from '../lib/lazy'
 import { readSidebarCounts } from '../lib/appearance'
+import { sideOf, type ProjectSide } from '../lib/areas'
 import { useMembershipMap, useProjects, useSidebarRowsLoaded, useUserPrefsRow } from '../lib/localData'
 import { logicalToday } from '../lib/dates'
 import { SidebarFooter } from './SidebarFooter'
@@ -15,8 +16,6 @@ import type { User } from '../lib/types'
 import { isDashboard } from '../lib/views'
 import { LabelRow, NewLabelForm, useLabelData, useLabelDrag } from './LabelsView'
 import { ViewMark, ViewMenu } from './ViewsView'
-import { FavouritesGroup } from './FavouritesGroup'
-import { useFavourites } from './useFavourites'
 import { useViews } from './useViews'
 import { navigateFromSidebar, type Route } from './router'
 import { contextForRowMenu, holdForRowMenu } from './rowMenuHold'
@@ -49,10 +48,13 @@ const HISTORY_SLOT = <><span aria-hidden="true" className="ui-btn ui-btn--icon u
 
 /**
  * From 768 px with a fine pointer, More is a menu row after the primary destinations
- * instead of a group above Favourites (sidebar-compact-desktop): the projects keep their
+ * instead of a group above Projects (sidebar-compact-desktop): the projects keep their
  * room. Touch keeps the inline group; both scroll with the rest (sidebar-small-screens).
  */
 export const MORE_MENU_QUERY = '(min-width: 48rem) and (pointer: fine)'
+
+/** The two groups of the project tree, in order, with the id their fold state is kept under. */
+const SIDES: readonly [ProjectSide, GroupId][] = [['project', 'projects'], ['area', 'areas']]
 
 export function Sidebar({ route, user, onSearch, onAddTask, onShortcuts, onFeedback, onAssistant, onSignOut, collapsed = false }: {
   route: Route
@@ -116,15 +118,11 @@ export function Sidebar({ route, user, onSearch, onAddTask, onShortcuts, onFeedb
   const views = useViews()
   const find = useSidebarFind({ tree, collapsed: collapsed_, labels, views, rail: collapsed })
   const { finding, query, setQuery, found, shownRows, shownLabels, shownViews, isActiveMatch, onFindKey, findInput } = find
-  const { own, counts, viewCounts, today } = useSidebarCounts({ userId: user.id, tree, collapsed: collapsed_, views, labels, allProjects })
+  const { counts, viewCounts, today } = useSidebarCounts({ userId: user.id, tree, collapsed: collapsed_, views, labels, allProjects })
   const projectEdits = useProjectEdits()
-  // Pinned notes are the Notes space's Pinned group (notes-space D4); the Favourites group keeps the rest.
-  const allFavourites = useFavourites()
-  const favourites = useMemo(() => allFavourites.filter((f) => f.kind !== 'note'), [allFavourites])
   const [addingLabel, setAddingLabel] = useState(false)
-  const groupShown = (n: number) => (found ? n > 0 : true)
   // A group with nothing in it takes no room (sidebar-compact-desktop): Filters appears with
-  // the first saved filter, Labels with the first label, Favourites with the first pin.
+  // the first saved filter, Labels with the first label. Projects and Areas are always there.
   const filtersShown = found ? shownViews.length > 0 : views.length > 0
   const labelsShown = found ? shownLabels.length > 0 : labels.length > 0 || addingLabel
   const isOpen = (id: GroupId) => (found ? true : groupOpen[id])
@@ -185,15 +183,12 @@ export function Sidebar({ route, user, onSearch, onAddTask, onShortcuts, onFeedb
         {/* The first-day checklist (moments-and-onboarding D5): after the destinations, until done or hidden. */}
         <StartGuideMoreItem collapsed={collapsed} />
       </SidebarGroup>}
-      {/* Favourites first (sidebar-favourites D5); while finding, the matches show in their own groups. */}
-      {groupsReady && !found && favourites.length > 0 && (
-        <FavouritesGroup favourites={favourites} route={route} collapsed={collapsed} projects={projects}
-          tree={tree} ownCounts={own.own} labelCounts={labelCounts} viewCounts={viewCounts} projectCountMode={projectCountMode} countsAll={countsAll} />
-      )}
-      {/* Projects stays while finding: its header holds the field's opener. */}
-      {groupsReady && (finding || groupShown(shownRows.length)) && <ProjectsGroup route={route} collapsed={collapsed} drawer={drawer} tree={tree} projects={projects} collapsedSet={collapsed_}
-        memberMap={memberMap} byProject={counts.byProject} unread={unread.byProject} find={find} edits={projectEdits}
-        open={isOpen('projects')} onToggle={() => toggleGroup('projects')} onOpen={() => setGroupOpen('projects', true)} countsAll={countsAll} countMode={projectCountMode} />}
+      {/* Projects, then Areas (areas-sidebar D2). Projects stays while finding: its header holds the field's opener. */}
+      {groupsReady && SIDES.filter(([side]) => !found || side === 'project' || shownRows.some((n) => sideOf(tree, n.id) === side)).map(([side, id]) => (
+        <ProjectsGroup key={side} side={side} route={route} collapsed={collapsed} drawer={drawer} tree={tree} projects={projects} collapsedSet={collapsed_}
+          memberMap={memberMap} byProject={counts.byProject} unread={unread.byProject} find={find} edits={projectEdits}
+          open={isOpen(id)} onToggle={() => toggleGroup(id)} onOpen={() => setGroupOpen(id, true)} countsAll={countsAll} countMode={projectCountMode} />
+      ))}
       {groupsReady && labelsShown && <SidebarGroup title={t('Labels')} collapsible open={isOpen('labels')} onToggle={() => toggleGroup('labels')} count={labels.length} collapsed={collapsed}
         actions={<>
           <SidebarGroupAction active={route.view === 'labels'} onClick={() => navigateFromSidebar({ view: 'labels' })} aria-label={t('All labels')}>{t('All')}</SidebarGroupAction>

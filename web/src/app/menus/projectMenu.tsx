@@ -13,7 +13,6 @@ import { projectAppearanceItem } from './projectAppearance'
 import { keysOf } from '../../lib/shortcuts'
 import { t } from '../../lib/i18n'
 import { act } from '../actionError'
-import { pinItem } from './pinItem'
 import { projectFlowItem } from './flowMenu'
 import { maintenanceItem, nextActionItem, reviewEveryItem } from './reviewMenu'
 import type { MethodMode } from '../../lib/method/mode'
@@ -57,13 +56,12 @@ export function moveTargets(project: Project, projects: Project[]): MoveTarget[]
 /**
  * The project menu as data (labels-and-menus D1), shared by the project header, the
  * sidebar and the command palette (search-and-command-palette D5) so all run the same
- * handlers, in the one order of every object menu (menus-one-order): Rename, Appearance
- * and Pin to sidebar; the row's moves (`moves`, from the sidebar); Move to and the copies;
+ * handlers, in the one order of every object menu (menus-one-order): Rename and
+ * Appearance; the row's moves (`moves`, from the sidebar); Move to and the copies;
  * the project's settings; the caller's groups (`groups`: the layout's, the panels);
- * Archive, then Delete project last. "Pin to sidebar" (sidebar-favourites) is offered to
- * every role: it changes the user's own preferences, never the project.
+ * Archive, then Delete project (Delete area for an area, areas-sidebar D4) last.
  */
-export function projectMenuGroups(project: Project, o: { role: ProjectRole; shared: boolean; targets: MoveTarget[]; subCount: number; shownSubs?: number; openTasks?: number; pinned?: boolean; workspaces?: { id: string; name: string }[]; mode?: MethodMode; reviewEvery?: string; billing?: boolean; moves?: ActionItem[]; groups?: ActionGroup[] }, a: { rename: () => unknown; duplicate?: () => unknown; saveTemplate?: () => unknown; fields?: () => unknown; desk?: () => unknown; pin?: () => unknown; left?: () => unknown }): ActionGroup[] {
+export function projectMenuGroups(project: Project, o: { role: ProjectRole; shared: boolean; targets: MoveTarget[]; subCount: number; shownSubs?: number; openTasks?: number; area?: boolean; workspaces?: { id: string; name: string }[]; mode?: MethodMode; reviewEvery?: string; billing?: boolean; moves?: ActionItem[]; groups?: ActionGroup[] }, a: { rename: () => unknown; duplicate?: () => unknown; saveTemplate?: () => unknown; fields?: () => unknown; desk?: () => unknown; left?: () => unknown }): ActionGroup[] {
   const { role, targets, subCount, openTasks } = o
   const editable = canEditProject(role)
   // After an archive or delete: the caller's step (the Inbox for the page of the project), else the Inbox.
@@ -75,7 +73,6 @@ export function projectMenuGroups(project: Project, o: { role: ProjectRole; shar
   const subsText = subCount ? ` ${t('{n, plural, one {Its sub-project moves up one level.} other {Its # sub-projects move up one level.}}', { n: subCount })}` : ''
   const head: ActionItem[] = [
     ...(editable ? [renameItem(a.rename), projectAppearanceItem(project)] : []),
-    ...(a.pin ? [pinItem(!!o.pinned, a.pin)] : []),
   ]
   const placement: ActionItem[] = [
     ...(editable ? [{ kind: 'picker' as const, id: 'move', label: t('Move to'), icon: 'folder-input' as const, shortcut: keysOf('project.move'), picker: {
@@ -117,6 +114,7 @@ export function projectMenuGroups(project: Project, o: { role: ProjectRole; shar
     // A one-time sort of the shown sub-projects by name, with Undo (sort-projects-by-name); `subCount` also counts archived ones, for archive and delete.
     ...(editable && (o.shownSubs ?? 0) > 1 ? [{ kind: 'action' as const, id: 'sort-subprojects', label: t('Sort sub-projects by name'), icon: 'list-ordered' as const, onSelect: () => sortProjectsByName(project.id) }] : []),
   ]
+  const deleteLabel = o.area ? t('Delete area') : t('Delete project')
   const end: ActionItem[] = [
     ...(editable ? [{ kind: 'confirm' as const, id: 'archive', label: subCount ? t('Archive with sub-projects') : t('Archive'), icon: 'archive' as const, confirm: {
       title: t('Archive “{name}”?', { name: project.name }), tone: 'default' as const, confirmLabel: t('Archive'),
@@ -125,8 +123,8 @@ export function projectMenuGroups(project: Project, o: { role: ProjectRole; shar
         : t('{tasks, plural, one {It leaves the sidebar with # open task.} other {It leaves the sidebar with # open tasks.}} You can unarchive it from Settings → Data.', { tasks })),
       onConfirm: () => archiveProject(project.id).then(left),
     } }] : []),
-    ...(canDeleteProject(role) ? [{ kind: 'confirm' as const, id: 'delete', label: t('Delete project'), icon: 'trash-2' as const, tone: 'danger' as const, confirm: {
-      title: t('Delete “{name}”?', { name: project.name }), confirmLabel: t('Delete project'),
+    ...(canDeleteProject(role) ? [{ kind: 'confirm' as const, id: 'delete', label: deleteLabel, icon: 'trash-2' as const, tone: 'danger' as const, confirm: {
+      title: t('Delete “{name}”?', { name: project.name }), confirmLabel: deleteLabel,
       body: withCount((n) => o.shared
         ? t('{n, plural, one {It is deleted for every member. A copy of its # open task goes to your Inbox.} other {It is deleted for every member. Copies of its # open tasks go to your Inbox.}}', { n }) + subsText
         : t('{n, plural, one {It moves to the Trash with # open task. You can restore it from the Trash.} other {It moves to the Trash with # open tasks. You can restore it from the Trash.}}', { n }) + subsText),

@@ -3,21 +3,21 @@ import type { View } from '../lib/types'
 import { viewMenuGroups } from './ViewsView'
 
 const view = (id: string, pinned = false): View => ({ id, name: id.toUpperCase(), kind: 'list', query: 'p1', panels: [], pinned, position: 1, created_at: 0, deleted_at: null, _clock: {} } as unknown as View)
-const noop = { rename: () => {}, move: () => {}, pin: () => {}, startView: () => {}, remove: () => {} }
+const noop = { rename: () => {}, move: () => {}, startView: () => {}, remove: () => {} }
 const flat = (g: ReturnType<typeof viewMenuGroups>) => g.flatMap((x) => x.items)
 
 describe('view menu groups (labels-and-menus 2.1)', () => {
-  it('orders rename and pin, the moves, then its own items, and delete last (menus-one-order)', () => {
+  it('orders rename, the moves, then its own items, and delete last (menus-one-order)', () => {
     const v = view('a')
-    expect(flat(viewMenuGroups(v, [v, view('b')], false, noop)).map((i) => i.id)).toEqual(['rename', 'pin', 'down', 'start', 'delete'])
+    expect(flat(viewMenuGroups(v, [v, view('b')], false, noop)).map((i) => i.id)).toEqual(['rename', 'down', 'start', 'delete'])
     expect(flat(viewMenuGroups(v, [v], false, noop)).at(-1)).toMatchObject({ kind: 'confirm', tone: 'danger' })
   })
 
-  it('names the pin by its state with the pin icon (menus-one-order), and checks the start view', () => {
+  it('has no pin item, pinned or not (areas-sidebar D5), and checks the start view', () => {
     const v = view('a', true)
     const items = flat(viewMenuGroups(v, [v], true, noop))
-    expect(items.find((i) => i.id === 'pin')).toMatchObject({ kind: 'action', label: 'Unpin from sidebar', icon: 'pin' })
-    expect(flat(viewMenuGroups(view('b'), [view('b')], false, noop)).find((i) => i.id === 'pin')).toMatchObject({ kind: 'action', label: 'Pin to sidebar', icon: 'pin' })
+    expect(items.find((i) => i.id === 'pin')).toBeUndefined()
+    expect(flat(viewMenuGroups(view('b'), [view('b')], false, noop)).find((i) => i.id === 'pin')).toBeUndefined()
     expect(items.find((i) => i.id === 'start')).toMatchObject({ kind: 'check', checked: true, disabled: true })
   })
 

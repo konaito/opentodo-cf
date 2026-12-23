@@ -8380,5 +8380,9 @@
   "Added by {name}": "由 {name} 添加",
   "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "要使用智能体，请在 opentodo.config.json 中设置 access.agentClientIds 并部署。",
   "Its keys stop working at once. The tasks and comments it added stay.": "它的密钥会立即失效。它添加的任务和评论会保留。",
-  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "智能体可以读取、添加、标为紧急和评论。它不能编辑、完成或删除。"
+  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "智能体可以读取、添加、标为紧急和评论。它不能编辑、完成或删除。",
+  "New area": "新建领域",
+  "Area name": "领域名称",
+  "Delete area": "删除领域",
+  "Ongoing work, such as accounting, contracts or sales.": "持续进行的工作，例如会计、合同或销售。"
 }

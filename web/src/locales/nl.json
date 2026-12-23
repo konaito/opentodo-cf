@@ -8380,5 +8380,9 @@
   "Added by {name}": "Toegevoegd door {name}",
   "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "Stel access.agentClientIds in opentodo.config.json in en implementeer om agents te gebruiken.",
   "Its keys stop working at once. The tasks and comments it added stay.": "De sleutels werken meteen niet meer. De taken en opmerkingen die hij heeft toegevoegd blijven.",
-  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Een agent kan lezen, toevoegen, als dringend markeren en opmerkingen maken. Niet bewerken, voltooien of verwijderen."
+  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Een agent kan lezen, toevoegen, als dringend markeren en opmerkingen maken. Niet bewerken, voltooien of verwijderen.",
+  "New area": "Nieuw gebied",
+  "Area name": "Gebiedsnaam",
+  "Delete area": "Gebied verwijderen",
+  "Ongoing work, such as accounting, contracts or sales.": "Doorlopend werk, zoals boekhouding, contracten of verkoop."
 }

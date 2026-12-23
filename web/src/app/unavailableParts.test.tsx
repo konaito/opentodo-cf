@@ -109,6 +109,16 @@ describe('a server without the parts', () => {
     await r.unmount()
   })
 
+  it('calls the one sign-out of this edition Sign out, on the page and in the search', async () => {
+    const r = await open('/settings/account/security')
+    await waitFor(() => !!r.container.querySelector('#session-heading'), 'the session card')
+    expect(r.container.textContent).toContain('Sign out')
+    expect(r.container.textContent).not.toContain('Sign out here')
+    expect(searchSettingsRanked('sign out', member).map((h) => h.entry.label)).toContain('Sign out')
+    expect(searchSettingsRanked('sign out', member).map((h) => h.entry.label)).not.toContain('Sign out here')
+    await r.unmount()
+  })
+
   it('asks nothing it lacks on the security page and offers no encryption', async () => {
     const r = await open('/settings/account/security')
     await waitFor(() => !!r.container.querySelector('[data-testid="delete-account-panel"]'), 'the account cards')

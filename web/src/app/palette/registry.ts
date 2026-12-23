@@ -77,9 +77,9 @@ export interface PaletteContext {
   /** The selected (or open) task, when the list has one. */
   task?: Task
   /** The project, saved view or label of the current route, and the selected task's section. */
-  project?: { row: Project; role: ProjectRole; shared: boolean; targets: MoveTarget[]; subCount: number; shownSubs?: number; openTasks: number; pinned?: boolean; keptAway?: boolean; reviewEvery?: string }
+  project?: { row: Project; role: ProjectRole; shared: boolean; targets: MoveTarget[]; subCount: number; shownSubs?: number; openTasks: number; area?: boolean; keptAway?: boolean; reviewEvery?: string }
   view?: { row: View; peers: View[]; isStart: boolean }
-  label?: { row: Label; labels: Label[]; pinned?: boolean }
+  label?: { row: Label; labels: Label[] }
   /** The standalone note open on the Notes page (notes-home D4): Pin note or Unpin note. */
   note?: { id: string; pinned: boolean }
   section?: { row: Section; first: boolean; last: boolean; layout: 'list' | 'board'; count: number }
@@ -372,7 +372,6 @@ export function commands(ctx: PaletteContext): Command[] {
     const name = p.row.name
     out.push(...fromMenu(t('Project “{name}”', { name }), projectMenuGroups(p.row, p, {
       rename: () => prompt(t('Rename project'), t('Project name'), name, (v) => renameProject(p.row, v)),
-      pin: () => setFavourite('project', p.row.id, !p.pinned),
     }), 'project'))
     if (p.role !== 'viewer') {
       out.push(...HUES.map((h): Command => ({ id: `project:colour:${h.name}`, label: t('Project “{name}”: Colour {colour}', { name, colour: hueName(h.name) }), icon: 'palette', menuLabel: t('Colour {name}', { name: hueName(h.name) }), run: () => setProjectColour(p.row, h.hex) })))
@@ -417,7 +416,6 @@ export function commands(ctx: PaletteContext): Command[] {
     out.push(...fromMenu(t('View “{name}”', { name: v.row.name }), viewMenuGroups(v.row, v.peers, v.isStart, {
       rename: () => prompt(t('Rename view'), t('View name'), v.row.name, (n) => updateView(v.row.id, { name: n })),
       move: (d) => reorderView(v.row.id, d),
-      pin: (pinned) => setFavourite('view', v.row.id, pinned),
       startView: () => setStartView(`view:${v.row.id}`),
       remove: () => deleteView(v.row.id).then(() => navigate({ view: 'views' })),
     }), 'view'))
@@ -427,7 +425,6 @@ export function commands(ctx: PaletteContext): Command[] {
     out.push(...fromMenu(t('Label “{name}”', { name: l.row.name }), labelMenuGroups(l.row, l.labels, {
       rename: () => prompt(t('Rename label'), t('Label name'), l.row.name, (n) => updateLabel(l.row.id, { name: n })),
       move: (to) => reorderLabel(l.row.id, to),
-      pin: { checked: !!l.pinned, toggle: () => setFavourite('label', l.row.id, !l.pinned) },
     }), 'label'))
   }
   if (ctx.note) {
@@ -476,6 +473,7 @@ export function commands(ctx: PaletteContext): Command[] {
   out.push(
     { id: 'new:task', label: t('Quick add a task'), icon: 'plus', shortcut: keysOf('list.quick-add'), keywords: 'new task add create', run: () => { if (!ctx.focusQuickAdd()) navigate({ view: 'inbox' }) } },
     { id: 'new:project', label: t('New project'), icon: 'plus', keywords: 'add create', run: () => prompt(t('New project'), t('Project name'), '', async (name) => navigate({ view: 'project', id: await createProject({ name }) })) },
+    { id: 'new:area', label: t('New area'), icon: 'plus', keywords: 'add create', run: () => prompt(t('New area'), t('Area name'), '', async (name) => navigate({ view: 'project', id: await createProject({ name, flow_mode: 'area' }) })) },
     { id: 'new:from-template', label: t('New project from a template'), icon: 'copy', keywords: t('template library add create'), run: () => requestTemplateDialog() },
     { id: 'new:label', label: t('New label'), icon: 'tag', keywords: 'add create', run: () => prompt(t('New label'), t('Label name'), '', async (name) => navigate({ view: 'label', id: await createLabel({ name }) })) },
     { id: 'new:dashboard', label: t('New dashboard'), icon: 'table', keywords: 'add create', run: () => prompt(t('New dashboard'), t('Dashboard name'), '', async (name) => navigate({ view: 'view', id: await createView({ name, kind: 'dashboard' }) })) },

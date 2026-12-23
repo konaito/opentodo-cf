@@ -251,6 +251,7 @@ interface RawSettingsEntry extends Omit<SettingsEntry, 'label' | 'description'> 
   labelKey: string
   descriptionKey: string
   accessDescriptionKey?: string
+  accessLabelKey?: string
 }
 
 function buildRawIndex(): RawSettingsEntry[] {
@@ -293,7 +294,8 @@ function buildRawIndex(): RawSettingsEntry[] {
         section: loc.section,
         cardId,
         rowKey,
-        labelKey: row.label,
+        labelKey: firstCopyText(row.label)!,
+        ...(typeof row.label === 'object' && row.label.access ? { accessLabelKey: row.label.access } : {}),
         descriptionKey: rowDesc,
         ...(typeof row.description === 'object' && row.description.access ? { accessDescriptionKey: row.description.access } : {}),
         ...(loc.page ? { page: loc.page } : {}),
@@ -316,12 +318,13 @@ const pageOffered = (section: string, page: string | undefined) => !page || isAv
 
 function materialize(entry: RawSettingsEntry): SettingsEntry {
   const r = pageOffered(entry.section, entry.page) ? entry : { ...entry, page: entry.otherwise }
-  const description = signInVariant() === 'access' ? r.accessDescriptionKey ?? r.descriptionKey : r.descriptionKey
+  const access = signInVariant() === 'access'
+  const description = access ? r.accessDescriptionKey ?? r.descriptionKey : r.descriptionKey
   return {
     section: r.section,
     cardId: r.cardId,
     ...(r.rowKey ? { rowKey: r.rowKey } : {}),
-    label: t(r.labelKey),
+    label: t(access ? r.accessLabelKey ?? r.labelKey : r.labelKey),
     description: description ? t(description) : '',
     ...(r.page ? { page: r.page } : {}),
     anchor: r.anchor,

@@ -5,6 +5,7 @@
 // any container field (`parent_id`, `section_id`), in ONE mutateMany() call: one
 // timestamp, applied locally first, so it works offline and converges under
 // per-field last-writer-wins (design D3). No new fields, no new routes.
+import { isArea, rootsOn, type ProjectSide } from './areas'
 import { db } from './db'
 import { mutateMany, type Change } from './ops'
 import { compareByPosition, planMove, planMoveMany, planSortByName, planStep, type Placement, type PositionChange } from './ordering'
@@ -57,6 +58,9 @@ function taskSiblings(ctx: TaskContext, parent: string | null, section: string |
 function toChanges(entity: Entity, plan: PositionChange[], extra: Record<string, unknown> = {}, movedId?: string): Change[] {
   return plan.map((c) => ({ entity, entityId: c.id, patch: c.id === movedId ? { ...extra, position: c.position } : { position: c.position } }))
 }
+
+/** The side a project is on at the top level. */
+const topSide = (p: Project): ProjectSide => (isArea({ parent: null, item: p }) ? 'area' : 'project')
 
 /** Whether the signed-in user may reorder tasks of this project (viewers may not). */
 export async function canReorderTasks(projectId: string | null): Promise<boolean> {
@@ -235,14 +239,15 @@ async function projectContext(): Promise<ProjectContext> {
   return { all, tree: buildProjectTree(all), writable: (p) => canEditProject(roleOf(p.id, m)) }
 }
 
-function projectSiblings(ctx: ProjectContext, parent: string | null): Project[] {
-  return (parent === null ? ctx.tree.roots : ctx.tree.nodes.get(parent)?.children ?? []).map((n) => n.item)
+/** The projects a move or a sort orders: at the top level those of one side only, so the other side keeps its positions (areas-sidebar D3). */
+function projectSiblings(ctx: ProjectContext, parent: string | null, side: ProjectSide = 'project'): Project[] {
+  return (parent === null ? rootsOn(ctx.tree, side) : ctx.tree.nodes.get(parent)?.children ?? []).map((n) => n.item)
 }
 
 /**
  * Drop a project at a place among the sidebar projects of `parent_id`. Re-parenting
  * follows `project-hierarchy` (never under itself, a descendant, or an archived or
- * hidden project). One batch; false when refused or a no-op.
+ * hidden project), and a project never lands beside one of the other side. One batch; false when refused or a no-op.
  */
 export async function moveProjectTo(id: string, target: ProjectTarget): Promise<boolean> {
   const ctx = await projectContext()
@@ -257,7 +262,7 @@ export async function moveProjectTo(id: string, target: ProjectTarget): Promise<
     const ws = await keepProjectWorkspace(id)
     if (ws !== undefined) patch.workspace_id = ws
   }
-  const plan = planMove(projectSiblings(ctx, parent), id, target.at, { writable: ctx.writable })
+  const plan = planMove(projectSiblings(ctx, parent, topSide(node.item)), id, target.at, { writable: ctx.writable })
   if (plan === null) return false
   if (plan.length === 0 && Object.keys(patch).length === 0) return false
   await mutateMany(toChanges('project', plan, patch, id))
@@ -269,7 +274,7 @@ export async function moveProjectBy(id: string, step: Step): Promise<boolean> {
   const ctx = await projectContext()
   const node = ctx.tree.nodes.get(id)
   if (!node || !ctx.writable(node.item)) return false
-  const plan = planStep(projectSiblings(ctx, node.parent), id, step, { writable: ctx.writable })
+  const plan = planStep(projectSiblings(ctx, node.parent, topSide(node.item)), id, step, { writable: ctx.writable })
   if (!plan) return false
   await mutateMany(toChanges('project', plan))
   return true
@@ -278,7 +283,7 @@ export async function moveProjectBy(id: string, step: Step): Promise<boolean> {
 /**
  * Sort the projects directly under `parent` (null = the top level) by name, once
  * (sort-projects-by-name): ordinary position writes, so the order stays manual
- * afterwards. Projects the user may not move keep their places. [] when already sorted.
+ * afterwards. At the top level it sorts the projects, not the areas. Projects the user may not move keep their places. [] when already sorted.
  */
 export async function planSortProjects(parent: string | null, locale?: string): Promise<Change[]> {
   const ctx = await projectContext()

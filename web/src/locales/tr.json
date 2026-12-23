@@ -8380,5 +8380,9 @@
   "Added by {name}": "{name} ekledi",
   "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "Ajanları kullanmak için opentodo.config.json içinde access.agentClientIds değerini ayarlayıp dağıtın.",
   "Its keys stop working at once. The tasks and comments it added stay.": "Anahtarları hemen çalışmaz olur. Eklediği görevler ve yorumlar kalır.",
-  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Bir ajan okuyabilir, ekleyebilir, acil işaretleyebilir ve yorum yapabilir. Düzenleyemez, tamamlayamaz, silemez."
+  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Bir ajan okuyabilir, ekleyebilir, acil işaretleyebilir ve yorum yapabilir. Düzenleyemez, tamamlayamaz, silemez.",
+  "New area": "Yeni alan",
+  "Area name": "Alan adı",
+  "Delete area": "Alanı sil",
+  "Ongoing work, such as accounting, contracts or sales.": "Muhasebe, sözleşmeler veya satış gibi süregelen işler."
 }

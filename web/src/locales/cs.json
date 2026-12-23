@@ -8380,5 +8380,9 @@
   "Added by {name}": "Přidal(a) {name}",
   "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "Chcete-li používat agenty, nastavte access.agentClientIds v opentodo.config.json a nasaďte.",
   "Its keys stop working at once. The tasks and comments it added stay.": "Jeho klíče přestanou okamžitě fungovat. Úkoly a komentáře, které přidal, zůstanou.",
-  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Agent může číst, přidávat, označit jako naléhavé a komentovat. Nemůže upravovat, dokončovat ani mazat."
+  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Agent může číst, přidávat, označit jako naléhavé a komentovat. Nemůže upravovat, dokončovat ani mazat.",
+  "New area": "Nová oblast",
+  "Area name": "Název oblasti",
+  "Delete area": "Smazat oblast",
+  "Ongoing work, such as accounting, contracts or sales.": "Průběžná práce, například účetnictví, smlouvy nebo prodej."
 }

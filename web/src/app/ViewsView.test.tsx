@@ -4,7 +4,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../lib/db'
-import { favouritesOf, isFavourite } from '../lib/favourites'
+import { favouritesOf } from '../lib/favourites'
 import { createTask, resetDeviceId } from '../lib/ops'
 import { USER_PREFS_ID } from '../lib/userPrefs'
 import { click, render, type, waitFor } from '../ui/test-utils'
@@ -66,19 +66,14 @@ describe('New board chooser', () => {
 })
 
 describe('Built-in views (fewer-destinations D2)', () => {
-  it('each row has the saved views’ slots: its count and a menu that pins it (menus-one-order); the header has no count', async () => {
+  it('each row has its count and no menu, since nothing in one would apply (areas-sidebar D5); the header has no count', async () => {
     await createTask({ title: 'Learn the cello', start: 'someday' })
     const r = await render(<ViewsView />)
     const row = (id: string) => r.container.querySelector(`[data-builtin-view="${id}"]`)
     await waitFor(() => row('someday')?.querySelector('[data-builtin-count]')?.textContent === '1', 'the Someday count')
     expect(row('waiting')?.querySelector('[data-builtin-count]')?.textContent).toBe('0')
     expect(row('someday')?.querySelector('button[aria-label="Pin Someday"]')).toBeNull()
-    const menu = row('someday')?.querySelector<HTMLButtonElement>('button[aria-label="Menu for view Someday"]')
-    expect(menu).not.toBeNull()
-    await click(menu!)
-    await waitFor(() => [...document.querySelectorAll('[role="menuitem"]')].some((e) => e.textContent?.includes('Pin to sidebar')), 'Pin to sidebar in the menu')
-    await click([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((e) => e.textContent?.includes('Pin to sidebar'))!)
-    await waitFor(async () => isFavourite(await db.userPrefs.get(USER_PREFS_ID), 'list', 'someday'), 'Someday pinned')
+    expect(row('someday')?.querySelector('button[aria-haspopup]')).toBeNull()
     expect(r.container.querySelector('[data-page-meta]')).toBeNull()
     await r.unmount()
   })

@@ -7,7 +7,6 @@ import 'fake-indexeddb/auto'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../lib/db'
-import { setFavourite } from '../lib/favourites'
 import { createLabel } from '../lib/labels'
 import { createProject, createTask, resetDeviceId } from '../lib/ops'
 import { toggleCollapsedProject } from '../lib/projects'
@@ -146,10 +145,10 @@ describe('drop a task on a project', () => {
 })
 
 describe('drop a task on a label', () => {
-  it('Add a label by dropping on a pinned label: the task keeps its labels and its place', async () => {
+  it('Add a label by dropping on it in the sidebar: the task keeps its labels and its place', async () => {
     const errand = await createLabel({ name: 'errand' })
     const call = await createLabel({ name: 'call' })
-    await setFavourite('label', errand, true)
+    localStorage.setItem('ot.sidebar.group.labels', '1')
     const id = await createTask({ title: 'Call the plumber', labels: [call] })
     const r = await shell({ view: 'inbox' })
     await waitFor(() => !!row(id) && !!target(`label:${errand}`))

@@ -8380,5 +8380,9 @@
   "Added by {name}": "Aggiunta da {name}",
   "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "Per usare gli agenti, imposta access.agentClientIds in opentodo.config.json ed esegui il deploy.",
   "Its keys stop working at once. The tasks and comments it added stay.": "Le sue chiavi smettono subito di funzionare. Le attività e i commenti che ha aggiunto restano.",
-  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Un agente può leggere, aggiungere, segnare come urgente e commentare. Non può modificare, completare o eliminare."
+  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Un agente può leggere, aggiungere, segnare come urgente e commentare. Non può modificare, completare o eliminare.",
+  "New area": "Nuova area",
+  "Area name": "Nome dell’area",
+  "Delete area": "Elimina area",
+  "Ongoing work, such as accounting, contracts or sales.": "Lavoro continuativo, come contabilità, contratti o vendite."
 }

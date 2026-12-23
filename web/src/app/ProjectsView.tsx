@@ -8,6 +8,7 @@ import { type ComponentProps, type KeyboardEvent, useEffect, useMemo, useState }
 import { useAllTaskRows, useMembershipMap, useProjects, useProjectsLoaded } from '../lib/localData'
 import { createProject } from '../lib/ops'
 import { compareProjects, firstDirection, summarizeProjects, type ProjectSortKey } from '../lib/projectHealth'
+import { rootsBySide } from '../lib/areas'
 import { buildProjectTree, siblingEdges, visibleProjects, type ProjectNode } from '../lib/projects'
 import { canEditProject, roleOf } from '../lib/sharing'
 import { byArchivedOrder } from '../lib/archive'
@@ -64,7 +65,7 @@ export function ProjectsView({ archived }: { archived?: boolean }) {
     return () => window.removeEventListener('hashchange', reveal)
   }, [archived])
 
-  const everyRow = useMemo(() => flattenTree(tree.roots, () => false), [tree])
+  const everyRow = useMemo(() => flattenTree(rootsBySide(tree), () => false), [tree])
   const found = useMemo(() => (query.trim() ? matchSidebar(query, {
     rows: everyRow.map((n) => ({ id: n.id, parent: n.parent, name: n.item.name })), labels: [], views: [],
   }) : null), [query, everyRow])
@@ -75,7 +76,7 @@ export function ProjectsView({ archived }: { archived?: boolean }) {
   )
   const rows = useMemo(() => {
     const roots = sort ? sortedTree(tree.roots, (a, b) => compareProjects(sort.key, sort.dir,
-      { name: a.item.name, summary: summaries.get(a.id) }, { name: b.item.name, summary: summaries.get(b.id) }, zone)) : tree.roots
+      { name: a.item.name, summary: summaries.get(a.id) }, { name: b.item.name, summary: summaries.get(b.id) }, zone)) : rootsBySide(tree)
     const shown = flattenTree(roots, (id) => !found && folded.has(id))
     return found ? shown.filter((n) => found.projects.has(n.id)) : shown
   }, [tree, sort, summaries, zone, folded, found])

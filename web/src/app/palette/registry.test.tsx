@@ -49,9 +49,9 @@ async function menuLabels(groups: ActionGroup[], header?: React.ReactNode): Prom
 
 const noop = () => {}
 const menus: [string, () => Promise<string[]>][] = [
-  ['project', () => menuLabels(projectMenuGroups(project, { ...ctx.project!, mode: 'companion' }, { rename: noop, pin: noop }), <>{HUES.map((h) => <button key={h.name} data-menu-label={`Colour ${h.name}`} />)}</>)],
-  ['view', () => menuLabels(viewMenuGroups(other, ctx.view!.peers, false, { rename: noop, move: noop, pin: noop, startView: noop, remove: noop }))],
-  ['label', () => menuLabels(labelMenuGroups(label2, ctx.label!.labels, { rename: noop, move: noop, pin: { checked: false, toggle: noop } }))],
+  ['project', () => menuLabels(projectMenuGroups(project, { ...ctx.project!, mode: 'companion' }, { rename: noop }), <>{HUES.map((h) => <button key={h.name} data-menu-label={`Colour ${h.name}`} />)}</>)],
+  ['view', () => menuLabels(viewMenuGroups(other, ctx.view!.peers, false, { rename: noop, move: noop, startView: noop, remove: noop }))],
+  ['label', () => menuLabels(labelMenuGroups(label2, ctx.label!.labels, { rename: noop, move: noop }))],
   ['section', () => menuLabels(sectionMenuGroups('Backlog', ctx.section!, { rename: noop, move: noop, remove: noop }))],
 ]
 
@@ -66,11 +66,9 @@ describe('registry completeness', () => {
     expect(missing, `no palette command for the ${kind} menu item(s): ${missing.join(', ')}`).toEqual([])
   })
 
-  it('Pin to sidebar is a command for projects and labels too (sidebar-favourites)', () => {
-    expect(available.has('project|Pin to sidebar')).toBe(true)
-    expect(available.has('label|Pin to sidebar')).toBe(true)
-    // The view in this context is pinned: its item reads Unpin from sidebar (menus-one-order).
-    expect(available.has('view|Unpin from sidebar')).toBe(true)
+  it('no pin command for a project, a label or a view; New area is one (areas-sidebar D4, D5)', () => {
+    for (const kind of ['project', 'label', 'view']) for (const pin of ['Pin to sidebar', 'Unpin from sidebar']) expect(available.has(`${kind}|${pin}`)).toBe(false)
+    expect(commands(ctx).find((c) => c.id === 'new:area')?.label).toBe('New area')
   })
 
   it('Go to Projects opens the All projects page with g Shift+P', () => {

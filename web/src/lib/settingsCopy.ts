@@ -19,7 +19,7 @@ import { isAvailable } from './unavailable'
 export type CopyText = string | Readonly<Record<string, string>>
 
 export interface RowCopyEntry {
-  readonly label: string
+  readonly label: CopyText
   readonly description?: CopyText
   /** Synonyms and search terms for this row, never shown on screen. */
   readonly keywords?: readonly string[]
@@ -139,7 +139,7 @@ export const SETTINGS_COPY = {
     description: msg('This device is signed in to your server.'),
     learnMore: 'settings/session',
     rows: {
-      device: { label: msg('Sign out here'), description: { server: msg('Clears your tasks from this device after uploading unsynced changes.'), access: msg('Uploads changes, then clears your tasks here. Other devices and apps are signed out too.') } },
+      device: { label: { server: msg('Sign out here'), access: msg('Sign out') }, description: { server: msg('Clears your tasks from this device after uploading unsynced changes.'), access: msg('Uploads changes, then clears your tasks here. Other devices and apps are signed out too.') } },
       everywhere: { label: msg('Sign out everywhere'), description: { server: msg('Every device, plus your API tokens and app passwords.'), access: msg('Every device and browser. Copies of your tasks on other devices stay there.') } },
       connect: { label: msg('Connect an app'), description: msg('Apps such as OpenTodoFamily find this server from a code.') },
     },
@@ -1192,7 +1192,7 @@ export function rowCopy<I extends SettingsCopyId>(id: I, row: RowsOf<I>, opts: C
   const r = entry(id).rows?.[row]
   if (!r) throw new Error(`settings copy ${id}: no row ${row}`)
   const description = pickText(r.description, opts.variant, `${id}.${row}`)
-  return { label: t(r.label), ...(description !== undefined ? { description: t(description, opts.values) } : {}) }
+  return { label: t(pickText(r.label, opts.variant, `${id}.${row}`)!), ...(description !== undefined ? { description: t(description, opts.values) } : {}) }
 }
 
 /** A card's one-line notice, translated. */
@@ -1213,7 +1213,7 @@ export function copyEntries(): { where: string; kind: 'title' | 'label' | 'descr
     if (e.title) out.push({ where: id, kind: 'title', text: e.title })
     for (const [k, v] of texts(e.description)) out.push({ where: `${id}${k}`, kind: 'description', text: v })
     for (const [row, r] of Object.entries(e.rows ?? {})) {
-      out.push({ where: `${id}.${row}`, kind: 'label', text: r.label })
+      for (const [k, v] of texts(r.label)) out.push({ where: `${id}.${row}${k}`, kind: 'label', text: v })
       for (const [k, v] of texts(r.description)) out.push({ where: `${id}.${row}${k}`, kind: 'description', text: v })
     }
     for (const [opt, o] of Object.entries(e.options ?? {})) {
