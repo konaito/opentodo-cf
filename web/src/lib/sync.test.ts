@@ -734,7 +734,6 @@ describe('an op the server cannot accept (sync-invalid-op-alone, invalid-op-ends
     expect(s.pending).toBeGreaterThan(0)
     expect(s.rejected).toBeNull()
 
-    // Within the retry interval the held change is not sent again.
     syncCalls.mockClear()
     vi.setSystemTime(Date.now() + 30_000)
     await syncNow()

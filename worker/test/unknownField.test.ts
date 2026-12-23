@@ -93,6 +93,11 @@ describe('a change that names something this server does not know', () => {
   });
 });
 
+it('answers a REST field named like a built-in of the language as any unknown field', async () => {
+  const res = await worker.call('/api/v1/tasks', { jwt: alice, body: { title: 'x', constructor: 'x' } });
+  expect([res.status, res.json?.error?.code]).toEqual([400, 'invalid_input']);
+});
+
 describe('isUnknownName', () => {
   it('accepts the form of every name of the schema when the rest of the server does not know it', () => {
     const names = Object.entries(SCHEMA_ENTITIES).flatMap(([entity, fields]) => Object.keys(fields).map((field) => ({ entity, field })));
