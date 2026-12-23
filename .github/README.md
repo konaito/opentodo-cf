@@ -234,6 +234,7 @@ agent tasks/<TASK_ID>/comments -d '{"body":"The disk is 91% full."}'
 - A list looks at up to 200 tasks in one request. A page can be short or empty and still have a `next`: ask again with `?cursor=<next>` until `next` is `null`
 - Send an `Idempotency-Key` when you add something. The same key and content return what was made the first time, so a retry adds nothing twice. The same key with other content is refused with 409
 - The limits are 60 requests a minute and 200 writes a day for each agent, 64 KB for each request, 20 agents for each person and 5 keys for each agent. Past the first two, the answer is 429 with `Retry-After`
+- What an agent writes also counts toward `limits.opsPerUser` of the person who made the key. A new task adds one change for each field it sets
 
 #### Stop it
 
