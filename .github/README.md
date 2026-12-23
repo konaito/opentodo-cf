@@ -311,6 +311,8 @@ The order matters: if you remove Access first, only the Worker's own check prote
   - Password, passkeys, two-factor sign-in, linked accounts and OIDC. Cloudflare Access handles the sign-in
   - Turning on end-to-end encryption. An account that already has it keeps its settings as they were
   - The profile picture, and the pages for the server and its users
+- By [Cloudflare's documentation](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/#log-out-as-a-user), both **Sign out** and **Sign out everywhere** end your sign-in on every device and in every app of the same Access account, 20 to 30 seconds later. Copies of your tasks on your other devices stay there
+- If you lose a device, disable the person's account at the identity provider, then revoke the sign-in in **Zero Trust** > **Team & Resources** > **Users** with **Action** > **Revoke**
 - OpenTodo's iPhone and Android apps do not support this version. On a phone, use the browser
 - There is no tool to move data from the Go server
 - There is no rate limit. Nothing stops heavy use by someone Access lets in

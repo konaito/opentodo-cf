@@ -5,7 +5,7 @@
 // same index.
 import { getHosted } from '../lib/hosted'
 import { t } from '../lib/i18n'
-import { SETTINGS_COPY, type CardCopyEntry, type CopyText, type SettingsCopyId } from '../lib/settingsCopy'
+import { SETTINGS_COPY, signInVariant, type CardCopyEntry, type CopyText, type SettingsCopyId } from '../lib/settingsCopy'
 import type { User } from '../lib/types'
 import { isAvailable, type Part } from '../lib/unavailable'
 import { prepare, prepareQuery } from '../ui'
@@ -250,6 +250,7 @@ interface RawSettingsEntry extends Omit<SettingsEntry, 'label' | 'description'> 
   otherwise?: string
   labelKey: string
   descriptionKey: string
+  accessDescriptionKey?: string
 }
 
 function buildRawIndex(): RawSettingsEntry[] {
@@ -294,6 +295,7 @@ function buildRawIndex(): RawSettingsEntry[] {
         rowKey,
         labelKey: row.label,
         descriptionKey: rowDesc,
+        ...(typeof row.description === 'object' && row.description.access ? { accessDescriptionKey: row.description.access } : {}),
         ...(loc.page ? { page: loc.page } : {}),
         anchor: rowAnchor,
         ...(rowKw ? { keywords: rowKw } : {}),
@@ -314,12 +316,13 @@ const pageOffered = (section: string, page: string | undefined) => !page || isAv
 
 function materialize(entry: RawSettingsEntry): SettingsEntry {
   const r = pageOffered(entry.section, entry.page) ? entry : { ...entry, page: entry.otherwise }
+  const description = signInVariant() === 'access' ? r.accessDescriptionKey ?? r.descriptionKey : r.descriptionKey
   return {
     section: r.section,
     cardId: r.cardId,
     ...(r.rowKey ? { rowKey: r.rowKey } : {}),
     label: t(r.labelKey),
-    description: r.descriptionKey ? t(r.descriptionKey) : '',
+    description: description ? t(description) : '',
     ...(r.page ? { page: r.page } : {}),
     anchor: r.anchor,
     ...(r.keywords ? { keywords: r.keywords } : {}),

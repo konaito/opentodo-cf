@@ -311,6 +311,8 @@ bunx void deploy --platform cloudflare
   - パスワード、パスキー、2段階認証、連携したログイン、OIDC。ログインはCloudflare Accessが受け持ちます
   - エンドツーエンド暗号化を始めること。すでに使っているアカウントの設定は、今までのまま出します
   - プロフィール写真、サーバーと利用者を管理するページ
+- 「サインアウト」と「すべての端末からサインアウト」は、[Cloudflareの文書](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/#log-out-as-a-user)によると、どちらも全部の端末と、同じAccessを使うほかのアプリのログインを20〜30秒で切ります。ほかの端末に残ったタスクの写しは消えません
+- 端末を無くしたら、ログイン元のサービスでその人のアカウントを止め、**Zero Trust** > **Team & Resources** > **Users**の**Action** > **Revoke**でログインを取り消してください
 - 本家のiPhoneとAndroidのアプリは、この版に対応していません。スマートフォンではブラウザで開きます
 - Goサーバーの版からデータを移す道具はありません
 - 要求の回数の制限がありません。Accessを通った人の使いすぎは止められません

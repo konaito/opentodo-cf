@@ -6,7 +6,7 @@ import { setHosted } from '../lib/hosted'
 import { refreshNotifications } from '../lib/notifications'
 import type { User } from '../lib/types'
 import { isAvailable, PARTS, setUnavailable } from '../lib/unavailable'
-import { render, waitFor } from '../ui/test-utils'
+import { click, render, waitFor } from '../ui/test-utils'
 import { commands, type PaletteContext } from './palette/registry'
 import { offeredRoute, routeOffered } from './routeParts'
 import { searchSettingsRanked, visibleEntries } from './settingsIndex'
@@ -114,6 +114,25 @@ describe('a server without the parts', () => {
     await waitFor(() => !!r.container.querySelector('[data-testid="delete-account-panel"]'), 'the account cards')
     expect(r.container.querySelector('#e2ee-heading')).toBeNull()
     expect(requests().filter((url) => url !== '/api/v1/auth/status')).toEqual([])
+    await r.unmount()
+  })
+
+  it('says what each sign-out ends when Access signs people in', async () => {
+    const r = await open('/settings/account/security')
+    await waitFor(() => !!r.container.querySelector('#sessions button'), 'the session card')
+    const card = r.container.querySelector('#sessions')!
+    expect(card.textContent).toMatch(/Other devices and apps are signed out too/)
+    expect(card.textContent).toMatch(/Copies of your tasks on other devices stay there/)
+    const [here, everywhere] = [...card.querySelectorAll('button')].slice(-2)
+    for (const [button, says] of [[here, /other devices, and other apps behind the same sign-in, are signed out too/], [everywhere, /copies of your tasks on your other devices stay there/i]] as const) {
+      await click(button)
+      const dialog = document.querySelector('[role=dialog], [role=alertdialog]')!
+      expect(dialog.textContent).toMatch(says)
+      expect(dialog.textContent).not.toMatch(/API token|app password|remembered browser|remove their copy/)
+      await click([...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Cancel')!)
+    }
+    expect(card.textContent).not.toMatch(/API token|app password/)
+    expect(visibleEntries(member).filter((e) => e.cardId === 'session').map((e) => e.description).join()).not.toMatch(/API token/)
     await r.unmount()
   })
 
