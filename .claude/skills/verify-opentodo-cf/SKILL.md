@@ -8,7 +8,7 @@ description: Drive OpenTodo's Cloudflare Workers edition (your deployment behind
 One entry point drives everything:
 
 ```bash
-.claude/skills/verify-opentodo-cf/scripts/verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent]
+.claude/skills/verify-opentodo-cf/scripts/verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent|agents]
 ```
 
 Exit code `0` means every check passed, `1` a check failed, `2` the run could not start (launch or doctor failed). Every run writes its evidence to `artifacts/verify/<YYYYMMDD-HHMMSS>-<target>/` in the main checkout (gitignored). The script prints `PASS`/`FAIL` lines and ends with a `summary:` line and the evidence path.
@@ -87,6 +87,20 @@ Every check of M2 to M10 also fails when the service token appears in the answer
 | U7-… | offline: a reload of `/urgent`, completing a task, then online | listed, gone at once, completed on the server |
 | U8 | `g` then `Shift+U` from the Inbox | Urgent opens |
 
+`agents` (local only) starts dev.mjs with `AGENT_CLIENT_IDS=verify-agent.access`; a request that carries `CF-Access-Client-Id` gets the JWT of a service token instead of the person's:
+
+| ID | What | Pass |
+| --- | --- | --- |
+| G1 | the service token without a key | 401 |
+| G2, G2-again | an agent and its key made in Settings | the value is shown once, and not when the page is opened again |
+| G3, G3-screen | `POST /api/v1/agent/tasks` with priority 1 | 201; the open Urgent list shows it with the agent's name |
+| G4, G4-screen | `POST …/urgent` on a person's task | priority 1; it joins the open list |
+| G5, G5-1280, G5-390 | `POST …/comments` with markup in it | the comment is under the agent's name, without the markup |
+| G6-1280, G6-390 | the task the agent made | its details name the agent |
+| G7, G7-client, G7-after | complete, delete, lower, unknown fields, sync, export and the rest; another service token | the listed 403 and 400; the task is unchanged |
+| G8, G8-stays | stop, start and delete the agent | 401, 200, 401 on the next request; the task and the name stay |
+| G9 | the key's value | in no file of the run |
+
 Run one part alone with `edge` or `browser`. `browser` alone still runs doctor first.
 
 Never run two `prod` runs at once: they would request Access codes for the same mailbox and purge each other's test task. `verify.sh prod` takes the lock directory `artifacts/verify/.prod.lock` (holding its pid) and exits 2 while another live run holds it; a lock whose pid is gone is taken over.
@@ -102,6 +116,7 @@ Each run directory holds:
 - `state-after-login.json`, `prefs-before.json` (first_run/welcome before the run and the account's live tasks), `service-worker.json` (registration, trust record summary, probe);
 - `dev-server.log` for `local`;
 - for `urgent`: `u1-empty.png`, `u2-1280.png`, `u4-390.png`, `u7-offline.png` and one `U*.json` per check;
+- for `agents`: `g2-*.png` to `g8-delete.png` and one `G*.json` per screen check;
 - for `my-turn`: `m2-empty.png` to `m10-full.png` and one `M*.json` per check.
 
 No secrets go into evidence: the service token is written to a mode-700 temp directory and passed to curl as `-H @file`; the one-time code reaches the browser through `eval --stdin`, never argv or a log; cookies, HAR, console logs and the Access login URL (its `meta=` JWT) are never saved. Proof standards: the browser checks exercise the real user path (Access login, the quick add, a reload) and confirm each side effect through a second view (the API, D1, IndexedDB), not only the screen.
@@ -124,7 +139,7 @@ What stays behind on purpose: on `prod`, each run adds ops to `OTCF_EMAIL`'s op 
 
 - `scripts/verify.sh <prod|local> [all|doctor|edge|browser]`: the whole run, above.
 - `scripts/otp.sh <since-epoch-seconds> [timeout-seconds]`: prints the 6-digit Access code for `OTCF_HOST` that `OTCF_EMAIL`'s Gmail received at or after `<since>` (read-only `gog`, polls every 5 s, exit 4 on timeout). stdout is only the code; capture it in a variable and never echo it. `OTCF_MAIL_ACCOUNT` and `OTCF_HOST` override the account (default `OTCF_EMAIL`) and host (`verify.sh` sets it from `domain`).
-- `scripts/js/*.js`: page-side bodies (`state`, `prefs`, `find-task`, `urgent`, `sw`, `delete-tasks`, `restore-prefs`); `verify.sh`'s `page` function shows how to run one by hand against a session.
+- `scripts/js/*.js`: page-side bodies (`state`, `prefs`, `find-task`, `urgent`, `agents`, `sw`, `delete-tasks`, `restore-prefs`); `verify.sh`'s `page` function shows how to run one by hand against a session.
 - `OTCF_ARTIFACTS=<dir>` moves the evidence root.
 
 To keep the map honest as the app changes, use `/pstack:maintain-verification-skill`.

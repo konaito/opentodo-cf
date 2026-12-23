@@ -18,6 +18,7 @@ This fork is unofficial. It is not affiliated with, endorsed by or supported by 
 - Projects and workspaces shared with people who can sign in to the same installation
 - Export of your data as JSON
 - Sign-in through Cloudflare Access. The Worker checks the sign-in and the email address again by itself
+- [Keys for AI agents](#let-an-ai-agent-add-tasks) that may add tasks, mark them urgent and comment, and nothing else. Off until you set it up
 - [Settings to connect](#connect-observation-and-yonabe) [observation](https://github.com/konaito/observation) and [Yonabe](https://github.com/konaito/yonabe). Both are optional
 
 ## What you need
@@ -140,6 +141,7 @@ Both should answer 302 to your team's Access sign-in page. If not, check the hos
 | `access.teamDomain` | Required | `https://<team name>.cloudflareaccess.com` |
 | `access.aud` | Required | The AUD tag of the Access application |
 | `access.allowedEmails` | Required | The email addresses that may use it. The Worker refuses anyone else, even if Access lets them through. Write `"everyone"` to leave the choice to the Access policy |
+| `access.agentClientIds` | Optional | The Client IDs of the Access service tokens that [AI agents](#let-an-ai-agent-add-tasks) use. Without it, no agent gets in |
 | `database` | Optional | The D1 database's name. The default is `<name>-db` |
 | `databaseId` | Optional | The ID of an existing D1 database to use |
 | `bucket` | Optional | The R2 bucket's name. The default is `<name>-blobs` |
@@ -173,6 +175,78 @@ Each command asks for the value. On a computer where you have not done step 5, r
 On observation's side, add the Client ID to `access.apiClientIds`, and add the token to the **Service Auth** policy in Access.
 
 **Everyone who can sign in to this OpenTodo can read the work waiting for approval in observation.** It is made for one person. Do not connect it if other people can sign in.
+
+### Let an AI agent add tasks
+
+An unattended agent can use OpenTodo without your sign-in. It can do six things: list tasks and read one, list projects and labels, add a task, mark a task urgent, and add a comment. It cannot edit, complete, restore or delete anything, not even the tasks it made. It sees what the person who made its key sees. Without the settings below, no agent gets in.
+
+A request needs two things, and either one alone is refused:
+
+- An Access service token, which gets it through Cloudflare Access
+- A key of its own, which says which agent it is. Keys are made in the app, and the server stores only their hash
+
+#### Set it up
+
+1. In **Zero Trust** > **Access controls** > **Service credentials** > **Service Tokens**, create a token for agents. Do not use the token of `void deploy` or of observation: anyone holding it could then use an agent's key too
+2. Add it to the application's **Service Auth** policy. Do not open a path in Access
+3. Put its Client ID in `worker/opentodo.config.json`, then deploy as in [Update](#update)
+
+   ```json
+   "access": {
+     "agentClientIds": ["<CLIENT_ID>"]
+   }
+   ```
+
+4. In OpenTodo, open **Settings** > **AI** > **Agent accounts** and choose **New agent**. Then choose **New token** and copy the key. It is shown once
+
+Make one agent for each program, so that you can tell them apart and stop one alone.
+
+#### Use it
+
+```sh
+export CF_ACCESS_CLIENT_ID='the Client ID for agents'
+export CF_ACCESS_CLIENT_SECRET='its Client Secret'
+export OPENTODO_AGENT_KEY='otak_...'
+
+agent() {
+  curl -sS "https://todo.example.com/api/v1/agent/$1" \
+    -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+    -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+    -H "X-OpenTodo-Agent-Key: $OPENTODO_AGENT_KEY" \
+    -H "Content-Type: application/json" "${@:2}"
+}
+
+agent tasks
+agent tasks -H "Idempotency-Key: backup-2026-12-23" -d '{"title":"Check the backup","priority":1}'
+agent tasks/<TASK_ID>/urgent -X POST
+agent tasks/<TASK_ID>/comments -d '{"body":"The disk is 91% full."}'
+```
+
+| Request | What it does |
+| --- | --- |
+| `GET tasks` | Open tasks, newest first. `?urgent=true`, `?project_id=`, `?limit=` (up to 100) and `?cursor=` |
+| `GET tasks/<id>` | One task with its description and its newest 50 comments |
+| `GET projects`, `GET labels` | IDs and names |
+| `POST tasks` | Adds a task: `title`, and optionally `description`, `priority` (1 to 4), `due` (`{"date":"2026-12-31","time":"09:00","tz":"Asia/Tokyo"}`), `project_id` and `labels` (IDs) |
+| `POST tasks/<id>/urgent` | Sets priority 1. There is no way back for the agent |
+| `POST tasks/<id>/comments` | Adds a comment: `body` |
+
+- A list looks at up to 200 tasks in one request. A page can be short or empty and still have a `next`: ask again with `?cursor=<next>` until `next` is `null`
+- Send an `Idempotency-Key` when you add something. The same key and content return what was made the first time, so a retry adds nothing twice. The same key with other content is refused with 409
+- The limits are 60 requests a minute and 200 writes a day for each agent, 64 KB for each request, 20 agents for each person and 5 keys for each agent. Past the first two, the answer is 429 with `Retry-After`
+
+#### Stop it
+
+In the agent's panel, **Revoke** ends one key, **Disable** stops the agent until you reactivate it, and **Delete** removes it with its keys. Each counts from the next request. A key also ends by itself, after 90 days unless you choose otherwise. To stop every agent, empty `agentClientIds` and deploy.
+
+The tasks and comments stay, with the agent's name.
+
+#### Good to know
+
+- An account with [end-to-end encryption](../docs/end-to-end-encryption.md) cannot have agents. The server cannot read its tasks, and what an agent added would not be encrypted. Turning encryption on stops the agents that exist
+- When an agent marks your task urgent, the task's version history names the agent. The activity list says only "AI assistant"
+- Moving a task between a shared project and your own makes a copy, and the copy does not name the agent
+- What an agent writes can come from anywhere. Treat it as you would mail from a stranger, also when another AI reads it
 
 ## Cost
 

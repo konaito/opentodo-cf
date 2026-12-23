@@ -469,7 +469,8 @@ export function AgentAccountsSection({ connected, isOwner }: { connected: boolea
   const newAgent = <Button variant="primary" size="sm" icon="plus" disabled={!connected} onClick={() => setCreating(true)} data-agent-new>{t('New agent')}</Button>
   return (
     <>
-    <SettingsSection {...cardCopy('agent-accounts')}>
+    <SettingsSection {...cardCopy('agent-accounts')} learnMore={undefined}
+      description={t('An AI with its own account: it works in the projects you choose and takes the tasks you assign it.')}>
       {!connected && (
         <div className="py-3">
           <Notice tone="info">{t('Agent accounts need a connection to your server.')}</Notice>

@@ -253,7 +253,6 @@ const PAGE_LEADS: Readonly<Record<string, string>> = {
   // Two sections (the assistant and the agent accounts), so the page leads with its own line.
   'ai/apps': msg('Apps such as Claude or ChatGPT that use your tasks, and what they may do.'),
   'ai/routines': msg('Routines that use an AI step, and what the assistant keeps about you to answer better.'),
-  'ai/agents': msg('An AI with its own account: it works in the projects you choose and takes the tasks you assign it.'),
   'account/security': msg('Your password, second factor and passkeys, and where you are signed in.'),
   'general/start': msg('Where the app opens, the briefing, and how Today fills up.'),
   // Two sections (Default reminders and Sound, reminder-sound D1), so the page leads with its own line.

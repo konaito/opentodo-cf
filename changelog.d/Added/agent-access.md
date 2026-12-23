@@ -1,0 +1,1 @@
+- **Keys for AI agents in the Workers edition.** An unattended agent can read your tasks, add one, mark one urgent and add a comment, and nothing else. Its name is on what it adds. Make, stop and delete its keys in Settings → AI → Agent accounts, after setting `access.agentClientIds`.

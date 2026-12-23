@@ -81,15 +81,17 @@ function AgentKeys({ agent, off, canCreate }: { agent: AgentAccount; off: boolea
           ))}
         </ul>
       )}
-      <form className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]" onSubmit={create}>
-        <Field label={t('Token name')}>
-          <Input value={name} maxLength={NAME_MAX} disabled={off || busy || !canCreate} placeholder={t('Agent token')} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <Field label={t('Expires after')}>
-          <Select value={days} disabled={off || busy || !canCreate} onChange={(e) => setDays(Number(e.target.value))}>
-            {EXPIRY_DAYS.map((n) => <option key={n} value={n}>{t('{n} days', { n })}</option>)}
-          </Select>
-        </Field>
+      <form className="space-y-3" onSubmit={create}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t('Token name')}>
+            <Input value={name} maxLength={NAME_MAX} disabled={off || busy || !canCreate} placeholder={t('Agent token')} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label={t('Expires after')}>
+            <Select value={days} disabled={off || busy || !canCreate} onChange={(e) => setDays(Number(e.target.value))}>
+              {EXPIRY_DAYS.map((n) => <option key={n} value={n}>{t('{n} days', { n })}</option>)}
+            </Select>
+          </Field>
+        </div>
         <Button type="submit" variant="secondary" busy={busy} disabled={off || !canCreate} data-agent-new-key>{t('New token')}</Button>
       </form>
       <div className="space-y-2">

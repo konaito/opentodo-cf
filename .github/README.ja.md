@@ -18,6 +18,7 @@ English: [README.md](README.md)
 - プロジェクトとワークスペースを、同じ導入に入れる人と共有できます
 - データをJSONで書き出せます
 - Cloudflare Accessでログインします。Workerも、ログインした人とメールアドレスをもう一度確かめます
+- [AIエージェント用の鍵](#aiエージェントにタスクを足させる)を作れます。できるのは、タスクを足す、緊急にする、コメントを足すことだけです。設定するまでは使えません
 - [observation](https://github.com/konaito/observation)と[Yonabe](https://github.com/konaito/yonabe)を[つなぐ設定](#observationとyonabeをつなぐ)があります。無くても動きます
 
 ## 要るもの
@@ -140,6 +141,7 @@ curl -i https://todo.example.com/api/v1/me
 | `access.teamDomain` | 必須 | `https://<チーム名>.cloudflareaccess.com`です |
 | `access.aud` | 必須 | AccessのアプリのAUDタグです |
 | `access.allowedEmails` | 必須 | 使ってよい人のメールアドレスです。Accessを通っても、ここに無い人はWorkerが断ります。Accessの方針だけに任せるときは`"everyone"`と書きます |
+| `access.agentClientIds` | 任意 | [AIエージェント](#aiエージェントにタスクを足させる)が使うAccessのサービストークンのClient IDです。書かなければ、どのエージェントも入れません |
 | `database` | 任意 | D1の名前です。既定は`<name>-db`です |
 | `databaseId` | 任意 | すでにあるD1を使うときのIDです |
 | `bucket` | 任意 | R2のバケットの名前です。既定は`<name>-blobs`です |
@@ -173,6 +175,78 @@ bunx void secret put OBSERVATION_CLIENT_SECRET
 observationの側では、`access.apiClientIds`にClient IDを足し、Accessの**Service Auth**の方針にもこのトークンを足します。
 
 **OpenTodoに入れる人は全員、observationで承認を待っている仕事の中身を読めます。** 1人で使う前提の作りです。ほかの人も入れる導入では、つながないでください。
+
+### AIエージェントにタスクを足させる
+
+人のログインを使わずに動くエージェントが、OpenTodoを使えるようにする設定です。エージェントにできるのは、タスクの一覧と1件を読む、プロジェクトとラベルの一覧を読む、タスクを作る、緊急にする、コメントを足すことだけです。編集、完了、復元、削除は、自分が作ったタスクでもできません。見えるのは、鍵を作った人に見えるものだけです。下の設定をしなければ、どのエージェントも入れません。
+
+要求には次の2つが要ります。片方だけでは断ります。
+
+- Accessのサービストークン。Cloudflare Accessを通るために使います
+- エージェントごとの鍵。どのエージェントかを見分けます。鍵は画面で作り、サーバーはハッシュだけを持ちます
+
+#### 用意する
+
+1. **Zero Trust**の**Access controls** > **Service credentials** > **Service Tokens**で、エージェント用のトークンを作ります。`void deploy`やobservationのトークンは使い回さないでください。それを持つ人も、エージェントの鍵を使えるようになります
+2. Accessのアプリの**Service Auth**の方針に、このトークンを足します。Accessのパスは開けないでください
+3. `worker/opentodo.config.json`にClient IDを書き、[更新](#更新)と同じようにデプロイします
+
+   ```json
+   "access": {
+     "agentClientIds": ["<CLIENT_ID>"]
+   }
+   ```
+
+4. OpenTodoの**設定** > **AI** > **エージェントアカウント**で、**新しいエージェント**を選びます。続けて**新しいトークン**を選び、鍵を写します。鍵が見えるのは1回だけです
+
+エージェントは、プログラムごとに1つ作ってください。どれが書いたかを見分けられ、1つだけ止められます。
+
+#### 使う
+
+```sh
+export CF_ACCESS_CLIENT_ID='エージェント用のClient ID'
+export CF_ACCESS_CLIENT_SECRET='そのClient Secret'
+export OPENTODO_AGENT_KEY='otak_...'
+
+agent() {
+  curl -sS "https://todo.example.com/api/v1/agent/$1" \
+    -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+    -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+    -H "X-OpenTodo-Agent-Key: $OPENTODO_AGENT_KEY" \
+    -H "Content-Type: application/json" "${@:2}"
+}
+
+agent tasks
+agent tasks -H "Idempotency-Key: backup-2026-12-23" -d '{"title":"バックアップを確かめる","priority":1}'
+agent tasks/<TASK_ID>/urgent -X POST
+agent tasks/<TASK_ID>/comments -d '{"body":"ディスクの使用率が91%です。"}'
+```
+
+| 要求 | すること |
+| --- | --- |
+| `GET tasks` | 未完了のタスクを新しい順に返します。`?urgent=true`、`?project_id=`、`?limit=`（100まで）、`?cursor=`を付けられます |
+| `GET tasks/<id>` | 1件を、説明と新しいコメント50件まで付けて返します |
+| `GET projects`、`GET labels` | IDと名前を返します |
+| `POST tasks` | タスクを作ります。`title`が要ります。`description`、`priority`（1から4）、`due`（`{"date":"2026-12-31","time":"09:00","tz":"Asia/Tokyo"}`）、`project_id`、`labels`（ID）も書けます |
+| `POST tasks/<id>/urgent` | 優先度を1にします。エージェントからは戻せません |
+| `POST tasks/<id>/comments` | `body`の文をコメントとして足します |
+
+- 一覧は、1回の要求で200件まで調べます。返る件数が少ないときや0件のときも、`next`があれば続きがあります。`next`が`null`になるまで、`?cursor=<next>`を付けて呼んでください
+- 作るときは`Idempotency-Key`を付けてください。同じ鍵と同じ中身なら、最初に作ったものを返すので、やり直しても2つできません。同じ鍵で中身が違えば409で断ります
+- 上限は、エージェントごとに1分60回と書き込み1日200回、要求1件64KB、1人20エージェント、1エージェントに鍵5本です。回数を超えると429と`Retry-After`を返します
+
+#### 止める
+
+エージェントの画面で、**取り消し**は鍵を1つ無効にし、**無効化**は再開するまでエージェントを止め、**削除**はエージェントを鍵ごと消します。どれも次の要求から効果があります。鍵には期限もあり、選ばなければ90日です。全部のエージェントを止めるには、`agentClientIds`を空にしてデプロイします。
+
+作ったタスクとコメントは、エージェントの名前と一緒に残ります。
+
+#### 知っておくこと
+
+- [エンドツーエンド暗号化](../docs/end-to-end-encryption.md)を使う人は、エージェントを使えません。サーバーがタスクを読めず、エージェントが足した文も暗号化されないためです。暗号化を始めると、すでにあるエージェントも止まります
+- エージェントが人のタスクを緊急にすると、タスクの版の履歴に名前が出ます。アクティビティには「AI アシスタント」とだけ出ます
+- 共有プロジェクトと自分だけの場所の間でタスクを移すと、写しができます。写しにはエージェントの名前が付きません
+- エージェントの書いた文は、出どころが分かりません。別のAIに読ませるときも、知らない人からのメールと同じように扱ってください
 
 ## 費用
 
