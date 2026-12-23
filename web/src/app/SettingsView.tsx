@@ -10,7 +10,7 @@ import { anchorTarget, entryRoute, openSetting, requestSettingsFocus, searchSett
 import { ConfigWarningsNotice } from './ConfigWarnings'
 import { msg, t } from '../lib/i18n'
 import { SOURCE_PATH } from '../lib/website'
-import { cardCopy, cardIcon, SETTINGS_SEARCH_SUGGESTIONS } from '../lib/settingsCopy'
+import { cardIcon, SETTINGS_SEARCH_SUGGESTIONS } from '../lib/settingsCopy'
 import { ACCOUNT_ROLE_LABEL } from '../lib/roleNames'
 import { useShortcutScope } from './shortcuts'
 import { keysOf } from '../lib/shortcuts'
@@ -276,7 +276,7 @@ const PAGE_LEADS: Readonly<Record<string, string>> = {
 }
 
 function pageLead(page: string): string | undefined {
-  if (page === 'account/security' && !isAvailable('password')) return cardCopy('session').description
+  if (page === 'account/security' && !isAvailable('password')) return undefined
   const lead = PAGE_LEADS[page] ? t(PAGE_LEADS[page]) : undefined
   return page === 'notifications/reminders' && !isAvailable('push') ? `${lead} ${t('A reminder appears only while OpenTodo is open.')}` : lead
 }

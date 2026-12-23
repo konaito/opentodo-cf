@@ -758,7 +758,7 @@ screens() {
   if jq -e 'length == 5 and all(.shown == .want)' >/dev/null 2>&1 <<<"$moved"; then pass=true; else pass=false; fi
   record S6 "$pass" "screens: the address of something this edition lacks opens a page that is there" "$moved"
 
-  local due how rang seen_after
+  local due how rang seen_after out_of
   due=$(ab eval "fetch('/api/v1/reminders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task_id: '$task', kind: 'absolute', fire_at: Date.now() + 3000 }) }).then((r) => r.status)" 2>>"$log")
   ab open "$base/" >/dev/null 2>>"$log"
   wait_app
@@ -770,14 +770,15 @@ screens() {
     ab wait '#sessions button' --timeout 20000 >/dev/null 2>>"$log"
     [[ $how == here ]] && shot screens-security
     seen=$(page leave.js "$(jq -cn --arg h "$how" '{how: $h}')")
-    sleep 1
-    seen_after=$(jq -sc --argjson at "$(jq '.at // 0' <<<"$seen")" '[.[] | select(.at >= $at and .method != "GET" and (.url | test("/auth/logout|/me$|sign-out-everywhere"))) | "\(.method) \(.url) \(.status)"]' "$requests")
+    out_of=$(jq -r '.redirect // empty' <<<"$seen")
+    [[ $out_of == "$base/cdn-cgi/access/logout?"* ]] && { ab open "$out_of" >/dev/null 2>>"$log"; wait_app; }
+    seen_after=$(jq -sc --argjson at "$(jq '.at // 0' <<<"$seen")" '[.[] | select(.at >= $at and (.url | test("/auth/logout|/me$|sign-out-everywhere|/cdn-cgi/access/|/auth/continue"))) | "\(.method) \(.url | sub("[?].*"; "")) \(.status) \(if .signedIn then "in" else "out" end)"]' "$requests")
     case $how in
-      here) jq -e 'index("POST /api/v1/auth/logout 200")' >/dev/null <<<"$seen_after" && pass=true || pass=false ;;
-      everywhere) jq -e 'index("POST /api/v1/me/sign-out-everywhere 200") and index("POST /api/v1/auth/logout 200")' >/dev/null <<<"$seen_after" && pass=true || pass=false ;;
-      delete) jq -e 'index("DELETE /api/v1/me 204") and index("POST /api/v1/auth/logout 200")' >/dev/null <<<"$seen_after" && pass=true || pass=false ;;
+      here) jq -e 'index("POST /api/v1/auth/logout 200 in")' >/dev/null <<<"$seen_after" && pass=true || pass=false ;;
+      everywhere) jq -e 'index("POST /api/v1/me/sign-out-everywhere 200 in") and index("POST /api/v1/auth/logout 200 in")' >/dev/null <<<"$seen_after" && pass=true || pass=false ;;
+      delete) jq -e 'index("DELETE /api/v1/me 204 in") and index("POST /api/v1/auth/logout 200 in")' >/dev/null <<<"$seen_after" && pass=true || pass=false ;;
     esac
-    jq -e .left >/dev/null 2>&1 <<<"$seen" || pass=false
+    jq -e 'index("GET /cdn-cgi/access/logout 302 in") and index("GET /api/v1/auth/continue 302 out") and index("GET /cdn-cgi/access/login 302 out")' >/dev/null <<<"$seen_after" || pass=false
     record "S8-$how" "$pass" "screens: leaving the account from Settings ($how) goes through" "$(jq -cn --argjson p "${seen:-null}" --argjson r "$seen_after" '{page: $p, requests: $r}')"
   done
   ab open "$base/" >/dev/null 2>>"$log"

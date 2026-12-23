@@ -31,6 +31,8 @@ export interface SettingsPage {
   visible?: (user: User, hosted: boolean) => boolean
   /** What the server must have for the page to show (lib/unavailable). */
   needs?: Part
+  /** The label when the server lacks a part the full label names. */
+  otherwise?: readonly [Part, string]
   /** Features the demo instance refuses on this page (named in its note). */
   demo?: readonly string[]
   /** The page's Help screen; the section's when absent. */
@@ -76,7 +78,11 @@ export interface SettingsSection {
 const owner = (u: User) => u.role === 'owner'
 const ownsServer = (u: User, hosted: boolean) => owner(u) && !hosted
 const page = (p: SettingsPage): SettingsPage => p
-const pages = (list: SettingsPage[]): readonly SettingsPage[] => translatedList<SettingsPage, 'label'>(list, 'label')
+const pages = (list: SettingsPage[]): readonly SettingsPage[] => translatedList<SettingsPage, 'label'>(list, 'label').map((p, i) => {
+  if (!p.otherwise) return p
+  const [part, label] = p.otherwise, full = list[i].label
+  return Object.defineProperty(p, 'label', { get: () => t(isAvailable(part) ? full : label) })
+})
 
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = translatedList<SettingsSection, 'label'>([
   // settings-regroup D1: You, How you work, Together and connected, This server.
@@ -142,7 +148,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = translatedList<Sett
     pages: pages([
       page({ id: 'quick-add', label: msg('Quick add'), icon: 'zap', help: 'settings/quick-add' }),
       page({ id: 'voice', label: msg('Voice capture'), icon: 'mic', help: 'settings/voice', scope: 'device' }),
-      page({ id: 'browser', label: msg('Bookmarklet and extension'), icon: 'globe', help: 'settings/capture' }),
+      page({ id: 'browser', label: msg('Bookmarklet and extension'), otherwise: ['api-tokens', msg('Bookmarklet')], icon: 'globe', help: 'settings/capture' }),
       page({ id: 'email', needs: 'email-inbox', label: msg('Email to task'), icon: 'mail', help: 'settings/email', demo: [msg('email to task')] }),
     ]),
   },

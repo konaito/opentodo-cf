@@ -8,6 +8,13 @@ async function until(read, ms = 15000) {
   }
 }
 const at = Date.now()
+let redirect = null
+const ask = window.fetch
+window.fetch = async (...args) => {
+  const response = await ask(...args)
+  if (String(args[0]?.url ?? args[0]).endsWith('/api/v1/auth/logout')) redirect = (await response.clone().json()).redirect
+  return response
+}
 const dialogButton = () => [...document.querySelectorAll('[role=dialog] button, [role=alertdialog] button')].at(-1)
 if (P.how === 'delete') {
   const open = await until(() => document.querySelector('[data-testid="delete-account-panel"] button'))
@@ -23,5 +30,5 @@ if (P.how === 'delete') {
   await until(dialogButton)
   dialogButton().click()
 }
-const left = await until(() => performance.getEntriesByType('resource').some((e) => e.name.endsWith('/api/v1/auth/logout')))
-return { how: P.how, at, left: !!left }
+await until(() => redirect)
+return { how: P.how, at, redirect }

@@ -71,6 +71,13 @@ describe('a server without the parts', () => {
     expect(line('workspaces')).toBe('General, Features and Members')
   })
 
+  it('names no part that is missing', () => {
+    const label = () => visiblePages(member, SETTINGS_SECTIONS.find((s) => s.id === 'capture')!).find((p) => p.id === 'browser')!.label
+    expect(label()).toBe('Bookmarklet')
+    setUnavailable([])
+    expect(label()).toBe('Bookmarklet and extension')
+  })
+
   it('finds no hidden setting by search, and finds the moved one', () => {
     const cards = visibleEntries(owner).map((e) => `${e.section}/${e.page ?? ''}/${e.cardId}`)
     for (const card of ['e2ee', 'password', 'mfa', 'tokens', 'webhooks', 'backups', 'users', 'notification-channels', 'email-inbox', 'invitations']) {

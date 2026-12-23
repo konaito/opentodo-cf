@@ -112,7 +112,7 @@ Every check of M2 to M10 also fails when the service token appears in the answer
 | S5 | the request log | no 302, 404 or other failure |
 | S6 | the address of something this edition lacks | it opens a page that is there |
 | S7 | a reminder due in 3 s | it appears in the open app |
-| S8-here, S8-everywhere, S8-delete | sign out, sign out everywhere, delete the account | the requests succeed |
+| S8-here, S8-everywhere, S8-delete | sign out, sign out everywhere, delete the account | the requests succeed, the sign-out address clears the cookie and the next page asks for a sign-in |
 
 Run one part alone with `edge` or `browser`. `browser` alone still runs doctor first.
 
