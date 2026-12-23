@@ -16,6 +16,7 @@ The Void project lives in `worker/`, apart from the upstream root (the root `.en
   - `UserSyncDO` (`user:<userId>`): one user's op log, materialized entity fields, purge markers and sync cursor.
   - `ProjectScopeDO` (`project:<projectId>`): the last-write-wins op log of a shared project, created when the project is first shared.
   - `/api/v1/sync/events` returns `204 No Content`, so the PWA pushes on edit and polls every 30 s, and idle objects are not woken.
+  - `POST /api/v1/sync` refuses a well-formed change of an entity or field this Worker does not know alone, with `unknown_field`, before it reaches an object. The PWA keeps the change and sends it again with a poll at least 60 s later, so a field needs no particular order between the PWA and the Worker. REST and agent routes answer `invalid_input` for it.
 - **R2**: attachment files, with SHA-256 verification and a quota per account.
 
 ## Development

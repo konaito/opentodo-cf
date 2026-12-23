@@ -734,6 +734,12 @@ describe('an op the server cannot accept (sync-invalid-op-alone, invalid-op-ends
     expect(s.pending).toBeGreaterThan(0)
     expect(s.rejected).toBeNull()
 
+    syncCalls.mockClear()
+    vi.setSystemTime(Date.now() + 30_000)
+    await syncNow()
+    expect(syncCalls).toHaveBeenCalledTimes(1)
+    expect((syncCalls.mock.calls[0] as unknown as [string, number, Sent[]])[2]).toEqual([])
+
     // A minute later it goes out again; a server that now accepts it clears the error.
     syncCalls.mockClear()
     syncCalls.mockImplementation(accept as never)
