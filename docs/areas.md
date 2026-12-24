@@ -2,12 +2,14 @@
 title: Areas
 summary: Keep ongoing work, such as accounting or sales, in its own group under your projects; make an area, order it, and turn a project into one or back.
 audience: user
-section: Organize
+section: Guides
 specs: [app-shell, project-flow, phone-ui]
 screens: []
-order: 21
+order: 18
 ---
 # Areas
+
+<picture><source srcset="images/areas-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/areas-light.webp" alt="The Projects group of the sidebar with three projects, and under it the Areas group with Accounting, Contracts and Sales."></picture>
 
 A project ends. An area goes on: accounting, contracts, sales. The sidebar lists your **Projects** and, under them, your **Areas**, each with its own order.
 
@@ -29,4 +31,4 @@ Choose **Flow…** in the project's **⋯** menu, then **Area**; choose **Parall
 
 ## Delete an area
 
-**Delete area…** moves the area and its tasks to the [Trash](trash.md). Restoring it brings both back.
+**Delete area…** moves the area and its tasks to the [Trash](trash-and-history.md). Restoring it brings both back.

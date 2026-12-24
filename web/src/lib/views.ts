@@ -1,5 +1,5 @@
 // Saved views (OpenSpec change `custom-views`): named filter queries with grouping
-// and sort options, pinned to the sidebar, composed into dashboards. Every write is
+// and sort options, listed in the sidebar, composed into dashboards. Every write is
 // an op through mutate(); evaluation reuses the filter compiler from lib/filter, so a
 // saved view behaves exactly like the same query typed into the Filter view.
 import { useLiveQuery } from 'dexie-react-hooks'

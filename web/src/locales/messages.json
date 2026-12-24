@@ -2312,8 +2312,15 @@
     "web/src/app/menus/flowMenu.ts",
     "web/src/app/review/MonthlyLook.tsx"
   ],
+  "Area name": [
+    "web/src/app/SidebarProjects.tsx",
+    "web/src/app/palette/registry.ts",
+    "web/src/phone/screens/PhoneProjects.tsx"
+  ],
   "Areas": [
-    "web/src/app/review/MonthlyLook.tsx"
+    "web/src/app/SidebarProjects.tsx",
+    "web/src/app/review/MonthlyLook.tsx",
+    "web/src/phone/screens/PhoneProjects.tsx"
   ],
   "Area|method": [
     "web/src/lib/method/vocabulary.json"
@@ -5372,6 +5379,9 @@
     "web/src/app/UsersPanel.tsx",
     "web/src/lib/settingsCopy.ts"
   ],
+  "Delete area": [
+    "web/src/app/menus/projectMenu.tsx"
+  ],
   "Delete client": [
     "web/src/app/OAuthClients.tsx"
   ],
@@ -7247,7 +7257,6 @@
     "web/src/lib/rules/sentence.ts"
   ],
   "Favourites": [
-    "web/src/app/FavouritesGroup.tsx",
     "web/src/app/surfaces/sidebarView.ts"
   ],
   "Features": [
@@ -10955,7 +10964,7 @@
     "web/src/app/locations/PlacesView.tsx"
   ],
   "Menu for note {name}": [
-    "web/src/app/FavouritesGroup.tsx"
+    "web/src/app/notes/NotesSidebar.tsx"
   ],
   "Menu for project {name}": [
     "web/src/app/ProjectRowMenu.tsx",
@@ -10974,7 +10983,6 @@
     "web/src/app/FirstDay.tsx"
   ],
   "Menu for view {name}": [
-    "web/src/app/FavouritesGroup.tsx",
     "web/src/app/ViewsView.tsx"
   ],
   "Menu for {name}": [
@@ -11668,6 +11676,11 @@
   "New app password": [
     "web/src/app/CaldavPanel.tsx"
   ],
+  "New area": [
+    "web/src/app/SidebarProjects.tsx",
+    "web/src/app/palette/registry.ts",
+    "web/src/phone/screens/PhoneProjects.tsx"
+  ],
   "New chat": [
     "web/src/app/assistant/AssistantPage.tsx",
     "web/src/app/assistant/AssistantPanel.tsx"
@@ -12354,14 +12367,14 @@
     "web/src/app/assistant/blocks/SourcesLine.tsx"
   ],
   "No projects yet": [
-    "web/src/app/ProjectsView.tsx",
-    "web/src/phone/screens/PhoneProjects.tsx"
+    "web/src/app/ProjectsView.tsx"
   ],
   "No projects yet.": [
     "web/src/app/AgentAccountsSection.tsx",
     "web/src/app/SidebarProjects.tsx",
     "web/src/app/method/MethodListView.tsx",
-    "web/src/app/routines/words.tsx"
+    "web/src/app/routines/words.tsx",
+    "web/src/phone/screens/PhoneProjects.tsx"
   ],
   "No recent activity.": [
     "web/src/app/ActivityPanel.tsx"
@@ -13648,6 +13661,9 @@
   "Ongoing": [
     "web/src/app/goals/GoalPage.tsx",
     "web/src/app/goals/GoalsScreen.tsx"
+  ],
+  "Ongoing work, such as accounting, contracts or sales.": [
+    "web/src/lib/areas.ts"
   ],
   "Only": [
     "web/src/app/away/AwayDialog.tsx",
@@ -15278,8 +15294,7 @@
     "web/src/app/away/AwayDialog.tsx"
   ],
   "Projects hold tasks; labels describe them. Create a project to group work in the sidebar.": [
-    "web/src/app/ProjectsView.tsx",
-    "web/src/phone/screens/PhoneProjects.tsx"
+    "web/src/app/ProjectsView.tsx"
   ],
   "Projects in this workspace can be shared with these people and their groups only.": [
     "web/src/lib/settingsCopy.ts"
@@ -16995,7 +17010,7 @@
   "Save the note you are writing": [
     "web/src/lib/shortcuts.ts"
   ],
-  "Save the query as a view, pinned to the sidebar": [
+  "Save the query as a view": [
     "web/src/lib/shortcuts.ts"
   ],
   "Save the routine to see its runs.": [
@@ -18194,7 +18209,8 @@
     "web/src/app/SidebarFooter.tsx",
     "web/src/app/SignOutDialog.tsx",
     "web/src/app/TwoFactorPanel.tsx",
-    "web/src/app/UnlockScreen.tsx"
+    "web/src/app/UnlockScreen.tsx",
+    "web/src/lib/settingsCopy.ts"
   ],
   "Sign out and continue": [
     "web/src/app/EmailScreens.tsx",
@@ -22907,7 +22923,6 @@
   ],
   "Untitled note": [
     "web/src/app/DailyNotesSettings.tsx",
-    "web/src/app/FavouritesGroup.tsx",
     "web/src/app/NotesEditor.tsx",
     "web/src/app/ShareCapture.tsx",
     "web/src/app/UnlinkedMentions.tsx",

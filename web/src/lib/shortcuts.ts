@@ -340,7 +340,7 @@ export const SHORTCUTS: Shortcut[] = [
 
   // ---- filter, saved views and dashboards
   { id: 'filter.jump', keys: ['Enter', 'Esc'], description: 'In New view: jump from the query to the first result / back to the query', section: 'filter', scope: 'view', views: ['filter'], local: true, typing: true },
-  { id: 'filter.save', keys: ['s'], description: 'Save the query as a view, pinned to the sidebar', section: 'filter', scope: 'view', views: ['filter'], when: 'in New view results' },
+  { id: 'filter.save', keys: ['s'], description: 'Save the query as a view', section: 'filter', scope: 'view', views: ['filter'], when: 'in New view results' },
   { id: 'view.edit-query', keys: ['/'], description: 'Edit the query of a saved view; Enter saves it, Esc discards', section: 'filter', scope: 'list', when: 'in a saved view' },
   { id: 'dashboard.panels', keys: ['Tab', 'Shift+Tab'], description: 'On a dashboard: move between panels; j / k inside a panel, Enter opens, o opens the view', section: 'filter', scope: 'view', views: ['dashboard'] },
   { id: 'dashboard.down', keys: ['j', '↓'], description: 'Select the next task in the focused dashboard panel', section: 'filter', scope: 'view', views: ['dashboard'], hidden: true },

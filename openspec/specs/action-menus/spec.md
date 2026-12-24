@@ -10,7 +10,7 @@ The view, label, section and project menus SHALL each be a design-system menu, w
 
 #### Scenario: View menu layout
 - **WHEN** the user opens the menu of a saved view that is neither first nor last
-- **THEN** the items appear in groups (Rename, Appearance…, Pin to sidebar; Move up and Move down; Start view on this device, Display mode, Make a routine; Delete view), each with an icon, and "Delete view" is last, separated and in the danger colour
+- **THEN** the items appear in groups (Rename, Appearance…; Move up and Move down; Start view on this device, Display mode, Make a routine; Delete view), each with an icon, and "Delete view" is last, separated and in the danger colour
 
 #### Scenario: Disabled with reason
 - **WHEN** the user opens the menu of the first section of a project
@@ -29,11 +29,15 @@ The view, label, section and project menus SHALL each be a design-system menu, w
 - **THEN** the panel is announced as a menu named after the label, and each item as a menu item with its checked or disabled state
 
 ### Requirement: Stateful items show their state
-An action that toggles a state SHALL be a checkable item with a fixed label whose checked state reflects the current value, instead of a label that changes wording. Activating it SHALL toggle the state and SHALL keep the label unchanged. Pinning is the exception (menus-one-order): in the project, section, label and view menus it SHALL read "Pin to sidebar" while the object is not pinned and "Unpin from sidebar" while it is, always with the pin icon and never a check mark, the same in every menu of the object.
+An action that toggles a state SHALL be a checkable item with a fixed label whose checked state reflects the current value, instead of a label that changes wording. Activating it SHALL toggle the state and SHALL keep the label unchanged. Pinning is the exception (menus-one-order): the item of a pinned note in the Notes space SHALL read "Unpin from sidebar", with the pin icon and never a check mark. The project, label and view menus SHALL have no pin item (`app-shell` "Areas group").
 
 #### Scenario: Pin a view
-- **WHEN** the user opens the menu of an unpinned view, sees "Pin to sidebar" with the pin icon and activates it
-- **THEN** the view is pinned and the next time the menu opens the same place reads "Unpin from sidebar", with the same icon and no check mark
+- **WHEN** the user opens the menu of a view, pinned or not
+- **THEN** it has no pin item
+
+#### Scenario: Unpin a note
+- **WHEN** the user opens the menu of a pinned note in the Notes space and chooses "Unpin from sidebar"
+- **THEN** the note leaves the Pinned group, and is still under All notes
 
 ### Requirement: Discoverable menu triggers
 A menu trigger SHALL be an icon button with an accessible name naming its object (for example "Menu for label errand"). It SHALL be visible on the active or selected row, while any control in its row has keyboard focus, while its menu is open, and at all times on devices without hover. Elsewhere it MAY appear only on hover.

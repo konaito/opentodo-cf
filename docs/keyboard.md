@@ -236,7 +236,7 @@ On a Mac, use <kbd>⌘</kbd> where this page says <kbd>Ctrl</kbd>, and <kbd>Opti
 | Keys | What it does |
 | --- | --- |
 | <kbd>Enter</kbd> / <kbd>Esc</kbd> | In New view: jump from the query to the first result / back to the query |
-| <kbd>s</kbd> | In New view results: save the query as a view, listed in the sidebar |
+| <kbd>s</kbd> | In New view results: save the query as a view |
 | <kbd>/</kbd> | In a saved view: edit the query of a saved view; Enter saves it, Esc discards |
 | <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> | On a dashboard: move between panels; j / k inside a panel, Enter opens, o opens the view |
 | <kbd>Shift+←</kbd> | On a dashboard: move the selected card to the previous panel that has a rule, applying it (the card stays selected) |

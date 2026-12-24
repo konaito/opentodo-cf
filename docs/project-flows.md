@@ -15,7 +15,7 @@ Every project has a flow that says how its tasks move. Choose it with **Flow…*
 
 - **Parallel**, the default: every task can be done at any time.
 - **Sequential**: one step at a time, in the list's order.
-- **Area**: an ongoing list that never finishes, such as Home or Finances.
+- **Area**: an ongoing list, such as Finances.
 
 ## Sequential projects
 
@@ -37,7 +37,7 @@ A task with two subtasks or more has **One at a time** above its subtasks. Turn 
 
 ## Areas
 
-A top-level project whose flow is **Area** is listed under **Areas** in the sidebar: see [Areas](areas.md). An area shows no progress on the [All projects](all-projects.md) page, where its progress reads **Area**; on a phone its row counts its open tasks instead. It is never called **Quiet**, and it is never listed as without a next action in the weekly review, in Anytime's count or in the weekly email. Its tasks work like a parallel project's, and its sub-projects keep their own flows. A top-level area is listed in the Monthly look's **Areas** step, with or without sub-projects.
+At the top level it is listed under [Areas](areas.md) in the sidebar. An area shows no progress on the [All projects](all-projects.md) page, where its progress reads **Area**; a phone counts its open tasks. It is never called **Quiet**, and it is never listed as without a next action in the weekly review, in Anytime's count or in the weekly email. Its tasks work like a parallel project's, and its sub-projects keep their own flows. A top-level area is listed in the Monthly look's **Areas** step, with or without sub-projects.
 
 ## Where it shows
 

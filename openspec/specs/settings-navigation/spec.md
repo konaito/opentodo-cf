@@ -439,6 +439,7 @@ Every settings card SHALL show the one-line English description listed in the sc
 | How you work › Show the start guide again (new, a button) | no description | unchanged; not offered on a demo instance |
 | Session | 40 | This device is signed in to your server. |
 | Session › Sign out here (was "Sign out of this device", 5 words) | 100 | Clears your tasks from this device after uploading unsynced changes. |
+| Session › Sign out (instead of Sign out here, where the sign-in is shared with other devices and apps) | new | Uploads changes, then clears your tasks here. Other devices and apps are signed out too. |
 | Session › Sign out everywhere | 102 | Every device, plus your API tokens and app passwords. |
 | Password | 107 | Changing it signs out your other sessions; this one stays signed in. · Learn more |
 | Two-factor authentication | 196 | A six-digit code from an authenticator app after your password. · Learn more |
