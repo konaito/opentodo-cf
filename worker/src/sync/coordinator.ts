@@ -18,6 +18,7 @@ import {
   PROJECT_CHILD,
   PURGEABLE,
   SERVER_DEVICE,
+  splitUnknownNames,
   stampCompletedBy,
   TRASH_RETENTION_DAYS,
   wins,
@@ -76,7 +77,8 @@ export class SyncCoordinator {
     const maxAttachmentBytes = parseIntEnv(this.env.MAX_ATTACHMENT_BYTES, 10 * 1024 * 1024);
 
     // 1. Apply incoming ops (partitioned cleanly into personal vs shared ProjectScopeDOs).
-    const applyRes = await this.applyPartitioned(userId, opts.ops, accessMap, {
+    const { known, refused } = splitUnknownNames(opts.ops);
+    const applyRes = await this.applyPartitioned(userId, known, accessMap, {
       nowMs,
       strict: opts.strict ?? false,
       refuseSkew: opts.refuseSkew ?? false,
@@ -101,6 +103,7 @@ export class SyncCoordinator {
       };
     }
 
+    const rejected = [...applyRes.rejected, ...refused];
     const userStub = getUserSyncStub(userId);
     const generation = await userStub.getGeneration();
 
@@ -114,7 +117,7 @@ export class SyncCoordinator {
         hasMore: false,
         serverTime: nowMs,
         generation,
-        rejected: applyRes.rejected,
+        rejected,
         purged: [],
         accessRows,
       };
@@ -144,7 +147,7 @@ export class SyncCoordinator {
               hasMore: true,
               serverTime: nowMs,
               generation,
-              rejected: applyRes.rejected,
+              rejected,
               purged: [],
               ...(opts.confirmBackfill ? { backfillSeq: page.servedSeq } : {}),
               accessRows,
@@ -175,7 +178,7 @@ export class SyncCoordinator {
       hasMore: pulled.more,
       serverTime: nowMs,
       generation,
-      rejected: applyRes.rejected,
+      rejected,
       purged: pulled.purged,
       accessRows,
     };
