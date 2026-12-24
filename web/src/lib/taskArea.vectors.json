@@ -35,6 +35,9 @@
     {"name": "two levels down", "tasks": {"t": {"project_id": "project", "parent_id": "p"}, "p": {"project_id": "project", "area_id": "area2", "parent_id": "g"}, "g": {"project_id": "project", "area_id": "area"}}, "area": "area"},
     {"name": "in an area with its parent", "tasks": {"t": {"project_id": "area", "parent_id": "p"}, "p": {"project_id": "area"}}, "area": "area"},
     {"name": "a parent that is not there", "tasks": {"t": {"project_id": "project", "area_id": "area", "parent_id": "gone"}}, "area": "area"},
+    {"name": "follows a completed parent", "tasks": {"t": {"project_id": "project", "parent_id": "p"}, "p": {"project_id": "project", "area_id": "area", "completed_at": 1760000000000}}, "area": "area"},
+    {"name": "a parent in the Trash is not there", "tasks": {"t": {"project_id": "project", "area_id": "area2", "parent_id": "p"}, "p": {"project_id": "project", "area_id": "area", "deleted_at": 1760000000000}}, "area": "area2"},
+    {"name": "a parent in the Trash, without a value of its own", "tasks": {"t": {"project_id": "project", "parent_id": "p"}, "p": {"project_id": "project", "area_id": "area", "deleted_at": 1760000000000}}, "area": null},
     {"name": "parents in a circle", "tasks": {"t": {"project_id": "project", "area_id": "area", "parent_id": "p"}, "p": {"project_id": "project", "area_id": "area", "parent_id": "t"}}, "area": null}
   ],
   "choose_area": [

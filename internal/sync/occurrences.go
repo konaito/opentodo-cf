@@ -267,7 +267,7 @@ func recordFields(row Entity, id, from, date string, now int64) map[string]json.
 	}
 	// Only sent when set, like the client: the column (board-view), the part of
 	// the day (day-parts D2), the energy (task-energy), the assignee and the place.
-	for _, f := range []string{"section_id", "day_part", "energy", "assignee_id"} {
+	for _, f := range []string{"section_id", "area_id", "day_part", "energy", "assignee_id"} {
 		if v := StringOf(row[f]); v != "" {
 			rec[f] = JSONOf(v)
 		}

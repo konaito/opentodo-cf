@@ -10,7 +10,7 @@ import { formatDate, logicalToday } from './dates'
 import { planSkip, seriesRule } from './recurring'
 import { duePatch, refusedSeries, seriesDateRefusal, withNotMoved } from './seriesDates'
 import { lineageRows } from './lineageRows'
-import { editRedirected, getDeviceId, keepsSubtasksNow, liveSubtree, parkTask, pastScopeActive, planProject, planRecurrence, planReminders, planTask, planTaskEdit, planTaskParent, setRecurrence, trackingStops, updateTask, withStartTime, type Change } from './ops'
+import { editRedirected, getDeviceId, keepsSubtasksNow, liveSubtree, parkTask, pastScopeActive, planProject, planRecurrence, planReminders, planTask, planTaskEdit, planTaskParent, readAreaIndex, setRecurrence, trackingStops, updateTask, withStartTime, type Change } from './ops'
 import type { ReminderPhrase } from './nlp'
 import { assignableIn, currentUserId, memberName, membershipMap } from './sharing'
 import type { FilterContext } from './filter'
@@ -34,6 +34,7 @@ import { planSortProjects, planTaskMove, planTaskStep, planTasksMove, type Step,
 import { planDeleteSection, planMoveSection, planTaskToSection } from './sections'
 import { planDeleteLabel, planMergeLabels } from './labels'
 import { replanChanges, type ReplanProposal, type UnfitChoice } from './replan'
+import { withArea } from './taskArea'
 import { keepWorkspaceFor, Partition, readWorkspaceState, workspaceIdFor } from './workspaces'
 import { resettable } from './moduleState'
 import type { NextChoice } from './method/rules'
@@ -393,11 +394,28 @@ export async function moveUndoable(id: string, projectId: string | null, targetN
   // To another workspace's "No project" only the workspace changes, the schedule stays (inbox-drop-unplaces).
   const toInbox = projectId === null && target === undefined
   const repeating = toInbox && staysScheduled(task) ? [task] : []
-  const changes = planMove([task], all, { projectId, inbox: toInbox }, memberships, await currentUserId(), now, keep)
+  const changes = planMove([task], all, { projectId, inbox: toInbox }, memberships, await currentUserId(), now, keep, await readAreaIndex())
   if (!changes.length) return { entry: null, label: inboxLabel(targetName, repeating, false), newId: id }
   const copy = changes.find((c) => c.entity === 'task' && c.entityId !== id && c.patch.title !== undefined && !c.patch.deleted_at && c.patch.parent_id === (task.parent_id ?? null))
   const r = await apply(changes, inboxLabel(targetName, repeating, true))
   return { ...r, newId: copy?.entityId ?? id }
+}
+
+/**
+ * Choose one task's area, or none (OpenSpec change task-areas, D3), as one step of undo history: a
+ * task of a project only gains or loses the link, one that is only in an area moves there. Like a
+ * project move, one across sharing scopes returns the id of the copy.
+ */
+export async function areaUndoable(id: string, areaId: string | null, areaName: string): Promise<UndoableResult & { newId: string }> {
+  const { tasks, all } = await readTicked([id])
+  const task = tasks[0]
+  if (!task) return { entry: null, label: '', newId: id }
+  const areas = await readAreaIndex()
+  const to = withArea(task, areaId, areas)
+  if (to.project_id === (task.project_id ?? null)) return { ...(await plainEditUndoable(id, { area_id: to.area_id }, t('Task updated'))), newId: id }
+  const changes = planMove([task], all, { projectId: to.project_id }, await membershipMap(), await currentUserId(), Date.now(), await keepWorkspaceFor(), areas)
+  const copy = changes.find((c) => c.entity === 'task' && c.entityId !== id && c.patch.title !== undefined && !c.patch.deleted_at && c.patch.parent_id === null)
+  return { ...(await apply(changes, areaId ? t('Moved to {target}', { target: areaName }) : t('Task updated'))), newId: copy?.entityId ?? id }
 }
 
 /**
@@ -414,7 +432,7 @@ export async function moveManyUndoable(ids: readonly string[], projectId: string
   const repeating = projectId === null && workspace === undefined ? repeatingStays(tasks, all) : []
   const moving = projectId === null ? tasks : tasks.filter((task) => (task.project_id ?? null) !== projectId)
   const target = workspace !== undefined ? { projectId: null, workspace } : { projectId, inbox: true, ...(sectionId !== undefined ? { sectionId } : {}) }
-  const changes = planMove(moving, all, target, await membershipMap(), await currentUserId(), now, await keepWorkspaceFor())
+  const changes = planMove(moving, all, target, await membershipMap(), await currentUserId(), now, await keepWorkspaceFor(), await readAreaIndex())
   if (!changes.length) return { entry: null, label: inboxLabel(targetName, repeating, false) }
   return apply(changes, inboxLabel(targetName, repeating, true))
 }
@@ -429,7 +447,7 @@ export async function moveToNewProjectUndoable(ids: readonly string[], name: str
   const { tasks, all } = await readTicked(ids)
   if (!trimmed || !tasks.length) return { entry: null, label: '' }
   const project = await planProject({ name: trimmed })
-  const moves = planMove(tasks, all, { projectId: project.id, inbox: true }, await membershipMap(), await currentUserId(), now, await keepWorkspaceFor())
+  const moves = planMove(tasks, all, { projectId: project.id, inbox: true }, await membershipMap(), await currentUserId(), now, await keepWorkspaceFor(), await readAreaIndex())
   return { ...(await apply([project.change, ...moves], t('Moved to {target}', { target: trimmed }))), projectId: project.id }
 }
 

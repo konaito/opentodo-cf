@@ -7,7 +7,8 @@
 // per-field last-writer-wins (design D3). No new fields, no new routes.
 import { isArea, rootsOn, type ProjectSide } from './areas'
 import { db } from './db'
-import { mutateMany, type Change } from './ops'
+import { mutateMany, readAreaIndex, type Change } from './ops'
+import { reparentedArea } from './taskArea'
 import { compareByPosition, planMove, planMoveMany, planSortByName, planStep, type Placement, type PositionChange } from './ordering'
 import { buildProjectTree } from './projects'
 import { effectiveSection, homeOf } from './sections'
@@ -96,6 +97,7 @@ export async function planTaskMove(id: string, target: TaskTarget): Promise<Chan
       if (parent === id || !ctx.tree.nodes.has(parent) || isDescendant(parent, id, ctx.all)) return null
     }
     patch.parent_id = parent
+    Object.assign(patch, reparentedArea(task, parent, await readAreaIndex(), (x) => ctx.all.find((tk) => tk.id === x)))
   }
   let section: string | null = null
   if (parent === null) {
@@ -179,11 +181,12 @@ export async function planTasksMove(ids: readonly string[], target: TaskTarget):
   const plan = planMoveMany(siblings, ids, anchorOutside(siblings, moved, at))
   if (plan === null) return null
   const byId = new Map(tasks.map((x) => [x!.id, x!]))
+  const areas = await readAreaIndex()
   return plan.map((c) => {
     const task = byId.get(c.id)
     if (!task) return { entity: 'task', entityId: c.id, patch: { position: c.position } }
     const patch: Record<string, unknown> = { position: c.position }
-    if ((ctx.tree.nodes.get(c.id)?.parent ?? null) !== parent) patch.parent_id = parent
+    if ((ctx.tree.nodes.get(c.id)?.parent ?? null) !== parent) Object.assign(patch, { parent_id: parent }, reparentedArea(task, parent, areas, (x) => ctx.all.find((tk) => tk.id === x)))
     if (parent === null && effectiveSection(task, ctx.sections) !== section) patch.section_id = section
     return { entity: 'task', entityId: c.id, patch }
   })

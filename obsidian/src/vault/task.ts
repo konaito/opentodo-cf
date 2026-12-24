@@ -422,6 +422,7 @@ function recurring(e: Engine, m: MergeRun, id: string, b: Body): boolean {
     return typeof v === 'string' ? v : ''
   }
   if (str('section_id') !== '') rec.set('section_id', str('section_id'))
+  if (str('area_id') !== '') rec.set('area_id', str('area_id'))
   const deadline = str('deadline')
   const start = str('start')
   if (deadline !== '') {

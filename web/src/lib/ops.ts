@@ -25,6 +25,8 @@ import type { Membership, RowEncryption } from './types'
 import { t } from './i18n'
 import { uuid } from './ids'
 import { lineageRows } from './lineageRows'
+import { groupBy } from './collections'
+import { areaIndex, areaOfTask, movedArea, reparentedArea, type AreaIndex } from './taskArea'
 import { keepProjectWorkspace, keepWorkspaceFor, workspaceFields, type KeepWorkspace } from './workspaces'
 import { resettable } from './moduleState'
 import type { AppendRow } from './noteAppends'
@@ -1030,6 +1032,11 @@ export async function createSubtask(parentId: string, title: string): Promise<st
   return createTask({ title, project_id: parent.project_id, parent_id: parentId })
 }
 
+/** Which area each project of this device is in (lib/taskArea). */
+export const readAreaIndex = async (): Promise<AreaIndex> => areaIndex(await db.projects.toArray())
+
+const parentIn = (all: readonly Task[]) => (id: string) => all.find((tk) => tk.id === id)
+
 /** Every non-deleted task; the tree helpers take the whole set so cycles are handled. */
 async function liveTasks(): Promise<Task[]> {
   return db.tasks.filter((task) => !task.deleted_at).toArray()
@@ -1061,7 +1068,7 @@ export async function planTaskParent(id: string, parentId: string | null): Promi
   for (const item of all) {
     if (item.id !== id && item.parent_id === parentId && item.project_id === task.project_id && item.position >= position) position = item.position + 1
   }
-  return { entity: 'task', entityId: id, patch: { parent_id: parentId, position } }
+  return { entity: 'task', entityId: id, patch: { parent_id: parentId, position, ...reparentedArea(task, parentId, await readAreaIndex(), parentIn(all)) } }
 }
 
 /**
@@ -1070,7 +1077,7 @@ export async function planTaskParent(id: string, parentId: string | null): Promi
  * different project, and changing a task's project clears its section (board-view).
  */
 // blocked_by stays behind: blockers live in one sharing scope (task-dependencies D5).
-const COPY_FIELDS = ['title', 'description', 'notes_doc', 'priority', 'due', 'labels', 'estimate_minutes', 'deadline', 'start', 'evening', 'span', 'day_part', 'energy', 'sector', 'recurrence', 'series_id', 'assignee_id', 'completed_at', 'completed_by', 'position', 'created_at', 'origin'] as const
+const COPY_FIELDS = ['title', 'description', 'notes_doc', 'priority', 'due', 'labels', 'estimate_minutes', 'deadline', 'start', 'evening', 'span', 'day_part', 'energy', 'sector', 'area_id', 'recurrence', 'series_id', 'assignee_id', 'completed_at', 'completed_by', 'position', 'created_at', 'origin'] as const
 
 /**
  * Copy tasks into `projectId` under new ids, keeping parent links between copied
@@ -1098,6 +1105,7 @@ function copyTasks(
     if (typeof patch.energy !== 'string' || !patch.energy) delete patch.energy
     // And its time sector (time-sectors); none needs no op.
     if (typeof patch.sector !== 'string' || !patch.sector) delete patch.sector
+    if (typeof patch.area_id !== 'string' || !patch.area_id) delete patch.area_id
     // The copy keeps where the task came from (task-origin); none needs no op.
     if (!patch.origin || typeof patch.origin !== 'object') delete patch.origin
     // Custom field values travel with the copy (custom-fields), one op each.
@@ -1115,6 +1123,18 @@ function copyTasks(
   return { changes, ids }
 }
 
+/** Where a task goes when its project is gone: its area, when that is the person's own, else the Inbox. */
+const homeWithout = (areas: AreaIndex, all: readonly Task[], memberships: Map<string, Membership>) => (task: Task): string | null => {
+  const area = areaOfTask(task, areas, parentIn(all))
+  return area && scopeOf(area, memberships) === 'personal' ? area : null
+}
+
+/** Copies without the link to an area: what is copied to an area or to the Inbox is in no project. */
+const inArea = (changes: Change[]): Change[] => changes.map((c) => {
+  const { area_id: _link, ...patch } = c.patch
+  return { ...c, patch }
+})
+
 /**
  * Move a task (with its subtree) into a project of another sharing scope: who can
  * see an existing task never changes, so the server refuses that `project_id`
@@ -1126,7 +1146,7 @@ export async function moveTaskAcrossScopes(id: string, patch: Partial<Omit<Task,
   const task = await db.tasks.get(id)
   if (!task || task.deleted_at) throw new Error(LOCAL_ERRORS.taskNotFound)
   const assignable = assignableIn(patch.project_id ?? null, await membershipMap(), await currentUserId())
-  const plan = planProjectChange(task, await liveTasks(), patch, { assignable }, Date.now(), await keepWorkspaceFor())
+  const plan = planProjectChange(task, await liveTasks(), patch, { assignable }, Date.now(), await keepWorkspaceFor(), await readAreaIndex())
   await mutateMany(plan.changes, opts)
   return plan.id
 }
@@ -1138,8 +1158,9 @@ export async function moveTaskAcrossScopes(id: string, patch: Partial<Omit<Task,
  * (`cross` set): copies in the destination plus tombstones on the originals.
  * Returns the task's id afterwards (the copy's id across scopes).
  */
-export function planProjectChange(task: Task, all: Task[], patch: Partial<Omit<Task, 'id' | '_clock'>>, cross?: { assignable: Set<string> }, now = Date.now(), keep?: KeepWorkspace): { changes: Change[]; id: string } {
+export function planProjectChange(task: Task, all: Task[], patch: Partial<Omit<Task, 'id' | '_clock'>>, cross?: { assignable: Set<string> }, now = Date.now(), keep?: KeepWorkspace, areas?: AreaIndex): { changes: Change[]; id: string } {
   const id = task.id
+  if (areas && !('area_id' in patch)) patch = { ...patch, ...movedArea(task, patch.project_id ?? null, areas, parentIn(all)) }
   // Leaving its project for the Inbox, a task keeps the workspace it was in (#508).
   if (keep && !patch.project_id && task.project_id && !('workspace_id' in patch)) {
     const ws = keep(task)
@@ -1225,7 +1246,9 @@ export async function updateTask(id: string, patch: Partial<Omit<Task, 'id' | '_
       if (scopeOf(task.project_id, memberships) !== scopeOf(patch.project_id, memberships)) {
         return moveTaskAcrossScopes(id, patch, opts)
       }
-      await commitEdit(task, patch, [...planProjectChange(task, await liveTasks(), patch, undefined, Date.now(), await keepWorkspaceFor()).changes, ...(await carried(task, patch))], opts)
+      const { changes } = planProjectChange(task, await liveTasks(), patch, undefined, Date.now(), await keepWorkspaceFor(), await readAreaIndex())
+      const area = changes[0].patch
+      await commitEdit(task, patch, [...changes, ...(await carried(task, 'area_id' in area ? { ...patch, area_id: area.area_id } : patch))], opts)
       return id
     }
   }
@@ -1556,7 +1579,10 @@ export async function planDeleteProjects(ids: readonly string[], memberships: Ma
     if (shared) {
       const tasks = await db.tasks.where('project_id').equals(id).toArray()
       const live = tasks.filter((task) => !task.deleted_at)
-      changes.push(...copyTasks(live.filter((tk) => !tk.completed_at), null, assignableIn(null, memberships, await currentUserId())).changes)
+      const own = homeWithout(await readAreaIndex(), live, memberships)
+      const home = (task: Task) => { const area = own(task); return area && !gone.has(area) ? area : null }
+      const assignable = assignableIn(null, memberships, await currentUserId())
+      for (const [place, group] of groupBy(live.filter((tk) => !tk.completed_at), home)) changes.push(...inArea(copyTasks(group, place, assignable).changes))
       for (const item of live) changes.push({ entity: 'task', entityId: item.id, patch: { deleted_at: now } })
       // Its standalone notes go to the Trash for everyone, and the owner keeps a
       // personal copy of each, in the project's workspace (notes-overview D2).
@@ -1613,16 +1639,18 @@ export async function restoreTask(id: string): Promise<string> {
   const subtree = [task, ...[...descendants(id, all)].map((d) => all.find((tk) => tk.id === d)).filter((item): item is Task => !!item && item.deleted_at === task.deleted_at)]
   const project = task.project_id ? await db.projects.get(task.project_id) : undefined
   const projectGone = !!project?.deleted_at
+  const areas = await readAreaIndex()
+  const home = projectGone ? homeWithout(areas, all, await membershipMap())(task) : null
   if (projectGone) {
     const memberships = await membershipMap()
     if (scopeOf(task.project_id, memberships) !== 'personal') {
-      const { changes, ids } = copyTasks(subtree, null, assignableIn(null, memberships, await currentUserId()), { [id]: { position: Date.now() } })
-      await mutateMany(changes, { restore: true })
+      const { changes, ids } = copyTasks(subtree, home, assignableIn(null, memberships, await currentUserId()), { [id]: { position: Date.now() } })
+      await mutateMany(inArea(changes), { restore: true })
       return ids.get(id) as string
     }
   }
   const changes: Change[] = subtree.map((tVar) => ({
-    entity: 'task' as const, entityId: tVar.id, patch: projectGone ? { deleted_at: null, project_id: null } : { deleted_at: null },
+    entity: 'task' as const, entityId: tVar.id, patch: projectGone ? { deleted_at: null, project_id: home, ...(tVar.area_id ? { area_id: null } : {}) } : { deleted_at: null },
   }))
   // A task whose parent stays in the Trash is restored at the top level.
   const parent = task.parent_id ? all.find((tVar) => tVar.id === task.parent_id) : undefined
