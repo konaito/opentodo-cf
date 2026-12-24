@@ -24,6 +24,7 @@ import { t } from './i18n'
 import { activeLabels } from './labels'
 import { lineageRows } from './lineageRows'
 import { derived, liveSnapshot } from './liveSnapshot'
+import { areaIndex, type AreaIndex } from './taskArea'
 import { compareByPosition } from './ordering'
 import { REVIEW_ID } from './review'
 import { USER_PREFS_ID } from './userPrefs'
@@ -167,6 +168,13 @@ export function useProjects(): Project[] {
 export function useArchivedIds(): ReadonlySet<string> {
   const key = [...archivedIds(useProjects())].sort().join('\n')
   return useMemo(() => new Set(key ? key.split('\n') : []), [key])
+}
+
+/** The area each live project is in, the same Map while that stays the same (see useArchivedIds). */
+export function useAreaIndex(): AreaIndex {
+  const projects = useProjects()
+  const key = useMemo(() => JSON.stringify([...areaIndex(projects)].sort(([a], [b]) => (a < b ? -1 : 1))), [projects])
+  return useMemo(() => new Map(JSON.parse(key) as [string, string | null][]), [key])
 }
 
 /** Like useProjects, but undefined until the first read (for screens that wait for it). */

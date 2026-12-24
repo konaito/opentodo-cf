@@ -12,7 +12,7 @@ import { duePatch, refusedSeries, seriesDateRefusal, withNotMoved } from './seri
 import { lineageRows } from './lineageRows'
 import { editRedirected, getDeviceId, keepsSubtasksNow, liveSubtree, parkTask, pastScopeActive, planProject, planRecurrence, planReminders, planTask, planTaskEdit, planTaskParent, readAreaIndex, setRecurrence, trackingStops, updateTask, withStartTime, type Change } from './ops'
 import type { ReminderPhrase } from './nlp'
-import { assignableIn, currentUserId, memberName, membershipMap } from './sharing'
+import { assignableIn, canEditTask, currentUserId, memberName, membershipMap } from './sharing'
 import type { FilterContext } from './filter'
 import { planRule, ruleParts, type RuleNames } from './rules'
 import type { Due, Membership, Project, Task, View } from './types'
@@ -34,7 +34,7 @@ import { planSortProjects, planTaskMove, planTaskStep, planTasksMove, type Step,
 import { planDeleteSection, planMoveSection, planTaskToSection } from './sections'
 import { planDeleteLabel, planMergeLabels } from './labels'
 import { replanChanges, type ReplanProposal, type UnfitChoice } from './replan'
-import { withArea } from './taskArea'
+import { areaOfTask, withArea } from './taskArea'
 import { keepWorkspaceFor, Partition, readWorkspaceState, workspaceIdFor } from './workspaces'
 import { resettable } from './moduleState'
 import type { NextChoice } from './method/rules'
@@ -412,7 +412,7 @@ export async function areaUndoable(id: string, areaId: string | null, areaName: 
   if (!task) return { entry: null, label: '', newId: id }
   const areas = await readAreaIndex()
   const to = withArea(task, areaId, areas)
-  if (to.project_id === (task.project_id ?? null)) return { ...(await plainEditUndoable(id, { area_id: to.area_id }, t('Task updated'))), newId: id }
+  if (to.project_id === (task.project_id ?? null)) return { ...(await plainEditUndoable(id, { area_id: to.area_id }, areaId ? t('Added to {name}', { name: areaName }) : t('Task updated'))), newId: id }
   const changes = planMove([task], all, { projectId: to.project_id }, await membershipMap(), await currentUserId(), Date.now(), await keepWorkspaceFor(), areas)
   const copy = changes.find((c) => c.entity === 'task' && c.entityId !== id && c.patch.title !== undefined && !c.patch.deleted_at && c.patch.parent_id === null)
   return { ...(await apply(changes, areaId ? t('Moved to {target}', { target: areaName }) : t('Task updated'))), newId: copy?.entityId ?? id }
@@ -464,6 +464,24 @@ export async function addLabelUndoable(ids: readonly string[], labelId: string, 
 }
 
 /**
+ * Tasks dropped on an area (task-areas D3): a project's task stays in its project and is linked
+ * to the area, at the top level when it was a subtask; any other task moves there. One batch.
+ */
+async function areaDropUndoable(ids: readonly string[], area: Project, section?: string): Promise<UndoableResult> {
+  const { tasks, all } = await readTicked(ids)
+  const areas = await readAreaIndex()
+  const memberships = await membershipMap()
+  const inProject = (task: Task) => !!task.project_id && !areas.get(task.project_id)
+  const links = tasks.filter((task) => inProject(task) && canEditTask(task, memberships)
+    && areaOfTask(task, areas, (id) => all.find((x) => x.id === id)) !== area.id)
+    .map((task): Change => ({ entity: 'task', entityId: task.id, patch: { ...(task.parent_id ? { parent_id: null } : {}), area_id: area.id } }))
+  const moving = tasks.filter((task) => !inProject(task) && task.project_id !== area.id)
+  const moves = moving.length ? planMove(moving, all, { projectId: area.id, inbox: true, ...(section !== undefined ? { sectionId: section || null } : {}) }, memberships, await currentUserId(), Date.now(), await keepWorkspaceFor(), areas) : []
+  if (!links.length && !moves.length) return { entry: null, label: inboxLabel(area.name, [], false) }
+  return apply([...links, ...moves], moves.length ? inboxLabel(area.name, [], true) : t('Added to {name}', { name: area.name }))
+}
+
+/**
  * A drop on a sidebar target (ux-feedback-2 D4): `project:<id>` and `inbox` move,
  * `label:<id>` adds the label. Null when the target no longer exists.
  */
@@ -477,6 +495,7 @@ export async function dropUndoable(target: string, ids: readonly string[]): Prom
     // `project:<id>#<section>`: a section header of the project on screen (subproject-inline D5; '' = No section).
     const [id, section] = target.slice('project:'.length).split('#')
     const project = await db.projects.get(id)
+    if (project && !project.deleted_at && (await readAreaIndex()).get(id) === id) return areaDropUndoable(ids, project, section)
     return project && !project.deleted_at ? moveManyUndoable(ids, project.id, project.name, undefined, section === undefined ? undefined : section || null) : null
   }
   if (target.startsWith('label:')) {

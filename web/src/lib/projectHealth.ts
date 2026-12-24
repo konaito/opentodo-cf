@@ -11,6 +11,8 @@ import { projectFlowOf } from './flow'
 import { inMaintenance } from './reviewCadence'
 import { progressPart, showsProgress } from './progress'
 import { keptIds } from './subtasks'
+import { appendTo } from './collections'
+import { areaIndex, linkedArea, parentsIn } from './taskArea'
 
 /**
  * The health words, most urgent first (design D2): the first rule that holds decides.
@@ -56,7 +58,7 @@ export interface ProjectSummary {
 }
 
 type HealthTask = Pick<Task, 'id' | 'title' | 'project_id' | 'completed_at' | 'deleted_at' | 'due' | 'series_id' | '_clock'>
-  & Partial<Pick<Task, 'deadline' | 'skipped' | 'sample' | 'start' | 'parent_id'>>
+  & Partial<Pick<Task, 'area_id' | 'deadline' | 'skipped' | 'sample' | 'start' | 'parent_id'>>
 type HealthProject = Pick<Project, 'id' | 'parent_id' | 'archived' | 'deleted_at' | '_clock'> & Partial<Pick<Project, 'flow_mode' | 'status' | 'reusable'>>
 
 export interface HealthInput {
@@ -119,6 +121,16 @@ export function summarizeProjects(input: HealthInput): Map<string, ProjectSummar
     const list = byProject.get(task.project_id) ?? []
     list.push(task)
     byProject.set(task.project_id, list)
+  }
+  // An area's figures count the tasks of other projects linked to it (task-areas D3).
+  const areas = areaIndex(live)
+  const parentOf = parentsIn(input.tasks)
+  if ([...areas].some(([id, area]) => id === area)) {
+    for (const task of input.tasks) {
+      if (!counts(task) || kept.has(task.id) || (task.project_id && !ids.has(task.project_id))) continue
+      const area = linkedArea(task, areas, parentOf)
+      if (area) appendTo(byProject, area, task)
+    }
   }
   const own = new Map(live.map((p) => [p.id, ownFigures(p, byProject.get(p.id) ?? [], input)]))
   const out = new Map<string, ProjectSummary>()

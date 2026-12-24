@@ -31,6 +31,14 @@ export function areaIndex(projects: Iterable<AreaProject>): AreaIndex {
   return out
 }
 
+export const NO_AREAS: AreaIndex = new Map()
+
+/** The rows of a list by id, indexed on the first lookup. */
+export function parentsIn<T extends AreaTask & { id: string }>(tasks: readonly T[]): (id: string) => T | undefined {
+  let byId: Map<string, T> | undefined
+  return (id) => (byId ??= new Map(tasks.map((task) => [task.id, task]))).get(id)
+}
+
 const isAreaId = (id: string | null | undefined, index: AreaIndex): id is string => !!id && index.get(id) === id
 
 /** A top-level task's place. */
@@ -60,6 +68,23 @@ export function areaOfTask(task: AreaTask, index: AreaIndex, parentOf: AreaParen
  */
 export function linkedArea(task: AreaTask, index: AreaIndex, parentOf: AreaParentOf): string | null {
   return task.project_id && index.get(task.project_id) ? null : areaOfTask(task, index, parentOf)
+}
+
+export type TaskFilter = (task: AreaTask) => boolean
+
+/**
+ * Whether a task is in a project's own list: its own tasks and, when the project is an area, the
+ * tasks of other projects linked to it, archived projects' left out.
+ */
+export function inListOf(projectId: string, index: AreaIndex, parentOf: AreaParentOf): TaskFilter {
+  if (index.get(projectId) !== projectId) return (task) => task.project_id === projectId
+  return (task) => task.project_id === projectId || ((!task.project_id || index.has(task.project_id)) && linkedArea(task, index, parentOf) === projectId)
+}
+
+/** Where else a row of a project's list is: the project of a task linked to the area on screen, the area of a project's task. */
+export function otherPlace(task: AreaTask, page: string, index: AreaIndex, parentOf: AreaParentOf): string | null {
+  const area = linkedArea(task, index, parentOf)
+  return area === page ? task.project_id : area
 }
 
 /** The two fields of a place: a task that is only in an area holds it in project_id. */

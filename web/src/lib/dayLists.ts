@@ -1,6 +1,7 @@
 // The Today, Upcoming and project lists as pure functions (OpenSpec change
 // `display-mode`, design D3): the list screen (TaskListView) and the display
 // (app/display) both call these, so a display can never disagree with the list.
+import { inListOf, NO_AREAS, parentsIn, type AreaIndex } from './taskArea'
 import { addDaysISO, currentDayStart, localDueOf, logicalDay } from './dates'
 import { blockedMap } from './dependencies'
 import { dayPartOf, partOfTime, placedPart } from './dayParts'
@@ -60,9 +61,10 @@ export function upcomingWithToday(tasks: readonly Task[], today: string, me?: st
   return [...todayList(tasks, today, me), ...upcomingList(tasks, today, me).filter((t) => !inToday(t, today))]
 }
 
-/** A project's open tasks (any order; the project list builds its tree and sections from them). */
-export function projectOpenList(tasks: readonly Task[], projectId: string): Task[] {
-  return tasks.filter((t) => !t.completed_at && t.project_id === projectId)
+/** A project's open tasks (any order; the project list builds its tree and sections from them), an area's with those linked to it. */
+export function projectOpenList(tasks: readonly Task[], projectId: string, areas: AreaIndex = NO_AREAS): Task[] {
+  const here = inListOf(projectId, areas, parentsIn(tasks))
+  return tasks.filter((t) => !t.completed_at && here(t))
 }
 
 export interface TodayGroups {

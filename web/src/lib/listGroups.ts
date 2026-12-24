@@ -8,8 +8,9 @@ import { nextWaiting, waitingTimeSensitive } from './closedList'
 import { formatDateHeading, formatTime, type ResolvedDateTime } from './dates'
 import type { Projection } from './occurrences'
 import { inboxTasks, isInboxTask, isPlaced, type InboxParentOf } from './inbox'
-import { archivedIds, assignedToSomeoneElse, compareDueWithParts, groupToday, partRank, groupUpcoming, listed, projectOpenList, todayList, upcomingList, upcomingWithToday, withoutArchived } from './dayLists'
+import { archivedIds, assignedToSomeoneElse, compareDueWithParts, groupToday, partRank, groupUpcoming, listed, todayList, upcomingList, upcomingWithToday, withoutArchived } from './dayLists'
 import { appendTo, groupBy } from './collections'
+import { inListOf, NO_AREAS, parentsIn, type AreaIndex, type AreaParentOf } from './taskArea'
 import type { FieldPlacement } from './fieldTree'
 import type { FilterContext } from './filter/evaluate'
 import { t } from './i18n'
@@ -32,11 +33,22 @@ export type ListScope =
   | { view: 'inbox' | 'today' | 'upcoming' | 'urgent' | 'someday' | 'anytime' | 'completed' | 'assigned' }
   | { view: 'label' | 'place'; id: string }
   /** `subProjects`: Include sub-projects (project-include-subprojects D1), the ids of every sub-project at any depth. */
-  | { view: 'project'; id: string; subProjects?: readonly string[] }
+  /** `areas`: set for an area's list, which also holds the tasks of other projects linked to it (task-areas D3). */
+  | { view: 'project'; id: string; subProjects?: readonly string[]; areas?: AreaIndex }
 
 /** The projects whose open tasks a project's list holds: the project, with Include sub-projects its whole subtree. */
 const projectIdsOf = (scope: { id: string; subProjects?: readonly string[] }): ReadonlySet<string> | null =>
   scope.subProjects?.length ? new Set([scope.id, ...scope.subProjects]) : null
+
+/** Whether a project's list holds a task, whatever its state. */
+function inProjectScope(scope: { id: string; subProjects?: readonly string[]; areas?: AreaIndex }, parentOf: AreaParentOf): (task: Task) => boolean {
+  const ids = projectIdsOf(scope)
+  const own = inListOf(scope.id, scope.areas ?? NO_AREAS, parentOf)
+  return (task) => own(task) || (!!ids && ids.has(task.project_id ?? ''))
+}
+
+/** What a subtask's place in an area's list reads of its parent. */
+const placeKey = (task: Task | undefined) => (task ? `${task.project_id ?? ''}|${task.area_id ?? ''}|${task.parent_id ?? ''}` : '')
 
 /** One rendered line: a task with its place in the (possibly flat) tree. */
 export interface ListRow {
@@ -275,8 +287,8 @@ export function tasksForView(scope: ListScope, allTasks: readonly Task[], projec
       // a habit's skipped occurrence record is not a completion (habits D6).
       return all.filter((task) => task.completed_at && !task.skipped).sort((a, b) => (b.completed_at ?? 0) - (a.completed_at ?? 0))
     case 'project': {
-      const ids = projectIdsOf(scope)
-      return ids ? all.filter((task) => !task.completed_at && ids.has(task.project_id ?? '')) : projectOpenList(all, scope.id)
+      const here = inProjectScope(scope, parentsIn(allTasks))
+      return all.filter((task) => !task.completed_at && here(task))
     }
     case 'label':
       return all.filter((task) => !task.completed_at && task.labels.includes(scope.id)).sort(compareByPosition)
@@ -332,8 +344,9 @@ export function patchViewTasks(prev: Task[], changes: readonly TaskChange[], sco
     case 'completed':
       return patchOrdered(prev, changes, (task) => shown(task) && !!task.completed_at && !task.skipped, byDone)
     case 'project': {
-      const ids = projectIdsOf(scope)
-      return linked(prev, patchSorted(prev, changes, (task) => shown(task) && !task.completed_at && (ids ? ids.has(task.project_id ?? '') : task.project_id === scope.id)))
+      if (scope.areas && changes.some((c) => placeKey(c.before) !== placeKey(c.after) && ctx.hasChildren(c.id))) return null
+      const here = inProjectScope(scope, ctx.parentOf)
+      return linked(prev, patchSorted(prev, changes, (task) => shown(task) && !task.completed_at && here(task)))
     }
     case 'label':
       return patchOrdered(prev, changes, (task) => shown(task) && !task.completed_at && task.labels.includes(scope.id), compareByPosition)
@@ -1274,9 +1287,10 @@ export function completedRows(done: readonly Task[], taskMap: ReadonlyMap<string
  * section by position, as if it were open. `keep` is the view's query and duration
  * filters. The open list itself when the project has no completed task to add.
  */
-export function withCompletedInPlace(open: readonly Task[], allTasks: readonly Task[], projectId: string, keep: ((task: Task) => boolean) | null): readonly Task[] {
-  const done = latestOccurrences(allTasks.filter((task) => task.project_id === projectId && !!task.completed_at && !task.skipped && !task.deleted_at
-    && task.habit_graduated_at == null && (!keep || keep(task))))
+export function withCompletedInPlace(open: readonly Task[], allTasks: readonly Task[], projectId: string, keep: ((task: Task) => boolean) | null, areas: AreaIndex = NO_AREAS): readonly Task[] {
+  const here = inListOf(projectId, areas, parentsIn(allTasks))
+  const done = latestOccurrences(allTasks.filter((task) => !!task.completed_at && !task.skipped && !task.deleted_at
+    && task.habit_graduated_at == null && here(task) && (!keep || keep(task))))
   return done.length ? [...open, ...done] : open
 }
 
@@ -1300,9 +1314,11 @@ export function latestOccurrences(done: readonly Task[]): Task[] {
  * changed row is a completed task of the project; otherwise the section lists that held
  * or now hold a changed row, each in the snapshot's order (by id).
  */
-export function patchCompletedBySection(prev: Map<string, Task[]>, changes: readonly TaskChange[], _tasks: readonly Task[], projectId: string | null, sectionMap: Map<string, Section>): Map<string, Task[]> | null {
+export function patchCompletedBySection(prev: Map<string, Task[]>, changes: readonly TaskChange[], tasks: readonly Task[], projectId: string | null, sectionMap: Map<string, Section>, areas: AreaIndex = NO_AREAS): Map<string, Task[]> | null {
   if (!projectId) return prev
-  const counts = (task: Task | undefined): task is Task => !!task && task.project_id === projectId && !!task.completed_at && !task.skipped
+  if (areas.get(projectId) === projectId && changes.some((c) => placeKey(c.before) !== placeKey(c.after))) return null
+  const here = inListOf(projectId, areas, parentsIn(tasks))
+  const counts = (task: Task | undefined): task is Task => !!task && !!task.completed_at && !task.skipped && here(task)
   // A completed occurrence can hide or show another of its series: worked out in full.
   if (changes.some((c) => (counts(c.before) && !!c.before.series_id) || (counts(c.after) && !!c.after.series_id))) return null
   let next: Map<string, Task[]> | null = null
@@ -1322,12 +1338,13 @@ export function patchCompletedBySection(prev: Map<string, Task[]>, changes: read
 }
 
 /** Completed tasks of the project by section key, for "n completed" and Show (task-list-presentation "Empty groups"). */
-export function completedBySection(allTasks: readonly Task[], projectId: string | null, sectionMap: Map<string, Section>): Map<string, Task[]> {
+export function completedBySection(allTasks: readonly Task[], projectId: string | null, sectionMap: Map<string, Section>, areas: AreaIndex = NO_AREAS): Map<string, Task[]> {
   const m = new Map<string, Task[]>()
   if (!projectId) return m
+  const here = inListOf(projectId, areas, parentsIn(allTasks))
   let series = false
   for (const task of allTasks) {
-    if (task.project_id !== projectId || !task.completed_at || task.skipped) continue
+    if (!task.completed_at || task.skipped || !here(task)) continue
     appendTo(m, effectiveSection(task, sectionMap) ?? '', task)
     series ||= !!task.series_id
   }

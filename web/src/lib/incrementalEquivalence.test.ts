@@ -17,6 +17,8 @@ import { currentDateTime, currentDayStart, logicalDay } from './dates'
 import { labelCounts, patchLabelCounts, patchSidebarCounts, sidebarCounts } from './sidebarCounts'
 import { buildTaskTree, liveProgress, progressMap } from './subtasks'
 import { progressPart, projectProgressOf } from './progress'
+import { areaIndex, type AreaIndex } from './taskArea'
+import { openCount } from './views'
 import { Derived, keysBetween, patchOrdered, type TaskChange } from './taskDelta'
 import { deriveSets, patchSets } from './taskSnapshot'
 import { flowView, nextFlowView } from './useFlow'
@@ -59,6 +61,9 @@ const sections: Section[] = [
 ] as Section[]
 const sectionMap = new Map(sections.map((s) => [s.id, s]))
 const PROJECT_IDS = [null, null, 'p-a', 'p-a', 'p-b', 'p-c', 'p-d', 'p-e']
+/** An area, and values that are read as none: a project and an archived one. */
+const AREA_IDS = [null, null, null, 'p-e', 'p-e', 'p-a', 'p-d']
+const areas = areaIndex(projects)
 const LABELS = ['l1', 'l2', 'l3']
 const USERS = [null, 'me', 'other']
 const state: WorkspaceState = { current: '', defaultId: '', list: [] } as unknown as WorkspaceState
@@ -70,7 +75,7 @@ function newTask(r: R, ids: readonly string[]): Task {
   const project_id = r.pick(PROJECT_IDS)
   const own = sections.filter((s) => s.project_id === project_id)
   return {
-    id, title: `Task ${serial}`, description: '', project_id, section_id: own.length && r.chance(0.6) ? r.pick(own).id : null,
+    id, title: `Task ${serial}`, description: '', project_id, area_id: r.pick(AREA_IDS), section_id: own.length && r.chance(0.6) ? r.pick(own).id : null,
     parent_id: ids.length && r.chance(0.2) ? r.pick(ids) : null, priority: r.pick([1, 2, 3, 4]), position: r.int(50),
     due: r.chance(0.4) ? { date: r.pick(DAYS) } : null, deadline: r.chance(0.1) ? r.pick(DAYS) : null,
     start: r.chance(0.15) ? r.pick(['someday', '2026-11-20', '2026-11-01']) : null, labels: LABELS.filter(() => r.chance(0.3)),
@@ -95,7 +100,7 @@ const byId = (a: Task, b: Task) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 /** One random write: the changed rows (a new object for each). */
 function write(r: R, rows: readonly Task[]): Task[] {
   const ids = rows.map((t) => t.id)
-  const kind = r.int(14)
+  const kind = r.int(15)
   if (kind === 0 || !rows.length) return [newTask(r, ids)]
   const t = r.pick(rows)
   const edit = (over: Partial<Task>): Task[] => [{ ...t, ...over }]
@@ -111,6 +116,7 @@ function write(r: R, rows: readonly Task[]): Task[] {
     case 10: return edit({ blocked_by: r.chance(0.4) ? [] : [r.pick(ids)] })
     case 11: return edit({ labels: LABELS.filter(() => r.chance(0.4)) })
     case 12: return edit({ assignee_id: r.pick(USERS), priority: r.pick([1, 2, 3, 4]) })
+    case 13: return edit({ area_id: r.pick(AREA_IDS) })
     default: return edit({ position: r.int(50) })
   }
 }
@@ -127,10 +133,17 @@ function apply(rows: readonly Task[], changed: readonly Task[]): { rows: Task[];
   return { rows: [...map.values()].sort(byId), changes: [...changes.values()] }
 }
 
+/** The active tasks whose parent is not in the same list. */
+const rootRows = (list: readonly Task[]) => {
+  const ids = new Set(list.map((t) => t.id))
+  return list.filter((t) => openCount(t, TODAY) && !(t.parent_id && t.parent_id !== t.id && ids.has(t.parent_id))).length
+}
+
 const entries = <V,>(m: ReadonlyMap<string, V>) => [...m.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))
 const SCOPES: ListScope[] = [
   { view: 'inbox' }, { view: 'today' }, { view: 'upcoming' }, { view: 'someday' }, { view: 'anytime' }, { view: 'completed' }, { view: 'assigned' }, { view: 'urgent' },
   { view: 'project', id: 'p-a' }, { view: 'project', id: 'p-b' }, { view: 'project', id: 'p-d' }, { view: 'label', id: 'l1' },
+  { view: 'project', id: 'p-e', areas },
 ]
 
 /** The project or Inbox list's groups from its tasks, the pure part of useListModel. */
@@ -174,9 +187,9 @@ function run(seed: number, steps: number) {
   ))
   const used = { views: 0, counts: 0, flowKeys: 0, tree: 0 }
   const habits = new Derived<Map<string, ReturnType<typeof habitStatsMap> extends Map<string, infer V> ? V : never>, [string]>(habitStatsMap, patchHabitStats)
-  const done = new Derived<Map<string, Task[]>, [string | null, Map<string, Section>]>(completedBySection, patchCompletedBySection)
+  const done = new Derived<Map<string, Task[]>, [string | null, Map<string, Section>, AreaIndex]>(completedBySection, patchCompletedBySection)
   const archived = new Set(['p-d'])
-  const look = (live: readonly Task[]) => ({ parentOf: (id: string) => taskIndexOf(live).get(id), hasChildren: (id: string) => liveProgress(live).has(id), archived })
+  const look = (live: readonly Task[]) => ({ parentOf: (id: string) => taskIndexOf(live).get(id), hasChildren: (id: string) => liveProgress(live).has(id), archived, areas })
   let live = sets.here
   const counts = new Derived<ReturnType<typeof sidebarCounts>, [string, string]>(
     (open, today, user) => sidebarCounts(open, today, user, look(live)),
@@ -283,9 +296,9 @@ function run(seed: number, steps: number) {
     expect(slots, at).toEqual(freshSlots)
     expect(doneToday.get(all, TODAY).map((t) => t.id), at).toEqual(completedOn(all, TODAY).map((t) => t.id))
 
-    for (const pid of ['p-a', 'p-b']) {
-      const got = done.get(all, pid, sectionMap)
-      expect(entries(got).map(([k, v]) => [k, v.map((t) => t.id)]), at).toEqual(entries(completedBySection(all, pid, sectionMap)).map(([k, v]) => [k, v.map((t) => t.id)]))
+    for (const pid of ['p-a', 'p-b', 'p-e']) {
+      const got = done.get(all, pid, sectionMap, areas)
+      expect(entries(got).map(([k, v]) => [k, v.map((t) => t.id)]), at).toEqual(entries(completedBySection(all, pid, sectionMap, areas)).map(([k, v]) => [k, v.map((t) => t.id)]))
     }
 
     const open = openTasksOf(all)
@@ -294,6 +307,8 @@ function run(seed: number, steps: number) {
     expect([[...c.inbox].sort(), c.today, c.assigned, c.urgent, entries(c.own)], at).toEqual([[...fc.inbox].sort(), fc.today, fc.assigned, fc.urgent, entries(fc.own)])
     // The counts are the lists' rows: the Inbox's top-level ones (its subtasks are under them), Today's every one.
     expect([c.inbox.size, c.today], at).toEqual([buildTaskTree(tasksForView({ view: 'inbox' }, all, projects, TODAY, 'me')).roots.length, tasksForView({ view: 'today' }, all, projects, TODAY, 'me').length])
+    // A project's and an area's count is the active top-level rows of its list, a task in both counted once in each.
+    for (const scope of SCOPES) if (scope.view === 'project' && scope.id !== 'p-d') expect(c.own.get(scope.id) ?? 0, `${at} count ${scope.id}`).toBe(rootRows(tasksForView(scope, all, projects, TODAY, 'me')))
     expect(c.urgent, at).toBe(tasksForView({ view: 'urgent' }, all, projects, TODAY, 'me').length)
     expect(entries(labels.get(open, archived)), at).toEqual(entries(labelCounts(open, archived)))
     expect(badge.get(open, TODAY, 3), at).toEqual(badgeCounts(open, TODAY, 3, 'me', 'today', archived))

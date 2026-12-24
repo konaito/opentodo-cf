@@ -9,6 +9,7 @@ import { assignedToSomeoneElse, listed } from './dayLists'
 import { isInboxTask, isPlaced } from './inbox'
 import { taskIndexOf } from './liveTasks'
 import { liveProgress } from './subtasks'
+import { inListOf, linkedArea, NO_AREAS, type AreaIndex } from './taskArea'
 import type { TaskChange } from './taskDelta'
 import type { Task } from './types'
 import { inToday, isUrgent, openCount } from './views'
@@ -32,11 +33,13 @@ export interface CountLookups {
   parentOf: (id: string) => Task | undefined
   hasChildren: (id: string) => boolean
   archived: ReadonlySet<string>
+  /** The area each project is in: an area counts the tasks of other projects linked to it too (task-areas D3). */
+  areas: AreaIndex
 }
 
 /** The lookups over a snapshot of the visible tasks. */
-export const countLookups = (tasks: readonly Task[], archived: ReadonlySet<string>): CountLookups =>
-  ({ parentOf: (id) => taskIndexOf(tasks).get(id), hasChildren: (id) => liveProgress(tasks).has(id), archived })
+export const countLookups = (tasks: readonly Task[], archived: ReadonlySet<string>, areas: AreaIndex = NO_AREAS): CountLookups =>
+  ({ parentOf: (id) => taskIndexOf(tasks).get(id), hasChildren: (id) => liveProgress(tasks).has(id), archived, areas })
 
 /** An open, listed task: one a list can show. */
 const shown = (task: Task, archived: ReadonlySet<string>): boolean => !task.completed_at && !task.deleted_at && listed(task, archived)
@@ -54,10 +57,12 @@ export function inboxRow(task: Task, look: CountLookups): boolean {
   return !p || !isInboxTask(p, look.parentOf)
 }
 
-/** A top-level row of its project's list, counted while active: its parent is not an open task of the same project. */
-function projectRow(task: Task, today: string, look: CountLookups): boolean {
-  if (!task.project_id || !openCount(task, today)) return false
-  return shownParent(task, look)?.project_id !== task.project_id
+/** The lists a task is a top-level row of, counted while active: its project's and that of the area it is linked to, where its parent is no open task of the same list. */
+function projectRows(task: Task, today: string, look: CountLookups): string[] {
+  if (!openCount(task, today)) return []
+  const parent = shownParent(task, look)
+  const link = linkedArea(task, look.areas, look.parentOf)
+  return [task.project_id, link].filter((id): id is string => !!id && !(parent && inListOf(id, look.areas, look.parentOf)(parent)))
 }
 
 /** The counts over the open tasks of `live` (every visible task: the Inbox walks parents that are done too). */
@@ -74,19 +79,19 @@ export function sidebarCounts(live: readonly Task[], today: string, userId: stri
     if (isUrgent(task)) urgent++
     if (!openCount(task, today)) continue
     if (task.assignee_id === userId) assigned++
-    if (projectRow(task, today, look)) own.set(task.project_id!, (own.get(task.project_id!) ?? 0) + 1)
+    for (const id of projectRows(task, today, look)) own.set(id, (own.get(id) ?? 0) + 1)
   }
   return { inbox, today: todayN, assigned, urgent, own }
 }
 
 /** What a task's subtasks read of it: whether they are top-level rows depends on these. */
 const asParent = (task: Task | undefined, archived: ReadonlySet<string>) =>
-  task ? `${isPlaced(task)}|${task.parent_id ?? ''}|${task.project_id ?? ''}|${shown(task, archived)}` : ''
+  task ? `${isPlaced(task)}|${task.parent_id ?? ''}|${task.project_id ?? ''}|${task.area_id ?? ''}|${shown(task, archived)}` : ''
 
 /**
  * sidebarCounts after `changes` to the visible tasks: plus and minus per changed open row.
  * Null (worked out in full) when a task with subtasks, open or done, changed what its
- * subtasks read of it (placement, parent, project, open or listed), or came or went: its
+ * subtasks read of it (placement, parent, project, area, open or listed), or came or went: its
  * subtasks may enter or leave the Inbox or the top of a list; and when a task and its
  * parent changed together, as the parent is only known as it is now.
  */
@@ -108,10 +113,10 @@ export function patchSidebarCounts(prev: SidebarCounts, changes: readonly TaskCh
     if (isUrgent(task)) urgent += n
     if (!openCount(task, today)) return
     if (task.assignee_id === userId) assigned += n
-    if (projectRow(task, today, look)) {
-      const v = (own.get(task.project_id!) ?? 0) + n
-      if (v > 0) own.set(task.project_id!, v)
-      else own.delete(task.project_id!)
+    for (const id of projectRows(task, today, look)) {
+      const v = (own.get(id) ?? 0) + n
+      if (v > 0) own.set(id, v)
+      else own.delete(id)
     }
   }
   for (const c of changes) {

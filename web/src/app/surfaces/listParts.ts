@@ -38,6 +38,8 @@ export interface RowInput {
   showProject?: boolean
   /** A project's list with Include sub-projects on (project-include-subprojects D2): rows of its sub-projects name theirs. */
   subProjectsOf?: string
+  /** On a project's page: the project or area a row is also in (task-areas D4). */
+  otherPlaceOf?: (task: Task) => Project | undefined
   /** The label whose list this is: its rows leave its name out. */
   omitLabel?: string
   /** The list nests subtasks foldably (the list model's tree): a parent row carries its fold (native-lists-polish D2). */
@@ -95,11 +97,14 @@ export function rowActions(task: Task): ShellRowAction[] {
 
 export function rowView(r: ListRow, input: RowInput): ShellRowView {
   const task = r.task
-  const project = task.project_id ? input.projectMap.get(task.project_id) : undefined
+  const own = task.project_id ? input.projectMap.get(task.project_id) : undefined
+  const other = r.depth ? undefined : input.otherPlaceOf?.(task)
+  const fromSubProject = !!input.subProjectsOf && task.project_id !== input.subProjectsOf
+  const project = fromSubProject ? own : other ?? own
   const labels = (task.labels ?? []).map((id) => input.labelMap.get(id)).filter((l): l is Label => !!l)
   const color = hueHex(project?.color)
   const facts = factsOf(task, r.implied, {
-    today: input.today, zone: input.zone, dateTime: input.dateTime, project: input.showProject === false && !(input.subProjectsOf && task.project_id !== input.subProjectsOf) ? undefined : project, progress: input.progress.get(task.id), labels, omitLabel: input.omitLabel, hidden: input.hidden, deadlineDates: input.deadlineDates,
+    today: input.today, zone: input.zone, dateTime: input.dateTime, project: input.showProject === false && !fromSubProject && !other ? undefined : project, progress: input.progress.get(task.id), labels, omitLabel: input.omitLabel, hidden: input.hidden, deadlineDates: input.deadlineDates,
   })
   const shellFacts: ShellRowFact[] = facts.map((f) => ({
     kind: f.id, text: f.text,

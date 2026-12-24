@@ -32,10 +32,12 @@ export function useBoardMoves(projectId: string | null, collapsedSections: reado
       if (!task.completed_at) act(complete.current(task.id, true))
       return
     }
+    // A task linked to the area on screen keeps the section it has in its own project (task-areas D3).
+    if (projectId && task.project_id !== projectId) return task.completed_at ? act(complete.current(task.id, false)) : undefined
     if (task.completed_at) return act(reopenInto(task, key || null))
     if ((effectiveSection(task, sectionMap) ?? '') === key) return
     const name = key ? sectionMap.get(key)?.name || t('Untitled section') : t('No section')
     act(sectionMoveWithUndo(task.id, key || null, name))
-  }, [sectionMap, complete])
+  }, [projectId, sectionMap, complete])
   return { toggleSection, moveToSection }
 }

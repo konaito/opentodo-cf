@@ -29,6 +29,7 @@ import { Clock, useNow } from './Clock'
 import { DisplayColumn, type DisplayRowData } from './DisplayColumn'
 import { defaultDays, type DisplayTarget } from './displayOptions'
 import { useDisplayKeys, useRootPresentation, useWakeLock } from './displayHooks'
+import { areaIndex } from '../../lib/taskArea'
 import { t } from '../../lib/i18n'
 import { act } from '../actionError'
 
@@ -142,7 +143,7 @@ export function DisplayScreen({ route }: { route: DisplayRoute }) {
       case 'project': {
         const project = live.find((p) => p.id === target.id)
         if (!project) return { title: t('Project'), missing: { message: t('This project no longer exists.') }, groups: [], columns: [] }
-        const open = projectOpenList(all, project.id)
+        const open = projectOpenList(all, project.id, areaIndex(live))
         // A subtree goes where its top-level task goes (subtasks-follow-later).
         const { active, later } = splitLater(open, today)
         const tree = buildTaskTree(active)
