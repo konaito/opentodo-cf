@@ -72,7 +72,7 @@ const display = async (p) => {
   return p.locator('[data-display-panel]')
 }
 const closeDisplay = async (p) => { if (await p.locator('[data-display-panel]').count()) await p.keyboard.press('Escape') }
-await pageA.goto(base)
+await pageA.goto(`${base}/inbox`)
 await pageA.getByText('Hear back from landlord').waitFor()
 
 step('New view: run a query, press s, save "Work tomorrow" from the header card')
@@ -275,7 +275,7 @@ assert(new Set(xs).size === 1, 'stacked panels ' + xs)
 await shot(pageA, 'views-dashboard-mobile.png')
 await pageA.setViewportSize({ width: 1280, height: 860 })
 
-step('Start view per device: A starts on "Work tomorrow", B keeps the Inbox')
+step('Start view per device: A starts on "Work tomorrow", B keeps My turn')
 await pageA.goto(`${base}/settings/general/start`)
 await pageA.getByLabel('Start view on this device').selectOption({ label: 'Work tomorrow' })
 await pageA.waitForTimeout(200)
@@ -284,8 +284,7 @@ await pageA.waitForURL(`**/views/${workId}`)
 await pageA.getByRole('heading', { name: 'Work tomorrow' }).waitFor()
 await pageB.goto(base)
 await pageB.waitForTimeout(800)
-assert(new URL(pageB.url()).pathname === '/', 'B stays on the Inbox: ' + pageB.url())
-await pageB.getByRole('combobox', { name: 'Add a task' }).waitFor()
+assert(new URL(pageB.url()).pathname === '/my-turn', 'B opens at My turn: ' + pageB.url())
 step('B sets its own start view from a view menu')
 await pageB.getByRole('navigation', { name: 'Views' }).getByLabel('Menu for view Morning').click()
 await pageB.getByRole('menuitemcheckbox', { name: 'Start view on this device' }).click()
