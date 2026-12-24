@@ -20,7 +20,8 @@ import { useListDisplay } from './useListDisplay'
 import type { FieldPlacement } from '../../lib/fieldTree'
 import { orderRank } from '../../lib/viewOrder'
 import { useAccountRowLayout } from '../../lib/rowLayout'
-import { useReviewRow, useUserPrefsRow } from '../../lib/localData'
+import { useAreaIndex, useReviewRow, useUserPrefsRow } from '../../lib/localData'
+import { NO_AREAS, otherPlace, type AreaIndex } from '../../lib/taskArea'
 import { storedFocus } from '../../lib/review'
 import { bentoList, readBento, readBentoOrder, readFocusStyle } from '../../lib/bento'
 import { othersTasksShown, upcomingStartsWithToday } from '../../lib/userPrefs'
@@ -64,9 +65,9 @@ const NO_DONE: Map<string, Task[]> = new Map()
  * Completed tasks kept in place join the tree, under their parent and in their section
  * (completed-in-place D1), when the project's list shows completed tasks.
  */
-function useCompletedInPlace(projectId: string | null, shown: boolean, tasks: readonly Task[], allTasks: readonly Task[], keep: ((task: Task) => boolean) | null) {
+function useCompletedInPlace(projectId: string | null, shown: boolean, tasks: readonly Task[], allTasks: readonly Task[], keep: ((task: Task) => boolean) | null, areas: AreaIndex) {
   const inPlace = useCompletedInPlacePref(projectId) && shown && !!projectId
-  const treeTasks = useMemo(() => (inPlace && projectId ? withCompletedInPlace(tasks, allTasks, projectId, keep) : tasks), [inPlace, projectId, tasks, allTasks, keep])
+  const treeTasks = useMemo(() => (inPlace && projectId ? withCompletedInPlace(tasks, allTasks, projectId, keep, areas) : tasks), [inPlace, projectId, tasks, allTasks, keep, areas])
   return { inPlace, treeTasks }
 }
 
@@ -181,9 +182,11 @@ function useIncludeSubProjects(route: ListRoute, projects: readonly Project[], s
   }, [projectId, projects])
   const offered = layout.viewMode === 'list' && ids !== ''
   const on = offered && prefsRow?.sub_projects === true
-  const scope = useMemo<ListRoute>(() => (on && route.view === 'project' ? { ...route, subProjects: ids.split(',') } : route), [on, route, ids])
+  const areaMap = useAreaIndex()
+  const areas = projectId && areaMap.get(projectId) === projectId ? areaMap : NO_AREAS
+  const scope = useMemo<ListRoute>(() => (route.view === 'project' ? { ...route, ...(on ? { subProjects: ids.split(',') } : {}), ...(areas.size ? { areas } : {}) } : route), [on, route, ids, areas])
   // The view's tasks are worked out again when the subtree changes.
-  return { layout, prefsRow, offered, on, scope, listId: (projectId ?? ('id' in route ? route.id : '')) + (on ? `+${ids}` : '') }
+  return { layout, prefsRow, offered, on, scope, areaMap, areas, listId: (projectId ?? ('id' in route ? route.id : '')) + (on ? `+${ids}` : '') }
 }
 
 /** A project's options without Include sub-projects, where the panel does not offer it. */
@@ -298,16 +301,16 @@ export function useListModel(route: ListRoute, userId?: string) {
   const upcomingToday = route.view === 'upcoming' && upcomingStartsWithToday(accountPrefs)
   // Show tasks assigned to others (others-tasks-toggle D2): the personal lists list them too.
   const othersShown = othersTasksShown(accountPrefs)
-  const { layout, prefsRow, offered: subProjectsOffered, on: withSubProjects, scope, listId } = useIncludeSubProjects(route, projects, sectionHome)
+  const { layout, prefsRow, offered: subProjectsOffered, on: withSubProjects, scope, areaMap, areas, listId } = useIncludeSubProjects(route, projects, sectionHome)
   // A view's tasks follow the rows a write changed (incremental-list-updates D2); a zone change re-groups zoned dues (absolute-datetimes).
-  const viewOf = useRef(new Derived<Task[], [string, string, readonly Project[], string, string, string | undefined, boolean, boolean]>(
+  const viewOf = useRef(new Derived<Task[], [string, string, readonly Project[], string, string, string | undefined, boolean, boolean, AreaIndex]>(
     (tasks, _view, _id, projects, today, _zone, userId, upcomingToday, othersShown) => tasksForView(routeRef.current, tasks, projects, today, userId, upcomingToday, othersShown),
     (prev, changes, tasks, _view, _id, projects, today, _zone, userId, upcomingToday, othersShown) => patchViewTasks(prev, changes, routeRef.current, projects, today,
       { parentOf: (id) => taskIndexOf(tasks).get(id), hasChildren: (id) => liveProgress(tasks).has(id) }, userId, upcomingToday, othersShown),
   )).current
   const routeRef = useRef<ListScope>(scope)
   routeRef.current = scope
-  const viewTasks = viewOf.get(allTasks, route.view, listId, projects, today, zone, userId, upcomingToday, othersShown)
+  const viewTasks = viewOf.get(allTasks, route.view, listId, projects, today, zone, userId, upcomingToday, othersShown, areas)
   // The last day Upcoming lists, before its filters, so calendar events stay when a filter hides the tasks.
   // viewTasks already recomputes when the zone changes, so this follows it.
   const upcomingThrough = useMemo(() => {
@@ -362,13 +365,13 @@ export function useListModel(route: ListRoute, userId?: string) {
     (prev, changes, tasks) => patchTreeParts(prev, changes, (id) => taskHasChildren(tasks, id)))).current
   const showCompletedPref = useShowCompletedPref(projectId)
   const reusable = !!projectId && isReusable(projectMap.get(projectId))
-  const { inPlace, treeTasks } = useCompletedInPlace(projectId, showCompletedPref && !reusable && !board && !layout.timeline, tasks, allTasks, keep)
+  const { inPlace, treeTasks } = useCompletedInPlace(projectId, showCompletedPref && !reusable && !board && !layout.timeline, tasks, allTasks, keep, areas)
   const { split, tree, buckets } = partsOf.get(treeTasks, treeView, board, today, sectionHome, sections, inbox)
   const laterTasks = split?.later ?? NO_TASKS
   // Sections with only completed tasks keep a header with "n completed" and Show
   // (task-list-presentation "Empty groups").
-  const doneOf = useRef(new Derived<Map<string, Task[]>, [string | null, Map<string, Section>]>(completedBySection, patchCompletedBySection)).current
-  const doneBySection = inPlace ? NO_DONE : doneOf.get(allTasks, projectId, layout.sectionMap)
+  const doneOf = useRef(new Derived<Map<string, Task[]>, [string | null, Map<string, Section>, AreaIndex]>(completedBySection, patchCompletedBySection)).current
+  const doneBySection = inPlace ? NO_DONE : doneOf.get(allTasks, projectId, layout.sectionMap, areas)
   // With "Show completed tasks" on (project-completed-section), the list layout
   // keeps them in one Completed group at the end, newest first, closed by default.
   // A reusable list always ends with its ticked items, under Completed, on every device (reusable-lists D7, reusable-completed D1).
@@ -473,6 +476,12 @@ export function useListModel(route: ListRoute, userId?: string) {
   const links = useRowLinks()
   const slotsOff = useUnusedSlots(board ? undefined : rowTasks, { omitLabel: route.view === 'label' ? route.id : undefined, dateShown, links })
 
+  // A row that is in a project and in an area names the one that is not on screen (task-areas D4); a subtask leaves it to its parent.
+  const otherPlaceOf = useCallback((task: Task) => {
+    const id = projectId ? otherPlace(task, projectId, areaMap, (x) => taskMap.get(x)) : null
+    return id ? projectMap.get(id) : undefined
+  }, [projectId, areaMap, taskMap, projectMap])
+
   const completedOpen = !!projectId && collapsed.has(completedOpenKey(projectId))
 
   // A place's list (task-locations): undefined while loading, null when it does not exist.
@@ -492,7 +501,7 @@ export function useListModel(route: ListRoute, userId?: string) {
     projectEditable: !!projectId && canEditTasks(roleOf(projectId, memberMap)),
     // The Inbox is the person's own: its sections are always theirs to change (inbox-sections D2).
     sectionHome, sectionsEditable: route.view === 'inbox' || (!!projectId && canEditTasks(roleOf(projectId, memberMap))),
-    withSubProjects,
+    withSubProjects, otherPlaceOf,
     allTasks, taskMap, progress, blocked, flow, habits, ...filter, logbook, logbookLimit, setLogbookLimit, completedDisplay, completedQuery, setCompletedQuery,
     collapsed, toggleCollapsed, ...layout, tree, columns, columnChoices, columnsBy, groups: projectedGroups, rows, ownRows, siblingPos, timeColumn, slotsOff, doneBySection,
     showCompleted, completedTasks, completedTree, completedOpen, display, displayScope, listDisplay, urgency, nested, dayParts, closed, upcomingToday, upcomingThrough,

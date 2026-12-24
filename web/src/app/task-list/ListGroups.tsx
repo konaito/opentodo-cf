@@ -47,6 +47,8 @@ export interface RowContext {
   labelId?: string
   /** A project's List with Include sub-projects on (project-include-subprojects D2): rows of its sub-projects show their project. */
   withSubProjectsOf?: string
+  /** On a project's page: the project or area a row is also in (task-areas D4). */
+  otherPlaceOf?: (task: Task) => Project | undefined
   userId?: string
   projectMap: Map<string, Project>
   labelMap: Map<string, Label>
@@ -177,6 +179,9 @@ export function rowRenderer(c: RowContext): RenderRow {
     // A departing row (motion-v2 D2) is a picture: no cursor, tick, drag or drop. The row
     // follows its own task's sequence (TaskListRow), so a completion draws only that row.
     const ghost = isGhost(r.task)
+    const project = r.task.project_id ? c.projectMap.get(r.task.project_id) : undefined
+    const other = r.depth === 0 ? c.otherPlaceOf?.(r.task) : undefined
+    const fromSubProject = !!c.withSubProjectsOf && r.task.project_id !== c.withSubProjectsOf
     return (
       <Fragment key={r.task.id}>
         <TaskListRow
@@ -187,13 +192,13 @@ export function rowRenderer(c: RowContext): RenderRow {
           breadcrumb={r.breadcrumb}
           hasChildren={r.hasChildren}
           collapsed={r.collapsed}
-          project={r.task.project_id ? c.projectMap.get(r.task.project_id) : undefined}
+          project={fromSubProject ? project : other ?? project}
           labelMap={c.labelMap}
           assignee={r.task.assignee_id && r.task.project_id && c.memberMap.has(r.task.project_id)
             ? (r.task.assignee_id === c.userId ? t('You') : memberName(r.task.assignee_id, c.memberMap) ?? t('Former member')) : null}
           assignedToMe={!!c.userId && r.task.assignee_id === c.userId}
           showProject={(c.view !== 'project' && c.view !== 'label' && c.view !== 'inbox' && !r.implied?.project)
-            || (!!c.withSubProjectsOf && r.task.project_id !== c.withSubProjectsOf)}
+            || fromSubProject || !!other}
           logbook={c.view === 'completed'}
           implied={r.implied}
           omitLabel={c.view === 'label' ? c.labelId : undefined}

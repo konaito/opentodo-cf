@@ -1,9 +1,10 @@
 import { useMemo, useRef } from 'react'
 import { t } from '../lib/i18n'
-import { useArchivedIds, useFieldDefs, useLiveSections } from '../lib/localData'
+import { useArchivedIds, useAreaIndex, useFieldDefs, useLiveSections } from '../lib/localData'
 import { useLiveTasks, useOpenTasks } from '../lib/liveTasks'
 import { rollUpCounts, type ProjectTree } from '../lib/projects'
 import { countLookups, patchSidebarCounts, sidebarCounts, type SidebarCounts } from '../lib/sidebarCounts'
+import type { AreaIndex } from '../lib/taskArea'
 import { Derived } from '../lib/taskDelta'
 import { useTrackedTotals } from '../lib/timeEntries'
 import type { Label, Project, Task, View } from '../lib/types'
@@ -54,11 +55,11 @@ export function useSidebarCounts({ userId, tree, collapsed, views, labels, allPr
   // parked tasks are not counted (someday-and-evening D2). The Inbox looks up parents among every live task.
   const live = liveTasks ?? openTasks
   const archived = useArchivedIds()
-  const countsOf = useRef(new Derived<SidebarCounts, [string, string, string, ReadonlySet<string>]>(
-    (tasks, today, _zone, userId, archived) => sidebarCounts(tasks, today, userId, countLookups(tasks, archived)),
-    (prev, changes, tasks, today, _zone, userId, archived) => patchSidebarCounts(prev, changes, tasks, today, userId, countLookups(tasks, archived)),
+  const countsOf = useRef(new Derived<SidebarCounts, [string, string, string, ReadonlySet<string>, AreaIndex]>(
+    (tasks, today, _zone, userId, archived, areas) => sidebarCounts(tasks, today, userId, countLookups(tasks, archived, areas)),
+    (prev, changes, tasks, today, _zone, userId, archived, areas) => patchSidebarCounts(prev, changes, tasks, today, userId, countLookups(tasks, archived, areas)),
   )).current
-  const own = countsOf.get(live, today, zone, userId, archived)
+  const own = countsOf.get(live, today, zone, userId, archived, useAreaIndex())
   const counts = useMemo(() => ({ inbox: own.inbox.size, today: own.today, assigned: own.assigned, urgent: own.urgent, byProject: rollUpCounts(own.own, tree, collapsed) }), [own, tree, collapsed])
   // Every saved view with its live open-task count (the Filters group lists them all,
   // sidebar-favourites): each list view's compiled query runs over the open tasks this
