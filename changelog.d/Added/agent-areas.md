@@ -1,0 +1,1 @@
+- **Agents of the Workers edition know areas.** An agent sees which projects are areas and which area each task is in, lists the tasks of one area with `area_id`, and adds a task to an area, to a project or to both. Requests without `area_id` work as before.

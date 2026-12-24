@@ -120,11 +120,11 @@ describe('what an agent may do', () => {
     expect(ids).toContain(open);
     expect(ids).not.toContain(done);
     for (const task of list.json.tasks) {
-      expect(Object.keys(task).filter((key) => !['id', 'title', 'project_id', 'parent_id', 'priority', 'due', 'labels', 'created_at', 'completed_at', 'agent_name'].includes(key))).toEqual([]);
+      expect(Object.keys(task).filter((key) => !['id', 'title', 'project_id', 'area_id', 'parent_id', 'priority', 'due', 'labels', 'created_at', 'completed_at', 'agent_name'].includes(key))).toEqual([]);
     }
     for (const path of ['projects', 'labels']) {
       const rows = (await asAgent(`/api/v1/agent/${path}`)).json[path];
-      for (const row of rows) expect(Object.keys(row).sort()).toEqual(['id', 'name']);
+      for (const row of rows) expect(Object.keys(row).sort()).toEqual(path === 'projects' ? ['id', 'kind', 'name'] : ['id', 'name']);
     }
   });
 

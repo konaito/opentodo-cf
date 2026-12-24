@@ -39,6 +39,7 @@ class Lineage {
       const max = isBounded ? this.room : Number.MAX_SAFE_INTEGER;
       if (unknown.length === 0 || max <= 0) return;
       const looked = await ask(unknown.slice(0, max), max);
+      if (looked.length === 0) throw new Error('a lookup answered nothing');
       for (const row of looked) this.rows.set(row.id, row);
       this.room -= looked.length;
     }

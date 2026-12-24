@@ -3,7 +3,6 @@ import { isSet, materializeEntity } from './scopeStorage.ts';
 
 const MAX_NESTING = 64;
 const FROM_NEWEST = Number.MAX_SAFE_INTEGER;
-const EXISTS = ['created_at', 'title', 'name'];
 const PLACE = ['project_id', 'area_id', 'parent_id', 'deleted_at'];
 export const AREA_LEG = '~';
 
@@ -71,7 +70,7 @@ export class AreaScan {
 
   private scanLeg(leg: Leg, from: AreaStep[], query: AreaScanQuery, result: AreaScanResult): AreaStep[] | null {
     const { path, above } = this.resume(leg, from);
-    const fields = [...new Set([...query.fields, ...query.absent, ...PLACE, ...EXISTS])];
+    const fields = [...new Set([...query.fields, ...query.absent, ...PLACE])];
     while (path.length > 0) {
       const step = path[path.length - 1];
       const isRoot = path.length === 1;
@@ -103,7 +102,7 @@ export class AreaScan {
     const path: AreaStep[] = [{ under: leg.value, row: from[0]?.row ?? FROM_NEWEST }];
     const above: JsonObject[] = [];
     for (const step of from.slice(1, MAX_NESTING)) {
-      const doc = this.pick('task', step.under, [...PLACE, ...EXISTS])?.doc;
+      const doc = this.pick('task', step.under, PLACE)?.doc;
       const isInPlace = doc && !isGone(doc) && doc[path.length === 1 ? leg.over : 'parent_id'] === path[path.length - 1].under;
       if (!isInPlace) break;
       path.push({ ...step });
@@ -120,7 +119,7 @@ export class AreaScan {
 
   private hasParent(task: JsonObject): boolean {
     if (typeof task.parent_id !== 'string') return false;
-    const parent = this.pick('task', task.parent_id, ['deleted_at', ...EXISTS]);
+    const parent = this.pick('task', task.parent_id, ['deleted_at']);
     return parent !== null && !isGone(parent.doc);
   }
 
@@ -130,7 +129,7 @@ export class AreaScan {
       let id: unknown = start;
       while (typeof id === 'string' && !looked.has(id)) {
         if (looked.size === max) return [...looked.values()];
-        const picked = this.pick(entity, id, [...fields, 'parent_id', ...EXISTS]);
+        const picked = this.pick(entity, id, [...fields, 'parent_id']);
         looked.set(id, picked ? { id, ...picked } : { id, doc: null });
         id = picked && !isGone(picked.doc) ? picked.doc.parent_id : null;
       }
@@ -149,7 +148,7 @@ export class AreaScan {
         if (looked.has(entity_id)) continue;
         if (looked.size > max) return null;
         looked.add(entity_id);
-        const project = this.pick('project', entity_id, ['deleted_at', 'archived', ...EXISTS]);
+        const project = this.pick('project', entity_id, ['deleted_at', 'archived']);
         if (project && !isGone(project.doc)) live.push(entity_id);
       }
     }
@@ -161,7 +160,7 @@ export class AreaScan {
     const rows = this.sql
       .exec(`SELECT field, value, ts, device FROM scope_fields WHERE entity = ? AND entity_id = ? AND field IN (${marks})`, entity, id, ...fields)
       .toArray() as Array<{ field: string; value: string; ts: number; device: string }>;
-    if (rows.length === 0) return null;
+    if (rows.length === 0 && this.sql.exec(`SELECT 1 FROM scope_fields WHERE entity = ? AND entity_id = ? LIMIT 1`, entity, id).toArray().length === 0) return null;
     const parent = rows.find((row) => row.field === 'parent_id');
     return { doc: materializeEntity(id, rows), ...(parent ? { clock: { ts: parent.ts, device: parent.device } } : {}) };
   }

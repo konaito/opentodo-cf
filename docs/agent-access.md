@@ -9,7 +9,7 @@ order: 42
 ---
 # Agents in the Workers edition
 
-On [Cloudflare Workers](https://github.com/konaito/opentodo-cf#let-an-ai-agent-add-tasks) an agent signs in with a key of its own, not with yours. It can read your tasks, add one, mark one urgent and add a comment. It cannot edit, complete or delete, not even what it made.
+On [Cloudflare Workers](https://github.com/konaito/opentodo-cf#let-an-ai-agent-add-tasks) an agent signs in with a key of its own, not with yours. It can read your tasks, add one, mark one urgent and add a comment. It sees which [area](areas.md) a task is in, and can add one to an area. It cannot edit, complete or delete, not even what it made.
 
 ## Make an agent
 

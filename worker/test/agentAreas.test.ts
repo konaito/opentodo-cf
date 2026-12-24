@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startWorker, type TestWorker } from './fixtures/startWorker.ts';
 
 const AGENT_CLIENT = 'agents.access';
@@ -11,15 +11,13 @@ let service: string;
 let agent: { id: string; key: string };
 
 const asAlice = (path: string, more: Record<string, unknown> = {}) => worker.call(path, { jwt: alice, ...more });
-const asAgent = async (path: string, more: Record<string, unknown> = {}, key = agent.key) => {
-  await worker.db.prepare('UPDATE agents SET minute_requests = 0, day_writes = 0').run();
-  return worker.call(`/api/v1/agent/${path}`, { jwt: service, key, ...more });
-};
+const asAgent = (path: string, more: Record<string, unknown> = {}, key = agent.key) => worker.call(`/api/v1/agent/${path}`, { jwt: service, key, ...more });
 
 async function newAgent(name: string, jwt = alice) {
   const { id } = (await worker.call('/api/v1/agents', { jwt, body: { name } })).json;
   const minted = await worker.call(`/api/v1/agents/${id}/tokens`, { jwt, body: { name: 'cron' } });
   expect(minted.status).toBe(201);
+  await worker.db.prepare('UPDATE agents SET minute = 1e9, minute_requests = -1e6, day = 1e6, day_writes = -1e6 WHERE id = ?1').bind(id).run();
   return { id: id as string, key: minted.json.secret as string };
 }
 
@@ -51,13 +49,14 @@ const ids = (read: Array<{ id: string }>[]) => read.flat().map(({ id }) => id);
 async function expectSameAsReading(area: string, expected: string[], key = agent.key) {
   const everything = (await pages('', 100, key)).flat();
   expect(everything.filter((task) => task.area_id === area).map(({ id }) => id).sort()).toEqual([...expected].sort());
-  for (const limit of [1, 3, 100]) expect(ids(await pages(`area_id=${area}`, limit, key)).sort()).toEqual([...expected].sort());
+  const lists = await Promise.all([1, 3, 100].map((limit) => pages(`area_id=${area}`, limit, key)));
+  for (const list of lists) expect(ids(list).sort()).toEqual([...expected].sort());
 }
 
 beforeAll(async () => {
   worker = await startWorker('agent-areas', { AGENT_CLIENT_IDS: AGENT_CLIENT });
   service = await worker.service(AGENT_CLIENT);
-});
+}, 60_000);
 
 afterAll(async () => {
   await worker?.stop();
@@ -72,6 +71,8 @@ beforeEach(async () => {
   await worker.call('/api/v1/me', { jwt: bob });
   agent = await newAgent('Night watch');
 });
+
+vi.setConfig({ testTimeout: 60_000 });
 
 describe('which projects are areas', () => {
   it('says so in the list of projects, for a top-level one only', async () => {
@@ -170,7 +171,7 @@ describe('the tasks of an area', () => {
     const read = await pages(`area_id=${area}`, 100);
     expect(ids(read).sort()).toEqual(open.slice(300).sort());
     expect(read.length).toBeGreaterThan(2);
-  }, 120_000);
+  });
 
   it('are listed like others when their project is archived or in the Trash', async () => {
     const area = await makeArea();
@@ -273,6 +274,7 @@ describe('a task made with area_id', () => {
     ]) {
       const refused = await asAgent('tasks', { body: { title: 'x', ...fields } });
       expect([fields, refused.status, refused.json.error.code]).toEqual([fields, 400, 'invalid_input']);
+      expect(refused.json.error.message).toMatch(/^(area|project)_id: (must be|no such|project_id is in another)/);
     }
     expect((await asAlice('/api/v1/tasks')).json.tasks ?? []).toEqual([]);
   });

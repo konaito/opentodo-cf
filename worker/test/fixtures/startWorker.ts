@@ -41,7 +41,7 @@ for (const [entity, fields] of Object.entries(${JSON.stringify(fields)} as Recor
   },
 });
 
-export async function startWorker(name: string, bindings: Record<string, string> = {}) {
+export async function startWorker(name: string, bindings: Record<string, string> = {}, entry = 'worker/src/index.ts') {
   const tmpDir = path.join(root, `worker/.cloudflare/test-${name}-tmp`);
   rmSync(tmpDir, { recursive: true, force: true });
   const assetsDir = path.join(tmpDir, 'assets');
@@ -49,7 +49,7 @@ export async function startWorker(name: string, bindings: Record<string, string>
   const bundleFile = path.join(tmpDir, 'worker.mjs');
   const bundle = (outfile: string, plugins: esbuild.Plugin[] = []) =>
     esbuild.build({
-      entryPoints: [path.join(root, 'worker/src/index.ts')],
+      entryPoints: [path.join(root, entry)],
       outfile,
       bundle: true,
       format: 'esm',
