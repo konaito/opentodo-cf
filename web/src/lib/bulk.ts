@@ -9,7 +9,7 @@ import type { ProposedChange } from './assistantTypes'
 import { addDaysISO, logicalToday, weekStartOf } from './dates'
 import { db, tableOf } from './db'
 import { memberSet } from './rotation'
-import { getDeviceId, keepsSubtasksNow, planCompletePlain, planProjectChange, planReopenSubtasks, type Change } from './ops'
+import { getDeviceId, keepsSubtasksNow, planCompletePlain, planProjectChange, planReopenSubtasks, readAreaIndex, type Change } from './ops'
 import { planCompletion, seriesRule, skipsInstead } from './recurring'
 import { refusedSeries, withNotMoved } from './seriesDates'
 import { assignableIn, canEditTask, currentUserId, membershipMap, scopeOf } from './sharing'
@@ -19,6 +19,7 @@ import type { Membership, Priority, Task } from './types'
 import { applyBatch } from './undo'
 import { t } from './i18n'
 import { isNoPriority, priorityName } from './priority'
+import type { AreaIndex } from './taskArea'
 import { keepWorkspaceFor, type KeepWorkspace } from './workspaces'
 
 /** Changes merged by entity: a task reached twice (ticked and under a ticked parent) gets one patch. */
@@ -160,26 +161,26 @@ export function repeatingStays(tasks: readonly Task[], all: Task[]): Task[] {
 
 /** Per ticked (topmost) task, the changes that move it with its subtree. */
 export function planMoveGroups(tasks: readonly Task[], all: Task[], target: MoveTarget,
-  memberships: Map<string, Membership>, me: string | null, now = Date.now(), keep?: KeepWorkspace): { task: Task; changes: Change[] }[] {
+  memberships: Map<string, Membership>, me: string | null, now = Date.now(), keep?: KeepWorkspace, areas?: AreaIndex): { task: Task; changes: Change[] }[] {
   const out: { task: Task; changes: Change[] }[] = []
   const toWorkspace = target.projectId === null ? target.workspace : undefined
   for (const tk of topmost(tasks, all)) {
     if (toWorkspace !== undefined) {
-      const changes = planWorkspaceMove(tk, all, toWorkspace, memberships, me, now)
+      const changes = planWorkspaceMove(tk, all, toWorkspace, memberships, me, now, areas)
       if (changes.length) out.push({ task: tk, changes })
       continue
     }
     const sameProject = (tk.project_id ?? null) === target.projectId
     const unschedule = target.inbox && target.projectId === null ? unschedulePatch(tk) : {}
     if (sameProject) {
-      const patch: Partial<Task> = { ...unschedule, ...(target.sectionId !== undefined && (tk.section_id ?? null) !== target.sectionId ? { section_id: target.sectionId } : {}) }
+      const patch: Partial<Task> = { ...unschedule, ...(target.inbox && target.projectId === null && tk.area_id ? { area_id: null } : {}), ...(target.sectionId !== undefined && (tk.section_id ?? null) !== target.sectionId ? { section_id: target.sectionId } : {}) }
       if (Object.keys(patch).length) out.push({ task: tk, changes: [{ entity: 'task', entityId: tk.id, patch }] })
       continue
     }
     const patch: Partial<Task> = { ...unschedule, project_id: target.projectId, ...(target.sectionId !== undefined ? { section_id: target.sectionId } : {}) }
     const cross = scopeOf(tk.project_id, memberships) !== scopeOf(target.projectId, memberships)
       ? { assignable: assignableIn(target.projectId, memberships, me) } : undefined
-    out.push({ task: tk, changes: planProjectChange(tk, all, patch, cross, now, keep).changes })
+    out.push({ task: tk, changes: planProjectChange(tk, all, patch, cross, now, keep, areas).changes })
   }
   return out
 }
@@ -190,19 +191,19 @@ export function planMoveGroups(tasks: readonly Task[], all: Task[], target: Move
  * changes only its workspace, leaving its parent; a task in a project leaves it and
  * lands in that workspace, as a copy when it leaves a shared project.
  */
-function planWorkspaceMove(tk: Task, all: Task[], workspace: string | null, memberships: Map<string, Membership>, me: string | null, now: number): Change[] {
+function planWorkspaceMove(tk: Task, all: Task[], workspace: string | null, memberships: Map<string, Membership>, me: string | null, now: number, areas?: AreaIndex): Change[] {
   if (tk.project_id == null) {
     if ((tk.workspace_id ?? null) === workspace && !tk.parent_id) return []
     return [{ entity: 'task', entityId: tk.id, patch: tk.parent_id ? { workspace_id: workspace, parent_id: null } : { workspace_id: workspace } }]
   }
   const cross = scopeOf(tk.project_id, memberships) !== scopeOf(null, memberships) ? { assignable: assignableIn(null, memberships, me) } : undefined
-  return planProjectChange(tk, all, { project_id: null }, cross, now, () => workspace).changes
+  return planProjectChange(tk, all, { project_id: null }, cross, now, () => workspace, areas).changes
 }
 
 /** Move to a project (and optionally a section); across sharing scopes as copies plus tombstones. */
 export function planMove(tasks: readonly Task[], all: Task[], target: MoveTarget,
-  memberships: Map<string, Membership>, me: string | null, now = Date.now(), keep?: KeepWorkspace): Change[] {
-  return mergeChanges(planMoveGroups(tasks, all, target, memberships, me, now, keep).flatMap((g) => g.changes))
+  memberships: Map<string, Membership>, me: string | null, now = Date.now(), keep?: KeepWorkspace, areas?: AreaIndex): Change[] {
+  return mergeChanges(planMoveGroups(tasks, all, target, memberships, me, now, keep, areas).flatMap((g) => g.changes))
 }
 
 export function planAssign(tasks: readonly Task[], userId: string | null): Change[] {
@@ -341,7 +342,7 @@ export interface ReviewPlan {
 export async function reviewMove(ids: readonly string[], target: MoveTarget): Promise<ReviewPlan> {
   const { tasks, all } = await readTicked(ids)
   const memberships = await membershipMap()
-  const groups = planMoveGroups(tasks, all, target, memberships, await currentUserId(), Date.now(), await keepWorkspaceFor())
+  const groups = planMoveGroups(tasks, all, target, memberships, await currentUserId(), Date.now(), await keepWorkspaceFor(), await readAreaIndex())
   const shared = !!target.projectId && memberships.has(target.projectId)
   const items = groups.map(({ task }): ProposedChange => {
     const unschedule = target.inbox && target.projectId === null ? unschedulePatch(task) : {}

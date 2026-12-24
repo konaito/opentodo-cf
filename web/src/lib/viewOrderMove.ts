@@ -7,7 +7,8 @@
 // (day-manual-order D1); a line in another day or part writes the date or the
 // part in the same batch (D2).
 import { db } from './db'
-import { getDeviceId } from './ops'
+import { getDeviceId, readAreaIndex } from './ops'
+import { reparentedArea } from './taskArea'
 import { t } from './i18n'
 import { applyBatch } from './undo'
 import type { UndoableResult } from './undoActions'
@@ -238,7 +239,7 @@ export async function dropInViewGroup(host: OrderHost, tasks: readonly Task[], m
   let changes: Change[] = []
   let id = moved
   if (from !== to) {
-    changes = planMove([task], all, { projectId: to, sectionId: null }, memberships, await currentUserId(), now, await keepWorkspaceFor())
+    changes = planMove([task], all, { projectId: to, sectionId: null }, memberships, await currentUserId(), now, await keepWorkspaceFor(), await readAreaIndex())
     if (!changes.length) return null
     // Across sharing scopes the task becomes a copy (as every project move): place the copy.
     id = changes.find((c) => c.entity === 'task' && c.patch.title !== undefined && !c.patch.deleted_at && c.entityId !== moved)?.entityId ?? moved
@@ -247,7 +248,11 @@ export async function dropInViewGroup(host: OrderHost, tasks: readonly Task[], m
   const patch: Record<string, unknown> = { ...(own?.patch ?? {}) }
   const parent = drop.parentId ?? null
   if (contextDay && parent === null) Object.assign(patch, planDue([task], 'today', contextDay)[0].patch)
-  if ((task.parent_id ?? null) !== parent || (own && own.patch.parent_id === null && parent !== null)) patch.parent_id = parent
+  if ((task.parent_id ?? null) !== parent || (own && own.patch.parent_id === null && parent !== null)) {
+    patch.parent_id = parent
+    if (parent !== null) delete patch.area_id
+    if (parent !== null || from === to) Object.assign(patch, reparentedArea(task, parent, await readAreaIndex(), (x) => all.find((tk) => tk.id === x)))
+  }
   if (parent === null && task.section_id && from === to) patch.section_id = null
   let positions: Change[] = []
   if (parent !== null) {

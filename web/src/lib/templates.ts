@@ -29,6 +29,8 @@ export interface TTask {
   title: string
   description: string
   notes_doc?: string
+  /** Only in a copy made on this device: a template file names no area. */
+  area_id?: string
   priority: number
   due: Due | null
   deadline?: string | null
@@ -84,6 +86,7 @@ function taskNode(task: Task, all: Task[], labelName: Map<string, string>): TTas
     subtasks: subs.map((s) => taskNode(s, all, labelName)),
   }
   if (task.notes_doc) node.notes_doc = task.notes_doc
+  if (task.area_id && !task.parent_id) node.area_id = task.area_id
   return node
 }
 
@@ -258,6 +261,7 @@ export function planTree(tree: TemplateTree, opts: PlanOptions): Plan {
     if (item.start) patch.start = shiftDate(item.start, days)
     if (item.evening) patch.evening = true
     if (item.notes_doc) patch.notes_doc = item.notes_doc
+    if (item.area_id && !place.parent_id) patch.area_id = item.area_id
     // A task with no project and no parent lives in a workspace of its own, as createTask gives it.
     if (!place.project_id && !place.parent_id) Object.assign(patch, opts.workspace)
     changes.push({ entity: 'task', entityId: id, patch })

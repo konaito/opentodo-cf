@@ -219,6 +219,7 @@ export function recordFields(series: Task, date: string, now: number, today: str
     ...(series.day_part ? { day_part: series.day_part } : {}),
     // And the energy (task-energy); only sent when set.
     ...(series.energy ? { energy: series.energy } : {}),
+    ...(series.area_id ? { area_id: series.area_id } : {}),
     ...(series.assignee_id ? { assignee_id: series.assignee_id } : {}),
     ...(series.location ? { location: series.location } : {}),
     // Custom field values, null included, as the server's record (custom-fields);

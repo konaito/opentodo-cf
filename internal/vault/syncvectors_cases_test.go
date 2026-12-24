@@ -146,6 +146,15 @@ var vxCases = []vxDef{
 			r.sync(vxOpts{name: "ticked"})
 			r.sync(vxOpts{name: "idle"})
 		}},
+	{name: "recurring-in-an-area", desc: "ticking a recurring line keeps the project and the area on the record",
+		run: func(r *vxRec) {
+			home(r)
+			r.project("p-money", "Money", map[string]any{"position": 3000, "flow_mode": "area"})
+			r.task("t-invoice", "Send the invoice", "p-home", map[string]any{"position": 9000, "due": map[string]any{"date": "2026-11-02"}, "recurrence": "every month", "area_id": "p-money"})
+			r.sync(vxOpts{name: "init", init: true, device: "vault:vectors"})
+			r.replace("Home.md", "- [ ] Send the invoice", "- [x] Send the invoice")
+			r.sync(vxOpts{name: "ticked"})
+		}},
 	{name: "recurrence-edits", desc: "a 🔁 rule written in the file is canonicalised; 'when done' reads as after completion; a rule that does not parse is reported",
 		run: func(r *vxRec) {
 			home(r)
