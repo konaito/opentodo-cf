@@ -176,7 +176,7 @@ async function demoState() {
   const c = await context('light'); const p = await c.newPage()
   await p.goto(demoBase)
   await p.getByRole('button', { name: /Try the demo/i }).click()
-  await p.getByRole('combobox', { name: 'Add a task' }).waitFor({ timeout: 20000 })
+  await p.getByTestId('sidebar-projects').locator('[data-project-id]').first().waitFor({ timeout: 20000 })
   await settle(p, 1500)
   const state = await c.storageState(); await c.close(); return state
 }
@@ -193,7 +193,7 @@ async function plainSetup() {
   }
   await p.getByLabel('Name').fill('Ada Lovelace'); await p.getByLabel('Email').fill('ada@example.com'); await p.getByLabel(/Password/).fill(PASSWORD)
   await p.getByRole('button', { name: 'Create owner account' }).click()
-  await p.getByRole('combobox', { name: 'Add a task' }).waitFor()
+  await p.getByTestId('sidebar-projects').waitFor()
   // The owner's one-time welcome note (welcome-note) is closed before the scenes.
   await p.locator('[data-welcome-close]').click({ timeout: 10000 }).catch(() => {})
   // A second account, a shared project and a pending invitation.
@@ -933,6 +933,20 @@ const shots = [
   { name: 'sidebar', server: D, async run(p) {
     await go(p, demoBase, '/today', () => p.getByRole('heading', { name: 'Earlier' }).waitFor())
     return clipOf(p, sidebar(p), 0)
+  } },
+  { name: 'areas', server: D, async run(p) {
+    await p.setViewportSize({ width: 1280, height: 1100 })
+    await go(p, demoBase, '/today')
+    await p.evaluate(async () => {
+      for (const name of ['Accounting', 'Contracts', 'Sales']) await fetch('/api/v1/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, flow_mode: 'area' }) })
+    })
+    await go(p, demoBase, '/today', () => p.locator('[data-testid="sidebar-areas"] [data-project-id]').nth(2).waitFor())
+    const from = await p.getByTestId('sidebar-projects').boundingBox(); const to = await p.getByTestId('sidebar-areas').boundingBox()
+    return { x: from.x - 8, y: from.y, width: from.width + 16, height: to.y + to.height - from.y + 12 }
+  }, async after(p) {
+    await p.evaluate(async () => {
+      for (const el of document.querySelectorAll('[data-testid="sidebar-areas"] [data-project-id]')) await fetch(`/api/v1/projects/${el.getAttribute('data-project-id')}`, { method: 'DELETE' })
+    })
   } },
   { name: 'labels', server: D, card: true, async run(p) {
     await go(p, demoBase, '/today'); await unfold(p, sidebar(p).getByRole('button', { name: /^Labels/ }).first())

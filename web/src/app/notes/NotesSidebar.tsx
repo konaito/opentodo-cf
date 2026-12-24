@@ -3,14 +3,15 @@
 // A lazy chunk: the first load carries only the switch. Local data only, so it is
 // right offline and follows pins and edits from other devices after sync.
 import { type KeyboardEvent, useEffect, useMemo, useRef } from 'react'
-import { moveFavourite, type Favourite } from '../../lib/favourites'
+import { favouriteEdges, moveFavourite, setFavourite, type Favourite } from '../../lib/favourites'
 import { updatedOf } from '../../lib/noteList'
 import { firstLineOf } from '../../lib/noteCapture'
 import { useNoteRows } from '../../lib/noteRows'
 import { t } from '../../lib/i18n'
-import { SidebarGroup, SidebarItem } from '../../ui'
+import { ActionMenu, SidebarGroup, SidebarItem } from '../../ui'
 import { act } from '../actionError'
-import { NoteFavouriteMenu } from '../FavouritesGroup'
+import { moveItems, objectMenu } from '../menus/objectMenu'
+import { pinItem } from '../menus/pinItem'
 import { navigate, type Route } from '../router'
 import { useFavourites } from '../useFavourites'
 import { JournalMonth } from './Journal'
@@ -21,6 +22,17 @@ export const RECENT_NOTES = 5
 const STANDALONE_FIELDS = ['title', 'notes_doc', 'description', 'labels', 'project_id']
 // A note without a title goes by its first line (notes-stream D6).
 const titleOf = (title: string | undefined, text?: string) => title?.trim() || firstLineOf(text ?? '') || t('Untitled note')
+
+/** A pinned note's menu: Unpin from sidebar, then Move up and Move down where the row can go (menus-one-order). */
+function PinnedNoteMenu({ id, name, pinned }: { id: string; name: string; pinned: Favourite[] }) {
+  const { first, last } = favouriteEdges(pinned, 'note', id)
+  return (
+    <ActionMenu label={t('Menu for note {name}', { name })} title={name} groups={objectMenu({
+      head: [pinItem(true, () => setFavourite('note', id, false))],
+      moves: moveItems((d) => moveFavourite('note', id, d), { first, last }, { keys: true }),
+    })} triggerClassName="hover-reveal touch-target rounded-control px-1.5 py-0.5 text-faint hover:bg-sunken dark:hover:bg-raised" />
+  )
+}
 
 export function NotesSidebar({ route, collapsed }: { route: Route; collapsed: boolean }) {
   const favourites = useFavourites()
@@ -64,7 +76,7 @@ export function NotesSidebar({ route, collapsed }: { route: Route; collapsed: bo
           {pinned.map((f) => (
             <div key={f.id} data-menu-row className="group flex items-center rounded-control">
               {row(f.id, f.item.title, (e) => onPinnedKey(e, f.id))}
-              {!collapsed && <NoteFavouriteMenu id={f.id} name={titleOf(f.item.title, textOf.get(f.id))} favourites={pinned} className="hover-reveal" />}
+              {!collapsed && <PinnedNoteMenu id={f.id} name={titleOf(f.item.title, textOf.get(f.id))} pinned={pinned} />}
             </div>
           ))}
         </SidebarGroup>

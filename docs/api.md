@@ -1072,7 +1072,7 @@ A saved view is a named filter query with presentation options (OpenSpec `custom
 | `group_by` | `"project"`, `"due"`, `"deadline"`, `"priority"`, `"label"`, `"assignee"`, `"workspace"` or `"none"` | default `project` |
 | `sort_by` | `due`, `priority`, `position`, `created`, `deadline`, `title`, `urgency` or `field:<definition-id>` (canonical UUID) | default `due` (undated tasks last; tasks without a deadline last under `deadline`); `urgency` orders by the [urgency score](urgency-order.md), computed on each device and never stored |
 | `sort_dir` | `"asc"` or `"desc"` | default `asc`; for `priority`, `desc` lists priority 1 first; for `urgency`, `asc` lists the most urgent first (like a rank, so a client without the order shows the view's default order, not its reverse) |
-| `pinned` | boolean | shown in the sidebar's Favourites group (every view is listed in the Views group); default `false` |
+| `pinned` | boolean | stored for clients that show favourites; the web app lists every view in the Views group and does not use it; default `false` |
 | `position` | number | sidebar order; defaults to the creation time |
 | `color` | string | CSS colour; default `#64748b` |
 | `panels` | string[] | dashboards only: up to 6 ids of existing, non-deleted **list** views, no duplicates, never the dashboard itself; replaced as a whole on PATCH |

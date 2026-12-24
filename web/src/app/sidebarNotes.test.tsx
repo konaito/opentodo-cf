@@ -31,14 +31,14 @@ const pinnedRows = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>(
 const menuItem = (label: string) => [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')].find((el) => el.textContent?.includes(label))!
 
 describe('pinned notes in the Notes space (notes-space D1, D4)', () => {
-  it('Pinned note: the title, renamed after sync, opening the note; not in the Tasks space Favourites', async () => {
+  it('Pinned note: the title, renamed after sync, opening the note; not in the Tasks space', async () => {
     const p = await createProject({ name: 'Home' })
     const wifi = await createNote({ title: 'Wi-Fi' })
     await pin('project', p)
     await pin('note', wifi)
     const tasks = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
-    await waitFor(() => !!tasks.container.querySelector('[data-favourite-row]'), 'the Favourites group')
-    expect(tasks.container.querySelector(`[data-favourite-row="note:${wifi}"]`)).toBeNull()
+    await waitFor(() => !!tasks.container.querySelector(`[data-project-id="${p}"]`), 'the project')
+    expect(tasks.container.textContent).not.toContain('Wi-Fi')
     await tasks.unmount()
     const r = await render(<Sidebar route={{ view: 'notes' }} user={user} />)
     await waitFor(() => pinnedRows(r.container).join('|') === 'Wi-Fi', 'the pinned note')

@@ -4487,7 +4487,7 @@
   "Save providers": "Sağlayıcıları kaydet",
   "Save senders": "Gönderenleri kaydet",
   "Save the connection first, then test it.": "Önce bağlantıyı kaydedin, ardından test edin.",
-  "Save the query as a view, pinned to the sidebar": "Sorguyu kenar çubuğuna sabitlenmiş bir görünüm olarak kaydet",
+  "Save the query as a view": "Sorguyu görünüm olarak kaydet",
   "Save the routine to see its runs.": "Çalıştırmalarını görmek için rutini kaydedin.",
   "Save these recovery codes now. They will not be shown again.": "Bu kurtarma kodlarını şimdi kaydedin. Bir daha gösterilmeyecekler.",
   "Save view": "Görünümü kaydet",
@@ -8380,5 +8380,9 @@
   "Added by {name}": "{name} ekledi",
   "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "Ajanları kullanmak için opentodo.config.json içinde access.agentClientIds değerini ayarlayıp dağıtın.",
   "Its keys stop working at once. The tasks and comments it added stay.": "Anahtarları hemen çalışmaz olur. Eklediği görevler ve yorumlar kalır.",
-  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Bir ajan okuyabilir, ekleyebilir, acil işaretleyebilir ve yorum yapabilir. Düzenleyemez, tamamlayamaz, silemez."
+  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Bir ajan okuyabilir, ekleyebilir, acil işaretleyebilir ve yorum yapabilir. Düzenleyemez, tamamlayamaz, silemez.",
+  "New area": "Yeni alan",
+  "Area name": "Alan adı",
+  "Delete area": "Alanı sil",
+  "Ongoing work, such as accounting, contracts or sales.": "Muhasebe, sözleşmeler veya satış gibi süregelen işler."
 }

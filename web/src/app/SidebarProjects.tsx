@@ -2,6 +2,7 @@ import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useMemo, us
 import { Button, Icon, MenuItem, MenuSeparator, Menu, pushOverlay, SIDEBAR_GROUP_ACTION, SidebarGroup, SidebarGroupAction, SidebarItem, StatusDot } from '../ui'
 import { inlineKey } from '../lib/direction'
 import { composing } from '../lib/composeKey'
+import { areasHint, isArea, rootsOn, sideOf, type ProjectSide } from '../lib/areas'
 import { beginDrag } from '../lib/dnd'
 import { t } from '../lib/i18n'
 import { allProjectRows } from '../lib/localData'
@@ -70,17 +71,17 @@ export function useRevealProject(route: Route) {
   }, [route])
 }
 
-/** The tree's open edits (New project, a rename), held by the Sidebar so a trip to the Notes space keeps them. */
+/** The tree's open edits (New project or New area, a rename), held by the Sidebar so a trip to the Notes space keeps them. */
 export function useProjectEdits() {
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState<ProjectSide | null>(null)
   const [parentId, setParentId] = useState('')
   const [renamingProject, setRenamingProject] = useState<string | null>(null)
   return { adding, setAdding, parentId, setParentId, renamingProject, setRenamingProject }
 }
 
-/** The Projects group: the project tree, with its drag, keyboard moves, inline rename and New project form. */
-export function ProjectsGroup({ route, collapsed, drawer, tree, projects, collapsedSet, memberMap, byProject, unread, find, edits, open, onToggle, onOpen, countsAll, countMode }: {
-  route: Route; collapsed: boolean; drawer: boolean; tree: ProjectTree; projects: Project[]; collapsedSet: ReadonlySet<string>; memberMap: Map<string, Membership>
+/** The Projects or the Areas group (areas-sidebar D2): one side of the project tree, with its drag, keyboard moves, inline rename and form for a new one. */
+export function ProjectsGroup({ side, route, collapsed, drawer, tree, projects, collapsedSet, memberMap, byProject, unread, find, edits, open, onToggle, onOpen, countsAll, countMode }: {
+  side: ProjectSide; route: Route; collapsed: boolean; drawer: boolean; tree: ProjectTree; projects: Project[]; collapsedSet: ReadonlySet<string>; memberMap: Map<string, Membership>
   byProject: ReadonlyMap<string, number>; unread: ReadonlyMap<string, number>; find: SidebarFind; edits: ReturnType<typeof useProjectEdits>
   open: boolean; onToggle: () => void; onOpen: () => void; countsAll: boolean; countMode: 'always' | 'hover'
 }) {
@@ -89,12 +90,17 @@ export function ProjectsGroup({ route, collapsed, drawer, tree, projects, collap
   // Manual ordering (OpenSpec `manual-ordering`): a project's position is a project
   // field, so only its owner or an admin may move it (project-sharing roles).
   const movable = (id: string) => canEditProject(roleOf(id, memberMap))
-  const { finding, found, rows, shownRows, isActiveMatch } = find
+  const { finding, found, rows, isActiveMatch } = find
+  const areas = side === 'area'
+  const shownRows = useMemo(() => find.shownRows.filter((n) => sideOf(tree, n.id) === side), [find.shownRows, tree, side])
+  const roots = useMemo(() => rootsOn(tree, side), [tree, side])
+  // Areas counts the areas; Projects counts every project it lists, as before.
+  const total = useMemo(() => (areas ? roots : flattenTree(roots)).length, [areas, roots])
 
   function startAdding() {
     setParentId('') // Top level: nested only by picking a parent (new-project-top-level, #1759)
     onOpen()
-    setAdding(true)
+    setAdding(side)
   }
 
   const focusRow = (id: string | null) => {
@@ -126,6 +132,15 @@ export function ProjectsGroup({ route, collapsed, drawer, tree, projects, collap
     if (!movable(n.id)) return
     const own = new Set(flattenTree([n]).map((x) => x.id))
     let current: DropAt | null = null
+    const targetOf = (id: string, zone: DropAt['zone']) => {
+      const row = treeRef.current.nodes.get(id)
+      return row ? dropTarget({ id: row.id, parent: row.parent, expanded: row.children.length > 0 && !collapsedRef.current.has(row.id) }, zone) : null
+    }
+    // At the top level a project's own flow says which group it is in: a sub-project of an area is no area there (areas-sidebar D3).
+    const landsHere = (id: string, zone: DropAt['zone']) => {
+      const to = targetOf(id, zone)
+      return !!to && (to.parent_id !== null || isArea({ parent: null, item: n.item }) === areas)
+    }
     const show = (d: DropAt | null) => {
       if (sameDrop(d, current)) return
       current = d
@@ -136,14 +151,13 @@ export function ProjectsGroup({ route, collapsed, drawer, tree, projects, collap
       onMove: (target, _x, y) => {
         setMovingProject(true)
         const id = target?.startsWith('project:') ? target.slice('project:'.length) : null
-        const zone = id && !own.has(id) ? zoneUnder('data-project-row', id, y, true) : null
-        show(id && zone ? { id, zone } : null)
+        const zone = id && !own.has(id) && sideOf(treeRef.current, id) === side ? zoneUnder('data-project-row', id, y, true) : null
+        show(id && zone && landsHere(id, zone) ? { id, zone } : null)
       },
       onDrop: () => {
         const d = current
-        const row = d ? treeRef.current.nodes.get(d.id) : undefined
-        if (!d || !row) return
-        const entry = dropTarget({ id: row.id, parent: row.parent, expanded: row.children.length > 0 && !collapsedRef.current.has(row.id) }, d.zone)
+        const entry = d && targetOf(d.id, d.zone)
+        if (!entry) return
         if (entry.parent_id) void toggleCollapsedProject(entry.parent_id, false)
         act(moveProjectTo(n.id, entry))
       },
@@ -174,10 +188,11 @@ export function ProjectsGroup({ route, collapsed, drawer, tree, projects, collap
   }
 
   return (
-    <SidebarGroup title={t('Projects')} collapsible open={open} onToggle={onToggle} count={projects.length} collapsed={collapsed} actions={(<>
+    <SidebarGroup title={areas ? t('Areas') : t('Projects')} collapsible open={open} onToggle={onToggle} count={total} collapsed={collapsed} testId={`sidebar-${side}s`} actions={areas
+      ? <SidebarGroupAction onClick={startAdding} aria-label={t('New area')} data-new-area><Icon name="plus" size="xs" /></SidebarGroupAction> : (<>
       <SidebarGroupAction active={route.view === 'projects'} onClick={() => navigateFromSidebar({ view: 'projects' })} aria-label={t('All projects')}>{t('All')}</SidebarGroupAction>
       <SidebarGroupAction ref={find.findOpener} onClick={() => (finding ? find.closeFind() : find.openFind())} aria-label={t('Find in the sidebar')} aria-pressed={finding} active={finding}><Icon name="search" size="xs" /></SidebarGroupAction>
-      <ProjectsGroupMenu projects={projects} sortable={tree.roots.filter((n) => movable(n.id)).length > 1} onNew={startAdding} />
+      <ProjectsGroupMenu projects={projects} sortable={roots.filter((n) => movable(n.id)).length > 1} onNew={startAdding} />
     </>)}>
       <ul role="tree">
         {shownRows.map((n, i) => {
@@ -245,8 +260,8 @@ export function ProjectsGroup({ route, collapsed, drawer, tree, projects, collap
           )
         })}
       </ul>
-      {adding && !collapsed && <NewProjectForm projects={projects} parentId={parentId} onParent={setParentId} onDone={() => setAdding(false)} />}
-      {projects.length === 0 && !adding && !collapsed && <p className="px-2 py-1 text-meta text-faint">{t('No projects yet.')}</p>}
+      {adding === side && !collapsed && <NewProjectForm side={side} projects={projects} parentId={parentId} onParent={setParentId} onDone={() => setAdding(null)} />}
+      {total === 0 && adding !== side && !collapsed && <p className="px-2 py-1 text-meta text-faint" data-areas-empty={areas || undefined}>{areas ? areasHint() : t('No projects yet.')}</p>}
     </SidebarGroup>
   )
 }
@@ -301,14 +316,14 @@ function ProjectNameEditor({ project, drawer, onDone }: { project: Project; draw
 }
 
 /**
- * The sidebar's inline New project form, under the last project. It opens from the
+ * The sidebar's inline form for a new project or area, under the last one. An area is always at the top level, so it has no parent to pick. It opens from the
  * + menu, often below the fold with a long list (GitHub issue 997), and on a phone that
  * menu is a bottom sheet over an app that is inert while it is open, so the field
  * cannot take focus as it renders. Once the menu has closed (its cleanup runs before
  * this effect, in the same pass as the tap, so a phone still opens its keyboard), the
  * field takes focus and the whole form, buttons included, scrolls into view.
  */
-function NewProjectForm({ projects, parentId, onParent, onDone }: { projects: Project[]; parentId: string; onParent: (id: string) => void; onDone: () => void }) {
+function NewProjectForm({ side, projects, parentId, onParent, onDone }: { side: ProjectSide; projects: Project[]; parentId: string; onParent: (id: string) => void; onDone: () => void }) {
   const [name, setName] = useState('')
   const [color, setColor] = useState<string>()
   const [icon, setIcon] = useState<string | null>(null)
@@ -321,7 +336,7 @@ function NewProjectForm({ projects, parentId, onParent, onDone }: { projects: Pr
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!name.trim()) return
-    const id = await createProject({ name, parent_id: parentId || null, color, icon })
+    const id = await createProject(side === 'area' ? { name, color, icon, flow_mode: 'area' } : { name, parent_id: parentId || null, color, icon })
     if (parentId) await toggleCollapsedProject(parentId, false)
     onDone()
     navigateFromSidebar({ view: 'project', id })
@@ -330,11 +345,11 @@ function NewProjectForm({ projects, parentId, onParent, onDone }: { projects: Pr
     <form ref={form} onSubmit={(e) => void submit(e)} className="space-y-1 scroll-mb-4 px-1 pt-1" data-new-project-form>
       <div className="flex items-center gap-1">
         <SidebarAppearance color={color} onColor={setColor} icon={icon} onIcon={setIcon} />
-        <input ref={field} className="ui-input min-w-0 flex-1" placeholder={t('Project name')} value={name} onChange={(e) => setName(e.target.value)}
+        <input ref={field} className="ui-input min-w-0 flex-1" placeholder={side === 'area' ? t('Area name') : t('Project name')} value={name} onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => !composing(e) && e.key === 'Escape' && onDone()} />
       </div>
-      <ProjectPickerField label={t('Parent project')} projects={projects} value={parentId || null} onChange={(id) => onParent(id ?? '')}
-        rankContext="project.parent" inbox={false} noneLabel={t('Top level')} className="py-1 text-meta" />
+      {side === 'project' && <ProjectPickerField label={t('Parent project')} projects={projects} value={parentId || null} onChange={(id) => onParent(id ?? '')}
+        rankContext="project.parent" inbox={false} noneLabel={t('Top level')} className="py-1 text-meta" />}
       <div className="flex gap-1">
         <Button type="submit" variant="primary" size="sm" className="flex-1">{t('Create')}</Button>
         <Button type="button" variant="ghost" size="sm" onClick={onDone}>{t('Cancel')}</Button>

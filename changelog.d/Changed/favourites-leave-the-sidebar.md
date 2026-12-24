@@ -1,0 +1,1 @@
+- **The Favourites group left the sidebar.** Areas takes its place. Pinned projects, labels and views are still in their own groups, and Waiting, Someday and Assigned to me are on the Views page. Nothing was deleted: the pins stay stored for older apps, the API and routines, and pinned notes stay in Notes.

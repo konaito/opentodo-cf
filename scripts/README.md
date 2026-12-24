@@ -51,7 +51,7 @@ Environment: `OPENTODO_BIN` (default `bin/opentodo`), `OPENTODO_URL` (a server y
 
 ## `e2e-views.mjs`
 
-Browser check of saved views and dashboards (OpenSpec change `custom-views`) with two devices (two browser contexts on one account): saving from the Filter view with `s`, editing the query, grouping by due date and sorting, sidebar order and counts on both devices, unpin and the `g v` overview, a dashboard with three panels (Tab / Shift+Tab, live counts, the "View removed" placeholder, stacking at phone width), the per-device start view and its fallback after a deletion elsewhere, and a view saved offline on one device, then edited offline on both, converging after reconnect. Seeds its data through the REST API on a fresh server of its own, like the smoke test; pass a directory to also save screenshots:
+Browser check of saved views and dashboards (OpenSpec change `custom-views`) with two devices (two browser contexts on one account): saving from the Filter view with `s`, editing the query, grouping by due date and sorting, sidebar order and counts on both devices, the menu without a pin item, the `g v` overview, a dashboard with three panels (Tab / Shift+Tab, live counts, the "View removed" placeholder, stacking at phone width), the per-device start view and its fallback after a deletion elsewhere, and a view saved offline on one device, then edited offline on both, converging after reconnect. Seeds its data through the REST API on a fresh server of its own, like the smoke test; pass a directory to also save screenshots:
 
 ```bash
 make build
@@ -63,7 +63,7 @@ CHROMIUM_PATH=/path/to/chrome node scripts/e2e-views.mjs
 
 ## `e2e-sidebar.mjs`
 
-Browser check of the sidebar on short screens (OpenSpec change `sidebar-small-screens`, GitHub issue 2193): with every destination promoted, favourites, labels, saved views and fourteen projects, the last project and the last favourite can be scrolled to and clicked, the footer stays on screen and the page never scrolls, as a column at 1024×600, 800×500 and 1280×720 and as the phone drawer at 512×1036 and 390×640. It starts its own fresh server, like `e2e-views.mjs`; pass a directory to also save screenshots:
+Browser check of the sidebar on short screens (OpenSpec change `sidebar-small-screens`, GitHub issue 2193): with every destination promoted, labels, saved views, three areas and fourteen projects, the last project and the last area can be scrolled to and clicked, the footer stays on screen and the page never scrolls, as a column at 1024×600, 800×500 and 1280×720 and as the phone drawer at 512×1036 and 390×640. It starts its own fresh server, like `e2e-views.mjs`; pass a directory to also save screenshots:
 
 ```bash
 node scripts/e2e-sidebar.mjs [screenshot-dir]

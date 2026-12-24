@@ -26,13 +26,12 @@ describe('ViewMenu call sites', () => {
   it('the sidebar (start-aligned) and a view header render the same items', async () => {
     const sidebar = await itemsFrom(<nav><ViewMenu view={view} align="start" className="hover-reveal" /></nav>)
     const header = await itemsFrom(<header><ViewMenu view={view} /></header>)
-    expect(sidebar).toEqual(['Rename', 'Appearance…', 'Unpin from sidebar', 'Start view on this device', 'Show on a display', 'Make a routine', 'Delete view…'])
+    expect(sidebar).toEqual(['Rename', 'Appearance…', 'Start view on this device', 'Show on a display', 'Make a routine', 'Delete view…'])
     expect(header).toEqual(sidebar)
   })
 
-  it('the Favourites group renders the same items (sidebar-favourites D3)', async () => {
-    const header = await itemsFrom(<header><ViewMenu view={view} /></header>)
-    const favourites = await itemsFrom(<nav><ViewMenu view={view} within="favourites" className="hover-reveal" /></nav>)
-    expect(favourites).toEqual(header)
+  it('a pinned view and one that is not have the same menu (areas-sidebar D5)', async () => {
+    const pinned = await itemsFrom(<header><ViewMenu view={{ ...view, pinned: true }} /></header>)
+    expect(await itemsFrom(<header><ViewMenu view={{ ...view, pinned: false }} /></header>)).toEqual(pinned)
   })
 })

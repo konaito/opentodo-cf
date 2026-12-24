@@ -17,7 +17,7 @@ When the built-in views aren't enough, describe the tasks you want with a filter
 
 Describe what you want on the **New view** page (<kbd>g</kbd> <kbd>f</kbd>), then save it. For example, `blocked` lists every task waiting for another one, and `due <= 7 days & p1` shows urgent tasks for the coming week. Build the query from conditions or type it: see [Labels and filters](labels-and-filters.md), and [Filter queries](filters.md) for ten examples.
 
-To save it, press <kbd>s</kbd> in the results or choose **Save as view**, type a name in the card that replaces the header and press <kbd>Enter</kbd>. The view keeps its display options, is listed in the **Views** group of the sidebar, pinned to **Favourites**, and synced to all your devices. Its live count is on the views list (<kbd>g</kbd> <kbd>v</kbd>), in its header and, with [every count on](sidebar-counts-and-order.md), in the sidebar.
+To save it, press <kbd>s</kbd> in the results or choose **Save as view**, type a name in the card that replaces the header and press <kbd>Enter</kbd>. The view keeps its display options, is listed in the **Views** group of the sidebar, and synced to all your devices. Its live count is on the views list (<kbd>g</kbd> <kbd>v</kbd>), in its header and, with [every count on](sidebar-counts-and-order.md), in the sidebar.
 
 ## Conditions and display options
 
@@ -27,12 +27,12 @@ The **All** link next to **Views** (or <kbd>g</kbd> <kbd>v</kbd>) opens the list
 
 Every saved view has the same menu, wherever you open it: the **⋯** button on its row in the sidebar or the views list, its header, or a dashboard. With a row focused, <kbd>.</kbd> (or <kbd>Shift</kbd>+<kbd>F10</kbd>) opens it too.
 
-- **Rename**, **Appearance…** (its icon) and **Pin to sidebar** (**Unpin from sidebar** once pinned), which adds it to **Favourites**; it stays in **Views** either way.
-- **Move up** and **Move down**, where the view can go; from **Favourites**, among your favourites.
+- **Rename** and **Appearance…** (its icon).
+- **Move up** and **Move down**, where the view can go.
 - **Start view on this device**, **Show on a display** and **Make a routine**.
 - **Delete view…** asks first and never touches your tasks.
 
-<picture><source srcset="images/view-menu-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/view-menu-light.webp" alt="The menu of a saved view: Rename, Appearance and Unpin from sidebar, Move down, Start view on this device, Show on a display and Make a routine, and Delete view at the bottom."></picture>
+<picture><source srcset="images/view-menu-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/view-menu-light.webp" alt="The menu of a saved view: Rename and Appearance, Move down, Start view on this device, Show on a display and Make a routine, and Delete view at the bottom."></picture>
 
 ## Build a dashboard
 

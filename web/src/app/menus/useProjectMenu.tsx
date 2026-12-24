@@ -10,9 +10,10 @@ import { Skeleton, type ActionGroup, type ActionItem } from '../../ui'
 import { useMembership, useProjects, useUserPrefsRow } from '../../lib/localData'
 import { billingOn } from '../../lib/billing'
 import { useProjectPrefsRow } from '../../lib/liveData'
-import { setFavourite } from '../../lib/favourites'
+import { isArea } from '../../lib/areas'
 import { t } from '../../lib/i18n'
 import { isAvailable } from '../../lib/unavailable'
+import { buildProjectTree } from '../../lib/projects'
 import { canEditProject, canManageMembers } from '../../lib/sharing'
 import { useMethodMode } from '../../lib/method/mode'
 import { keysOf } from '../../lib/shortcuts'
@@ -24,7 +25,6 @@ import { PanelFrame } from '../PanelFrame'
 import { moveTargets, projectMenuGroups } from './projectMenu'
 import { navigate, useRoute } from '../router'
 import { openConnections, useConnected } from '../signals'
-import { useIsFavourite } from '../useFavourites'
 import { useOtherWorkspaces } from '../workspaceNav'
 import { PanelBoundary } from '../PanelBoundary'
 
@@ -67,7 +67,10 @@ export function useProjectMenu(project: Project, o: { userId?: string; rename: (
   const subCount = useMemo(() => projects.filter((p) => p.parent_id === project.id && !p.deleted_at).length, [projects, project.id])
   // The sub-projects a sort orders: live and not archived (sort-projects-by-name).
   const shownSubs = useMemo(() => projects.filter((p) => p.parent_id === project.id && !p.deleted_at && !p.archived).length, [projects, project.id])
-  const pinned = useIsFavourite('project', project.id)
+  const area = useMemo(() => {
+    const node = active ? buildProjectTree(projects).nodes.get(project.id) : undefined
+    return !!node && isArea(node)
+  }, [active, projects, project.id])
   const otherWorkspaces = useOtherWorkspaces()
   const mode = useMethodMode()
   const prefs = useUserPrefsRow()
@@ -99,8 +102,8 @@ export function useProjectMenu(project: Project, o: { userId?: string; rename: (
     ...(o.page?.after ?? []),
   ] }
   // Every role gets the copies (project-templates D6); editing items follow the role inside projectMenuGroups.
-  const groups: ActionGroup[] = projectMenuGroups(project, { role, shared: !!membership, targets, subCount, shownSubs, openTasks: o.page?.openTasks, pinned, workspaces: otherWorkspaces, mode, reviewEvery, billing: billingOn(prefs), moves: o.moves, groups: [...(o.page?.extra ?? []), panels] },
-    { rename: o.rename, duplicate: () => setDialog('duplicate'), saveTemplate: () => setDialog('template'), fields: () => setDialog('fields'), desk: isAvailable('forms') ? () => setDialog('desk') : undefined, pin: () => setFavourite('project', project.id, !pinned), left })
+  const groups: ActionGroup[] = projectMenuGroups(project, { role, shared: !!membership, targets, subCount, shownSubs, openTasks: o.page?.openTasks, area, workspaces: otherWorkspaces, mode, reviewEvery, billing: billingOn(prefs), moves: o.moves, groups: [...(o.page?.extra ?? []), panels] },
+    { rename: o.rename, duplicate: () => setDialog('duplicate'), saveTemplate: () => setDialog('template'), fields: () => setDialog('fields'), desk: isAvailable('forms') ? () => setDialog('desk') : undefined, left })
   const dialogs: ReactNode = <PanelBoundary><Suspense fallback={null}>
     {sharing && <ShareDialog project={project} userId={o.userId ?? ''} cached={membership ?? undefined} section={sharing === 'public' ? 'public' : undefined}
       onPublicLinks={o.page?.onPublicLinks} onClose={() => setSharing(false)} />}

@@ -1,5 +1,5 @@
 // One order for the menus of a project, a section, a label and a view (OpenSpec change
-// menus-one-order): Rename, Appearance and Pin to sidebar first, then Move up and Move
+// menus-one-order): Rename and Appearance first, then Move up and Move
 // down (each only where the row can go), then the object's own groups, then the
 // destructive end (Archive, then Delete in the danger colour, last). The four menus
 // build their groups through `objectMenu`, so the words, icons and order cannot drift.

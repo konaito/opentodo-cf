@@ -59,8 +59,6 @@ describe('view icon', () => {
     await applyOps([{ id: 'n1', entity: 'view', entityId: id, field: 'icon', value: 'from-a-newer-release', ts: Date.now() + 1000, device: 'newer' } as Op])
     const side = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
     await waitFor(() => side.container.querySelector(`[data-view-id="${id}"] svg[data-icon]`)?.getAttribute('data-icon') === 'table', 'the default dashboard icon')
-    // Pinned: its favourite shows the same fallback.
-    expect(side.container.querySelector(`[data-favourite="view:${id}"] svg[data-icon]`)?.getAttribute('data-icon')).toBe('table')
     expect((await db.views.get(id))?.icon).toBe('from-a-newer-release')
     expect((await db.outbox.toArray()).filter((o) => o.field === 'icon')).toEqual([])
     await side.unmount()

@@ -1,0 +1,1 @@
+- **Areas.** Ongoing work, such as accounting or sales, has its own group in the sidebar, under Projects, with its own add button, fold and order. On a phone the Projects tab has the same two sections. A project becomes an area, and back, with its Flow menu; projects already set to Area are there from the start.

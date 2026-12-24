@@ -31,7 +31,7 @@ From any other screen, **New note** in the command palette opens the [Stream](no
 
 ## Pinned notes
 
-Choose **Pin** in a standalone note's menu (in the list, or in the note itself), or press `p` on a note in the list. Pinned notes are listed first, under **Pinned**, in the order of your Favourites, and the others follow under **Recent**. Pinned notes are also listed under **Pinned** in the sidebar's Notes side, where a note's menu (or <kbd>Alt</kbd>+<kbd>↑</kbd> and <kbd>↓</kbd>) moves it up or down or unpins it. On a phone, a long press on a row opens its menu.
+Choose **Pin** in a standalone note's menu (in the list, or in the note itself), or press `p` on a note in the list. Pinned notes are listed first, under **Pinned**, in the order you pinned them, and the others follow under **Recent**. Pinned notes are also listed under **Pinned** in the sidebar's Notes side, where a note's menu (or <kbd>Alt</kbd>+<kbd>↑</kbd> and <kbd>↓</kbd>) moves it up or down or unpins it. On a phone, a long press on a row opens its menu.
 
 Pins are yours: in a shared project, other members do not see your pins. They sync to your other devices, offline included. A pinned note in the Trash leaves Pinned and comes back when you restore it. Searching or filtering shows one list, with pinned notes in their usual place. Older versions of the app keep your pinned notes and do not show them. Assistants can pin and unpin notes with `set_favourite` ([MCP](mcp.md)).
 

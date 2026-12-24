@@ -4482,7 +4482,7 @@
   "Save providers": "Сохранить провайдеров",
   "Save senders": "Сохранить отправителей",
   "Save the connection first, then test it.": "Сначала сохраните подключение, затем проверьте его.",
-  "Save the query as a view, pinned to the sidebar": "Сохранить запрос как вид, закреплённый на боковой панели",
+  "Save the query as a view": "Сохранить запрос как вид",
   "Save the routine to see its runs.": "Сохраните процедуру, чтобы видеть её запуски.",
   "Save these recovery codes now. They will not be shown again.": "Сохраните эти коды восстановления сейчас. Больше они не будут показаны.",
   "Save view": "Сохранить вид",
@@ -8380,5 +8380,9 @@
   "Added by {name}": "Добавлено: {name}",
   "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "Чтобы использовать агентов, задайте access.agentClientIds в opentodo.config.json и выполните развёртывание.",
   "Its keys stop working at once. The tasks and comments it added stay.": "Его ключи сразу перестанут работать. Добавленные им задачи и комментарии останутся.",
-  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Агент может читать, добавлять, отмечать как срочное и комментировать. Он не может изменять, завершать или удалять."
+  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Агент может читать, добавлять, отмечать как срочное и комментировать. Он не может изменять, завершать или удалять.",
+  "New area": "Новая сфера",
+  "Area name": "Название сферы",
+  "Delete area": "Удалить сферу",
+  "Ongoing work, such as accounting, contracts or sales.": "Постоянная работа: бухгалтерия, договоры, продажи."
 }

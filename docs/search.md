@@ -36,7 +36,7 @@ If what you type is a [filter query](filters.md), such as `@errand & p1`, `due <
 
 ## Commands
 
-Every action has a name in the box: go to any view, calendar or Settings section; act on the selected task (complete, priority, labels, assign, estimate, deadline, defer, park, This Evening, schedule, skip an occurrence, move to the Trash); act on the project, saved view, label or section you are in (everything in their menus, such as *Pin to sidebar* or *Archive*); save the current filter as a view; create a task, project, label or dashboard; sync now; show the keyboard shortcuts; turn Vim keybindings on or off; search Help for what you typed. Each command shows its keys (*G then U*), so the box also teaches them.
+Every action has a name in the box: go to any view, calendar or Settings section; act on the selected task (complete, priority, labels, assign, estimate, deadline, defer, park, This Evening, schedule, skip an occurrence, move to the Trash); act on the project, saved view, label or section you are in (everything in their menus, such as *Rename* or *Archive*); save the current filter as a view; create a task, project, label or dashboard; sync now; show the keyboard shortcuts; turn Vim keybindings on or off; search Help for what you typed. Each command shows its keys (*G then U*), so the box also teaches them.
 
 Commands are listed only when they apply: with no task selected there are no task commands, and a viewer of a shared project doesn't see the ones that would change it.
 

@@ -4194,7 +4194,7 @@
   "Save providers": "保存提供商",
   "Save senders": "保存发件人",
   "Save the connection first, then test it.": "请先保存连接，然后再进行测试。",
-  "Save the query as a view, pinned to the sidebar": "将查询保存为固定在侧边栏的视图",
+  "Save the query as a view": "将查询保存为视图",
   "Save the routine to see its runs.": "保存例行流程以查看其运行记录。",
   "Save these recovery codes now. They will not be shown again.": "请立即保存这些恢复码。它们不会再次显示。",
   "Save view": "保存视图",
@@ -8380,5 +8380,9 @@
   "Added by {name}": "由 {name} 添加",
   "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "要使用智能体，请在 opentodo.config.json 中设置 access.agentClientIds 并部署。",
   "Its keys stop working at once. The tasks and comments it added stay.": "它的密钥会立即失效。它添加的任务和评论会保留。",
-  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "智能体可以读取、添加、标为紧急和评论。它不能编辑、完成或删除。"
+  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "智能体可以读取、添加、标为紧急和评论。它不能编辑、完成或删除。",
+  "New area": "新建领域",
+  "Area name": "领域名称",
+  "Delete area": "删除领域",
+  "Ongoing work, such as accounting, contracts or sales.": "持续进行的工作，例如会计、合同或销售。"
 }

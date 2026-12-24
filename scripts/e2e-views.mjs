@@ -29,7 +29,7 @@ const LATER = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 9)
 
 async function device(name) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } })
-  // The Views group starts folded on a new device (sidebar-favourites, quiet-sidebar): open it, as a device that stored it.
+  // The Views group starts folded on a new device (quiet-sidebar): open it, as a device that stored it.
   await ctx.addInitScript(() => { try { if (localStorage.getItem('ot.sidebar.group.filters') === null) localStorage.setItem('ot.sidebar.group.filters', '1') } catch { /* no storage */ } })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(`${name} pageerror: ${e.message}`))
@@ -72,7 +72,7 @@ const display = async (p) => {
   return p.locator('[data-display-panel]')
 }
 const closeDisplay = async (p) => { if (await p.locator('[data-display-panel]').count()) await p.keyboard.press('Escape') }
-await pageA.goto(base)
+await pageA.goto(`${base}/inbox`)
 await pageA.getByText('Hear back from landlord').waitFor()
 
 step('New view: run a query, press s, save "Work tomorrow" from the header card')
@@ -201,21 +201,18 @@ assert((await pageB.getByLabel('View query').inputValue()) === '@work & due <= t
 assert((await (await display(pageB)).getByLabel('Group by').inputValue()) === 'due', 'B sees grouping')
 await closeDisplay(pageB)
 
-step('Unpin "Waiting": leaves Favourites, still in Views and the g v overview')
+step('A pinned view is only in Views, with no pin item in its menu, and in the g v overview')
+assert(await pageA.getByRole('navigation', { name: 'Favourites' }).count() === 0, 'no Favourites group')
 await sidebarViews.getByLabel('Menu for view Waiting').click()
-await pageA.locator('[data-overlay]').getByRole('menuitem', { name: 'Unpin from sidebar' }).click()
-await pageA.getByRole('navigation', { name: 'Favourites' }).getByText('Waiting').waitFor({ state: 'detached' })
-await sidebarViews.getByText('Waiting').waitFor()
+await pageA.locator('[data-overlay]').getByRole('menuitem', { name: 'Rename' }).waitFor()
+assert(await pageA.locator('[data-overlay] [data-action="pin"]').count() === 0, 'no pin item')
+await pageA.keyboard.press('Escape')
 await pageA.locator('body').click({ position: { x: 900, y: 700 } })
 await pageA.keyboard.press('g'); await pageA.keyboard.press('v')
 await pageA.getByRole('heading', { name: 'Views', level: 1 }).waitFor()
-// The overview lists every saved view; an unpinned one's menu offers Pin to sidebar (menus-one-order: no Pin button on the row).
 const overviewRow = pageA.locator('main li:not([data-builtin-view])', { has: pageA.getByRole('button', { name: 'Menu for view Waiting' }) })
 await overviewRow.getByText('Waiting', { exact: true }).waitFor()
 await shot(pageA, 'views-overview.png')
-await pageB.waitForFunction(() => ![...document.querySelectorAll('nav[aria-label="Favourites"] [data-favourite^="view:"]')].some((b) => b.textContent?.includes('Waiting')), null, { timeout: 15000 })
-await overviewRow.getByRole('button', { name: 'Menu for view Waiting' }).click()
-await pageA.locator('[data-overlay]').getByRole('menuitem', { name: 'Pin to sidebar' }).click()
 
 step('Morning review dashboard with three panels')
 const mk = async (name, query) => { await post('views', { name, query, pinned: false }) }
@@ -278,7 +275,7 @@ assert(new Set(xs).size === 1, 'stacked panels ' + xs)
 await shot(pageA, 'views-dashboard-mobile.png')
 await pageA.setViewportSize({ width: 1280, height: 860 })
 
-step('Start view per device: A starts on "Work tomorrow", B keeps the Inbox')
+step('Start view per device: A starts on "Work tomorrow", B keeps My turn')
 await pageA.goto(`${base}/settings/general/start`)
 await pageA.getByLabel('Start view on this device').selectOption({ label: 'Work tomorrow' })
 await pageA.waitForTimeout(200)
@@ -287,8 +284,7 @@ await pageA.waitForURL(`**/views/${workId}`)
 await pageA.getByRole('heading', { name: 'Work tomorrow' }).waitFor()
 await pageB.goto(base)
 await pageB.waitForTimeout(800)
-assert(new URL(pageB.url()).pathname === '/', 'B stays on the Inbox: ' + pageB.url())
-await pageB.getByRole('combobox', { name: 'Add a task' }).waitFor()
+assert(new URL(pageB.url()).pathname === '/my-turn', 'B opens at My turn: ' + pageB.url())
 step('B sets its own start view from a view menu')
 await pageB.getByRole('navigation', { name: 'Views' }).getByLabel('Menu for view Morning').click()
 await pageB.getByRole('menuitemcheckbox', { name: 'Start view on this device' }).click()

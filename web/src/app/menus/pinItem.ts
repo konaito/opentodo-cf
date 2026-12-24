@@ -1,6 +1,6 @@
-// The one pin item (sidebar-favourites D3, menus-one-order), shared by the project,
-// label, view and pinned-note menus, so the words and the icon cannot drift: "Pin to
-// sidebar" or "Unpin from sidebar", always with the pin, never a check mark.
+// A pinned note's item in the Notes space (sidebar-favourites D3, menus-one-order): "Pin to
+// sidebar" or "Unpin from sidebar", always with the pin, never a check mark. No other menu
+// pins (areas-sidebar D5).
 import { t } from '../../lib/i18n'
 import type { ActionItem } from '../../ui'
 

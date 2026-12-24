@@ -4,8 +4,7 @@
 import { useMemo, useState } from 'react'
 import type { View } from '../lib/types'
 import { deleteView, evaluateViews, isDashboard, reorderView, setStartView, updateView } from '../lib/views'
-import { BUILTIN_VIEWS, favouriteEdges, isFavourite, moveFavourite, setFavourite } from '../lib/favourites'
-import { useFavourites } from './useFavourites'
+import { BUILTIN_VIEWS } from '../lib/favourites'
 import { BUILTIN_VIEW_ICON, builtinViewName, useBuiltinCounts } from './builtinViews'
 import { NamePrompt } from './NamePrompt'
 import { NewBoardDialog } from './NewBoardDialog'
@@ -16,9 +15,8 @@ import { Button, DESKTOP_HEADER_QUERY, MenuItem, IconButton, useMediaQuery, Cata
 import { appearanceItem, moveItems, objectMenu, renameItem } from './menus/objectMenu'
 import { Tooltip } from '../ui'
 import { openRoutineDraft } from './routines/routineNav'
-import { useLabels, useMembershipMap, useProjects, useUserPrefsRow } from '../lib/localData'
+import { useLabels, useMembershipMap, useProjects } from '../lib/localData'
 import { ruleDraftFromView } from './rules/convertDraft'
-import { pinItem } from './menus/pinItem'
 import { printItems } from './menus/printItem'
 import { t } from '../lib/i18n'
 import { act } from './actionError'
@@ -41,7 +39,6 @@ export function ViewMark({ view, size = 'sm', className }: { view: Pick<View, 'k
 export interface ViewMenuActions {
   rename: () => void
   move: (delta: -1 | 1) => unknown
-  pin: (pinned: boolean) => unknown
   startView: () => unknown
   remove: () => unknown
   /** Opens the view in display mode (display-mode); offered for list views only. */
@@ -57,17 +54,16 @@ export interface ViewMenuActions {
 /**
  * The view menu as data (labels-and-menus D1): every call site (sidebar, views
  * overview, view header, dashboard) renders these groups, so they cannot drift.
- * `peers` are the views it is ordered among (every saved view, in order); `edges`
- * replaces them when the menu is opened from the Favourites group (sidebar-favourites D3).
+ * `peers` are the views it is ordered among (every saved view, in order).
  */
-export function viewMenuGroups(view: View, peers: View[], isStart: boolean, a: ViewMenuActions, edges?: { first: boolean; last: boolean }): ActionGroup[] {
+export function viewMenuGroups(view: View, peers: View[], isStart: boolean, a: ViewMenuActions): ActionGroup[] {
   const i = peers.findIndex((v) => v.id === view.id)
-  const first = edges ? edges.first : i <= 0
-  const last = edges ? edges.last : i < 0 || i === peers.length - 1
+  const first = i <= 0
+  const last = i < 0 || i === peers.length - 1
   const list = !isDashboard(view)
   return objectMenu({
     // A view has an icon (sidebar-polish D4) and no colour: its Appearance is the icon picker.
-    head: [renameItem(a.rename), ...(a.icon ? [appearanceItem({ icon: { value: view.icon ?? null, noneMark: <Icon name={viewIcon(view)} />, pick: (name) => act(Promise.resolve(a.icon!(name))) } })] : []), pinItem(view.pinned, () => a.pin(!view.pinned))],
+    head: [renameItem(a.rename), ...(a.icon ? [appearanceItem({ icon: { value: view.icon ?? null, noneMark: <Icon name={viewIcon(view)} />, pick: (name) => act(Promise.resolve(a.icon!(name))) } })] : [])],
     moves: moveItems(a.move, { first, last }),
     groups: [{ items: [
       { kind: 'check', id: 'start', label: t('Start view on this device'), icon: 'house', checked: isStart, disabled: isStart,
@@ -88,28 +84,24 @@ export function viewMenuGroups(view: View, peers: View[], isStart: boolean, a: V
 
 /**
  * The view menu shared by every call site; "Rename" opens a NamePrompt owned by the menu.
- * Opened from the Favourites group (`within`), Move up and Move down reorder the favourites.
  */
-export function ViewMenu({ view, align = 'end', className = '', within, print, first }: { view: View; align?: 'start' | 'end'; className?: string; within?: 'favourites'; /** The view's own page offers Print… (print-lists). */ print?: boolean; /** The page's own items first (a dashboard's Arrange panels, header-diet). */ first?: ActionItem[] }) {
+export function ViewMenu({ view, align = 'end', className = '', print, first }: { view: View; align?: 'start' | 'end'; className?: string; /** The view's own page offers Print… (print-lists). */ print?: boolean; /** The page's own items first (a dashboard's Arrange panels, header-diet). */ first?: ActionItem[] }) {
   const start = useStartView()
   const views = useViews()
-  const favourites = useFavourites()
   const isStart = start === `view:${view.id}`
   const [renaming, setRenaming] = useState(false)
   const labels = useLabels()
   const projects = useProjects()
-  const inFavourites = within === 'favourites'
   const groups = viewMenuGroups(view, views, isStart, {
     rename: () => setRenaming(true),
-    move: (d) => (inFavourites ? moveFavourite('view', view.id, d) : reorderView(view.id, d)),
-    pin: (p) => setFavourite('view', view.id, p),
+    move: (d) => reorderView(view.id, d),
     startView: () => setStartView(`view:${view.id}`),
     remove: () => deleteView(view.id),
     display: () => navigate({ view: 'display', target: { kind: 'view', id: view.id }, options: { ...DEFAULT_DISPLAY_OPTIONS } }),
     rule: () => openRoutineDraft(ruleDraftFromView(view, { labels, projects })),
     icon: (icon) => updateView(view.id, { icon }),
     more: print ? printItems() : [],
-  }, inFavourites ? favouriteEdges(favourites, 'view', view.id) : undefined)
+  })
   return (
     <>
       <ActionMenu label={t('Menu for view {name}', { name: view.name })} title={view.name} groups={[...(first?.length ? [{ items: first }] : []), ...groups]} align={align}
@@ -127,19 +119,17 @@ export function ViewsView() {
   const summaries = useMemo(() => evaluateViews(views, ctx, 0), [views, ctx])
   const [creating, setCreating] = useState(false)
   const desktop = useMediaQuery(DESKTOP_HEADER_QUERY)
-  // Every saved view in its order (custom-views "Pinned views in the sidebar"); a pin only adds it to Favourites.
+  // Every saved view in its order (custom-views "Saved views in the sidebar").
   const filters = views.filter((v) => !isDashboard(v))
   const dashboards = views.filter(isDashboard)
   // The built-in views (fewer-destinations D2); Assigned to me only where tasks can be assigned: when the account shares a project.
-  const prefs = useUserPrefsRow()
   const shared = useMembershipMap().size > 0
   const builtins = BUILTIN_VIEWS.filter((id) => id !== 'assigned' || shared)
   const builtinCounts = useBuiltinCounts()
   const builtinRow = (id: (typeof BUILTIN_VIEWS)[number]) => {
     const name = builtinViewName(id)
-    const pinned = isFavourite(prefs, 'list', id)
     const n = builtinCounts?.[id]
-    // The saved views' row: mark, name, count and a menu, whose one item is Pin to sidebar (menus-one-order: no Pin button on a row).
+    // The saved views' row without a menu: a built-in view cannot be renamed, moved or deleted.
     return (
       <li key={id} data-builtin-view={id} className="group flex items-center gap-2 rounded-control hover:bg-sunken dark:hover:bg-raised">
         <button className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-start text-body" onClick={() => navigate({ view: id })}>
@@ -148,9 +138,6 @@ export function ViewsView() {
           <span className="flex-1" />
           {n !== undefined && <span className="text-meta text-faint" data-builtin-count>{n}</span>}
         </button>
-        <ActionMenu label={t('Menu for view {name}', { name })} title={name} align="end"
-          groups={objectMenu({ head: [pinItem(pinned, () => act(setFavourite('list', id, !pinned)))] })}
-          triggerClassName="touch-target rounded-control px-1.5 py-0.5 text-faint hover:bg-sunken dark:hover:bg-raised" />
       </li>
     )
   }
@@ -165,7 +152,6 @@ export function ViewsView() {
           <span className="flex-1" />
           {s && (s.ok ? <span className="text-meta text-faint">{s.count}</span> : <Tooltip label={s.error}><span className="text-meta text-danger">{t('error')}</span></Tooltip>)}
         </button>
-        {/* Pin to sidebar is in the menu, as for a project or a label (menus-one-order). */}
         <ViewMenu view={v} />
       </li>
     )
@@ -182,7 +168,7 @@ export function ViewsView() {
         overflow={desktop ? undefined : <MenuItem label={t('New dashboard')} icon="table" onSelect={() => setCreating(true)} />} />
       <ListGroupHeader title={t('Built-in views')} count={builtins.length} />
       <ul className="mb-5 space-y-0.5">{builtins.map(builtinRow)}</ul>
-      {/* Saved views and dashboards (custom-views "Pinned views in the sidebar"), in their order. */}
+      {/* Saved views and dashboards (custom-views "Saved views in the sidebar"), in their order. */}
       <ListGroupHeader title={t('Saved views')} count={filters.length} />
       <ul className="mb-5 space-y-0.5">{filters.map(row)}</ul>
       {filters.length === 0 && <p className="mb-5 px-2 text-body text-faint">{t('None yet. Make one with New view.')}</p>}

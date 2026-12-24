@@ -5,6 +5,7 @@
 // tree converges by construction (orphans at the top level, cycles broken at the
 // member with the newest `parent_id` clock, see tree.ts).
 import { useLiveQuery } from 'dexie-react-hooks'
+import { rootsOn, sideOf } from './areas'
 import { db, getMeta, setMeta } from './db'
 import { buildTree, descendants, type Tree, type TreeNode } from './tree'
 import type { Project } from './types'
@@ -63,9 +64,9 @@ export function rollUpCounts(own: ReadonlyMap<string, number>, tree: ProjectTree
   return out
 }
 
-/** A node's place among its siblings: whether Move up and Move down can apply (sidebar-favourites). */
+/** A node's place among its siblings, at the top level those of its side (areas-sidebar D3): whether Move up and Move down can apply (sidebar-favourites). */
 export function siblingEdges(tree: ProjectTree, n: ProjectNode): { first: boolean; last: boolean } {
-  const peers = n.parent ? tree.nodes.get(n.parent)?.children ?? [] : tree.roots
+  const peers = n.parent ? tree.nodes.get(n.parent)?.children ?? [] : rootsOn(tree, sideOf(tree, n.id))
   const i = peers.findIndex((x) => x.id === n.id)
   return { first: i <= 0, last: i < 0 || i === peers.length - 1 }
 }

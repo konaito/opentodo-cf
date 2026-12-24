@@ -65,8 +65,8 @@ Opening a saved view SHALL show its conditions as chips in the toolbar (see "Too
 - **WHEN** the user changes a saved view's query in the builder without confirming
 - **THEN** the filter panel shows how many tasks the changed query matches, while the list still shows the saved query's results
 
-### Requirement: Pinned views in the sidebar
-Every saved view SHALL be listed in a "Views" group in the sidebar, in the sidebar's single scroller, ordered by position, and SHALL be reorderable from its menu. With the default sidebar counts preference a sidebar view row SHALL show no count; with every count on (`appearance-preferences` "Sidebar counts preference") a list view's row SHALL show its open-match count, as `app-shell` "Sidebar structure" describes, and a dashboard's row none. The open-task count, computed locally, SHALL always be in the row's accessible name ("Waiting, 2 open tasks"), on the Views overview opened with `g v` and the group's "All" action, and in the view's page header. A saved view whose query no longer parses SHALL keep an error mark on its row with the message in its accessible name, in place of any count. The Views group SHALL start closed on a device that has not stored a state for it, and SHALL be hidden until the user has a saved view. A pinned saved view SHALL also appear in the sidebar's Favourites group, where "Pin to sidebar" sets its pinned flag and its favourites entry together and unpinning clears both; the Favourites row follows the same count rule. The sidebar SHALL reflect pins, order and renames from other devices after sync, and counts SHALL update live from local data without a reload.
+### Requirement: Saved views in the sidebar
+Every saved view SHALL be listed in a "Views" group in the sidebar, in the sidebar's single scroller, ordered by position, and SHALL be reorderable from its menu. With the default sidebar counts preference a sidebar view row SHALL show no count; with every count on (`appearance-preferences` "Sidebar counts preference") a list view's row SHALL show its open-match count, as `app-shell` "Sidebar structure" describes, and a dashboard's row none. The open-task count, computed locally, SHALL always be in the row's accessible name ("Waiting, 2 open tasks"), on the Views overview opened with `g v` and the group's "All" action, and in the view's page header. A saved view whose query no longer parses SHALL keep an error mark on its row with the message in its accessible name, in place of any count. The Views group SHALL start closed on a device that has not stored a state for it, and SHALL be hidden until the user has a saved view. A view's pinned flag SHALL stay stored, synced and readable and writable through the API, and SHALL not change where the sidebar lists the view (`app-shell` "Areas group"). The sidebar SHALL reflect order and renames from other devices after sync, and counts SHALL update live from local data without a reload.
 
 #### Scenario: Count and order
 - **WHEN** the user has saved "Work tomorrow" (4 open matches) and "Waiting" (2) and moves "Waiting" first
@@ -77,12 +77,12 @@ Every saved view SHALL be listed in a "Views" group in the sidebar, in the sideb
 - **THEN** the page header's meta reads "4", the sidebar row stays without a number, and completing one match changes the header to "3" and the row's accessible name to "Work tomorrow, 3 open tasks" without a reload
 
 #### Scenario: Pin to Favourites
-- **WHEN** the user chooses "Pin to sidebar" on "Waiting"
-- **THEN** "Waiting" appears in the Favourites group without a visible count, stays listed in the Views group, and its pinned flag reads true through the API
+- **WHEN** an older client or the API sets the pinned flag of "Waiting"
+- **THEN** "Waiting" stays listed once, in the Views group in its place, its menu has no pin item, and the flag reads true through the API
 
 #### Scenario: Unpin
-- **WHEN** the user unpins "Waiting"
-- **THEN** it leaves the Favourites group and is still listed in the Views group and the Views overview
+- **WHEN** an older client or the API clears the flag
+- **THEN** the sidebar does not change, and "Waiting" is still in the Views group and the Views overview
 
 #### Scenario: Closed on a new device
 - **WHEN** a user with three saved views signs in on a new device
@@ -254,11 +254,11 @@ The API SHALL expose `/api/v1/views` with list, get, create, patch and delete fo
 - **THEN** the response is 400 `invalid_input` naming the field and nothing is written
 
 ### Requirement: View menu actions
-Every saved view SHALL have one action menu, the same in the sidebar, the views overview, the view header and on dashboards, in the order of every object menu (`action-menus`): Rename, Appearance… (its icon), "Pin to sidebar" (or "Unpin from sidebar" while pinned, with the pin icon); Move up and Move down, each only where the view can go; a checkable "Start view on this device", and for a list view Display mode and "Make a routine"; then Delete view. Deleting SHALL require confirming a dialog stating that tasks are not affected. Pin, order and rename are operations that work offline and converge; the start view stays a per-device preference. A row of the views overview SHALL show the view's mark, its name, its open count (or its error mark) and its menu button, and SHALL NOT show its query, its number of panels or a separate pin button: pinning is the menu's "Pin to sidebar".
+Every saved view SHALL have one action menu, the same in the sidebar, the views overview, the view header and on dashboards, in the order of every object menu (`action-menus`): Rename, Appearance… (its icon); Move up and Move down, each only where the view can go; a checkable "Start view on this device", and for a list view Display mode and "Make a routine"; then Delete view. Deleting SHALL require confirming a dialog stating that tasks are not affected. Order and rename are operations that work offline and converge; the start view stays a per-device preference. A row of the views overview SHALL show the view's mark, its name, its open count (or its error mark) and its menu button, and SHALL NOT show its query, its number of panels or a pin button.
 
 #### Scenario: Same menu everywhere
 - **WHEN** the user opens the menu of "Waiting" from the sidebar and then from the view header
-- **THEN** both menus list the same items in the same order, with the same pin wording and the same checked start view
+- **THEN** both menus list the same items in the same order with the same checked start view
 
 #### Scenario: Start view is checked
 - **WHEN** "Waiting" is the start view on this device and the user opens its menu
@@ -269,12 +269,12 @@ Every saved view SHALL have one action menu, the same in the sidebar, the views 
 - **THEN** a dialog names the view and says its tasks are not affected, and the view is deleted only after "Delete view" is pressed, offline included
 
 #### Scenario: Move within Favourites
-- **WHEN** "Waiting" is pinned and second among the favourites, and the user chooses Move up from its menu in the Favourites group
-- **THEN** it moves up among the favourites, its position among the saved filters is unchanged, and its menu there now offers Move down and no Move up
+- **WHEN** "Waiting" was pinned, is second among the saved views, and the user chooses Move up from its menu
+- **THEN** it moves up among the saved views, and the stored favourites are unchanged
 
 #### Scenario: A quiet overview row
-- **WHEN** the user opens the views overview with the pinned view "Deep work" (query `@deep-work | p1`, 2 open tasks)
-- **THEN** its row shows its mark, "Deep work", 2 and its menu button, with no query and no Pin or Unpin button, and its menu offers "Unpin from sidebar"
+- **WHEN** the user opens the views overview with the view "Deep work" (query `@deep-work | p1`, 2 open tasks)
+- **THEN** its row shows its mark, "Deep work", 2 and its menu button, with no query and no Pin or Unpin button
 
 ### Requirement: On-drop rule
 A list view SHALL carry an optional on-drop rule of at most one choice per kind: `add_labels` and `remove_labels` (label ids), `priority` (1 to 4), `due` (`today`, `tomorrow`, `next-week`, `clear`), `start` (`someday`, `clear`), `section` (a project id and one of its sections or none) and `state` (`complete`, `reopen`). It SHALL be edited on the board, synced as one view field that works offline and converges whole by last-writer-wins, and SHALL act only on a drop.
@@ -349,7 +349,7 @@ The Eisenhower matrix template SHALL create four unpinned saved filters over pri
 
 #### Scenario: Create the matrix
 - **WHEN** the user chooses New board, then "Eisenhower matrix", keeps the name "Eisenhower" and confirms
-- **THEN** the board opens with the four panels in matrix order, the four filters are listed under Saved filters unpinned, and the board is pinned to the sidebar
+- **THEN** the board opens with the four panels in matrix order, the four filters are unpinned, the board has its pinned flag set, and all five are listed under Views in the sidebar
 
 #### Scenario: Quadrants are exclusive
 - **WHEN** the user has an open priority-1 task due today, a priority-2 task with no date, a priority-4 task due yesterday and a parked priority-3 task
@@ -431,7 +431,7 @@ Under the header of a list view and of the New view page, a toolbar SHALL show t
 - **THEN** a chip "Priority is P1" appears without a reload
 
 ### Requirement: View icon
-A saved view SHALL have an optional icon from the app's icon catalogue, an additive field that is null by default. A view without an icon, or with a name this client does not know, SHALL show the default icon of its kind. "Icon…" in the view menu SHALL offer the same icon picker as projects, including "No icon". The icon SHALL be shown wherever the view is listed with an icon: the Views group, Favourites, the Views overview, the command palette, and the view's page header once the view has an icon of its own (a header without one keeps today's look). The Start view choice is a plain list of names and shows none.
+A saved view SHALL have an optional icon from the app's icon catalogue, an additive field that is null by default. A view without an icon, or with a name this client does not know, SHALL show the default icon of its kind. "Icon…" in the view menu SHALL offer the same icon picker as projects, including "No icon". The icon SHALL be shown wherever the view is listed with an icon: the Views group, the Views overview, the command palette, and the view's page header once the view has an icon of its own (a header without one keeps today's look). The Start view choice is a plain list of names and shows none.
 
 The icon is not content, so it is not encrypted. It is written offline through the outbox, converges by last-writer-wins on the field, and is included in the export. Sync SHALL accept any string, so a newer catalogue stays additive. The API SHALL accept `icon` on create and patch as null or a catalogue name, and reject anything else.
 
@@ -544,19 +544,19 @@ The built-in start view choices SHALL include "All projects", which opens the de
 - **THEN** the app opens on the Inbox with no notice, and Settings shows the Inbox as the start view
 
 ### Requirement: Built-in views
-The Views page SHALL list, before the saved views, the built-in views Waiting, Someday and Assigned to me (the last only while the user is a member of a shared project), each opening its own list at `/waiting`, `/someday` or `/assigned` with the same tasks as before. Each row SHALL have the saved views' trailing slots: its count, its Pin action, and the menu's width left empty, so the Pin actions line up; the page header carries no count, since each section bar has its own. A built-in view's page SHALL be titled "Views › <name>" like a saved view's, with Views marked current in the sidebar. A pinned built-in view SHALL be a Favourites entry of the kind `list` (`list:waiting`, `list:someday`, `list:assigned`) in the user's synced favourites, ordered and unpinned like any favourite; nothing else is written. A built-in view SHALL not be renamed, edited or deleted. Pins are written offline through the outbox and converge by last-writer-wins on the favourites list; a client that predates this change keeps a `list:` entry as an unknown kind.
+The Views page SHALL list, before the saved views, the built-in views Waiting, Someday and Assigned to me (the last only while the user is a member of a shared project), each opening its own list at `/waiting`, `/someday` or `/assigned` with the same tasks as before. Each row SHALL show its count and no menu, since it has nothing to change; the page header carries no count, since each section bar has its own. A built-in view's page SHALL be titled "Views › <name>" like a saved view's, with Views marked current in the sidebar. A `list:` entry in the user's synced favourites (`list:waiting`, `list:someday`, `list:assigned`), written before this version, SHALL be kept and shown nowhere. A built-in view SHALL not be renamed, edited or deleted.
 
 #### Scenario: Pin Waiting
-- **WHEN** the user chooses Pin on Waiting on the Views page
-- **THEN** Waiting appears in the Favourites group on every device of that user after sync, opens `/waiting`, and the Views page offers Unpin
+- **WHEN** the stored favourites hold `list:waiting` from an earlier version
+- **THEN** Waiting is on the Views page and opens `/waiting` as before, it is in no sidebar group, and the entry is kept
 
 #### Scenario: Pinned offline
-- **WHEN** the device is offline and the user pins Someday
-- **THEN** Someday is in the Favourites group at once and the pin reaches the user's other devices once the network returns
+- **WHEN** the device is offline and the user opens the Views page
+- **THEN** the built-in views show with their counts, from local data
 
 #### Scenario: Rows line up
 - **WHEN** the user opens the Views page with one saved view and three Someday tasks
-- **THEN** Someday's row shows 3 and its Pin sits in the same column as the saved view's Pin
+- **THEN** Someday's row shows 3, and neither row has a pin button
 
 #### Scenario: Title of a built-in view
 - **WHEN** the user opens Waiting from the Views page

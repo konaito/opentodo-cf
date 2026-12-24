@@ -4772,7 +4772,7 @@
   "Save senders": "Spara avsändare",
   "Save the connection first, then test it.": "Spara anslutningen först och testa den sedan.",
   "Save the note you are writing": "Spara anteckningen du skriver",
-  "Save the query as a view, pinned to the sidebar": "Spara frågan som en vy, fäst i sidofältet",
+  "Save the query as a view": "Spara frågan som en vy",
   "Save the routine to see its runs.": "Spara rutinen för att se dess körningar.",
   "Save these recovery codes now. They will not be shown again.": "Spara de här återställningskoderna nu. De visas inte igen.",
   "Save token": "Spara token",
@@ -8380,5 +8380,9 @@
   "Added by {name}": "Tillagd av {name}",
   "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "Ange access.agentClientIds i opentodo.config.json och driftsätt för att använda agenter.",
   "Its keys stop working at once. The tasks and comments it added stay.": "Dess nycklar slutar fungera direkt. Uppgifterna och kommentarerna den lagt till finns kvar.",
-  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "En agent kan läsa, lägga till, markera som brådskande och kommentera. Den kan inte redigera, slutföra eller ta bort."
+  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "En agent kan läsa, lägga till, markera som brådskande och kommentera. Den kan inte redigera, slutföra eller ta bort.",
+  "New area": "Nytt område",
+  "Area name": "Områdets namn",
+  "Delete area": "Ta bort område",
+  "Ongoing work, such as accounting, contracts or sales.": "Löpande arbete, som bokföring, avtal eller försäljning."
 }

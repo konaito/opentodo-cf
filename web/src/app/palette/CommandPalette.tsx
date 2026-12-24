@@ -8,6 +8,8 @@
 // Search, except in Add when the bar was opened in Add. One shell for every mode
 // (palette-quick-add D4-D6): a card near the top, the field, the results with their
 // keycaps, and a footer that names the keys.
+import { isArea } from '../../lib/areas'
+import { buildProjectTree } from '../../lib/projects'
 import { useFeatures } from '../../lib/features'
 import { useHabitsEnabled } from '../../lib/habitPrefs'
 import { useWorkspaceFilter } from '../useWorkspaceFilter'
@@ -112,6 +114,7 @@ export default function CommandPalette({ user, onClose, showShortcuts, initialMo
   const ctx = useMemo<PaletteContext>(() => {
     const projectId = route.view === 'project' ? route.id : null
     const project = projectId ? projects.find((p) => p.id === projectId) : undefined
+    const node = project && buildProjectTree(projects).nodes.get(project.id)
     const role = roleOf(projectId, memberships ?? new Map())
     const view = route.view === 'view' ? views.find((v) => v.id === route.id) : undefined
     const label = route.view === 'label' ? labels.find((l) => l.id === route.id) : undefined
@@ -125,12 +128,12 @@ export default function CommandPalette({ user, onClose, showShortcuts, initialMo
         subCount: projects.filter((p) => p.parent_id === project.id).length,
         shownSubs: projects.filter((p) => p.parent_id === project.id && !p.deleted_at && !p.archived).length,
         openTasks: tasks.filter((task) => task.project_id === project.id && !task.completed_at).length,
-        pinned: isFavourite(prefs, 'project', project.id),
+        area: !!node && isArea(node),
         keptAway: agentExclusions.has(project.id),
         reviewEvery: reviewEvery.get(project.id),
       } : undefined,
       view: view ? { row: view, peers: sorted, isStart: startView === `view:${view.id}` } : undefined,
-      label: label ? { row: label, labels: [...labels].sort((a, b) => a.position - b.position), pinned: isFavourite(prefs, 'label', label.id) } : undefined,
+      label: label ? { row: label, labels: [...labels].sort((a, b) => a.position - b.position) } : undefined,
       note: route.view === 'notes' && route.id ? { id: route.id, pinned: isFavourite(prefs, 'note', route.id) } : undefined,
       section: sectionInfo && task && list && !list.readOnly(task) ? sectionInfo : undefined,
       earlier,

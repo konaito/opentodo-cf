@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Verifies OpenTodo's Workers edition: edge checks with curl, then a browser
 # journey (Access login, first-run setup, quick add, reload, service worker).
-# usage: verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent|agents|screens]
+# usage: verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent|areas|agents|screens]
 # Exit: 0 every check passed, 1 a check failed, 2 the run could not start.
 set -uo pipefail
 
-usage() { echo "usage: $0 <prod|local> [all|doctor|edge|browser|my-turn|urgent|agents|screens]" >&2; }
+usage() { echo "usage: $0 <prod|local> [all|doctor|edge|browser|my-turn|urgent|areas|agents|screens]" >&2; }
 target=${1:-}
 mode=${2:-all}
 case $target in prod|local) ;; *) usage; exit 2 ;; esac
-case $mode in all|doctor|edge|browser|my-turn|urgent|agents|screens) ;; *) usage; exit 2 ;; esac
+case $mode in all|doctor|edge|browser|my-turn|urgent|areas|agents|screens) ;; *) usage; exit 2 ;; esac
 
+[[ $mode == areas && $target != local ]] && { echo 'areas creates, moves and deletes projects: local only' >&2; exit 2; }
 [[ $mode == urgent && $target != local ]] && { echo 'urgent creates and completes tasks: local only' >&2; exit 2; }
 [[ $mode == screens && $target != local ]] && { echo 'screens reads the request log of dev.mjs: local only' >&2; exit 2; }
 [[ $mode == agents && $target != local ]] && { echo 'agents makes an agent, its key and tasks: local only' >&2; exit 2; }
@@ -527,6 +528,132 @@ urgent() {
   wait_app
 }
 
+areas_write() {
+  page areas.js "$(jq -cn --arg m "$1" --arg p "$2" --argjson b "$3" '{write: {method: $m, path: $p, body: $b}}')"
+}
+expect_areas() {
+  local id=$1 name=$2 rule=$3 want=$4 seen
+  for _ in 1 2 3; do
+    seen=$(page areas.js "$want")
+    jq -e '.asExpected' >/dev/null 2>&1 <<<"$seen" && break
+  done
+  echo "$seen" >"$out/$id.json"
+  if jq -e ".asExpected and (.overflow | not) and ($rule)" >/dev/null 2>&1 <<<"$seen"; then pass=true; else pass=false; fi
+  record "$id" "$pass" "areas: $name" "$seen"
+}
+add_project() {
+  if [[ $1 == areas ]]; then
+    ab click '[data-testid="sidebar-areas"] [data-new-area]' >/dev/null 2>>"$log"
+  else
+    ab click '[data-testid="sidebar-projects"] [data-group-actions] [aria-haspopup]' >/dev/null 2>>"$log"
+    ab wait '[role=menu] [role=menuitem]:first-of-type' --timeout 5000 >/dev/null 2>>"$log"
+    ab click '[role=menu] [role=menuitem]:first-of-type' >/dev/null 2>>"$log"
+  fi
+  ab wait '[data-new-project-form] input' --timeout 5000 >/dev/null 2>>"$log"
+  ab fill '[data-new-project-form] input' "$2" >/dev/null 2>>"$log"
+  ab press Enter >/dev/null 2>>"$log"
+  ab wait --fn "[...document.querySelectorAll('[data-testid=\"sidebar-$1\"] [data-project-id]')].some((b) => b.textContent.includes('$2'))" --timeout 10000 >/dev/null 2>>"$log"
+}
+project_menu() {
+  ab hover "[data-project-row=\"$1\"]" >/dev/null 2>>"$log"
+  ab click "[data-project-row=\"$1\"] button[aria-haspopup]" >/dev/null 2>>"$log"
+  ab wait '[role=menu] [data-action=delete]' --timeout 5000 >/dev/null 2>>"$log"
+}
+
+areas() {
+  local contracts sales task second="$session-b" before
+  ab set viewport 1280 800 >/dev/null 2>>"$log"
+  browser_open=1
+  ab open "$base" >/dev/null 2>>"$log"
+  wait_app
+  in_app=1
+  page prefs.js >"$out/prefs-before.json"
+  ab wait '[data-setup-skip]' --timeout 20000 >/dev/null 2>>"$log"
+  ab click '[data-setup-skip]' >/dev/null 2>>"$log" && skipped_setup=1
+  ab wait --fn "!document.querySelector('[data-setup]')" --timeout 20000 >/dev/null 2>>"$log"
+  ab open "$base/inbox" >/dev/null 2>>"$log"
+  ab wait '[data-testid="sidebar-areas"]' --timeout 20000 >/dev/null 2>>"$log"
+
+  expect_areas A1 "with no area the heading, its add button and one line stay under Projects; no Favourites" \
+    '.groups[0:2] == ["projects","areas"] and .hint and .add and (.favourites | not)' '{"areas":[]}'
+  shot a1-empty
+
+  add_project areas Accounting; add_project areas Contracts; add_project areas Sales
+  add_project projects Website; add_project projects Booking
+  expect_areas A2 "areas and projects made from their own headings are areas and projects on the server" \
+    '(.server | map(select(.area) | .name) | sort) == ["Accounting","Contracts","Sales"] and (.server | length) == 5' '{"areas":["Accounting","Contracts","Sales"],"projects":["Website","Booking"],"server":5}'
+  [[ $pass == true ]] || { say "areas: the rest needs the five projects of A2, stopped"; return; }
+  before=$(jq -c '[.server[] | select(.area | not) | .position]' "$out/A2.json")
+  sales=$(jq -r '.server[] | select(.name == "Sales") | .id' "$out/A2.json")
+  contracts=$(jq -r '.server[] | select(.name == "Contracts") | .id' "$out/A2.json")
+  shot a2-1280
+
+  ab focus "[data-project-id=\"$sales\"]" >/dev/null 2>>"$log"
+  ab press Alt+ArrowUp >/dev/null 2>>"$log"
+  ab wait 2500 >/dev/null 2>>"$log"
+  expect_areas A3 "Alt+Up moves an area among the areas, and no project's position changes" \
+    "([.server[] | select(.area | not) | .position] == $before) and ([.server[] | select(.area)] | sort_by(.position) | map(.name)) == [\"Accounting\",\"Sales\",\"Contracts\"]" '{"areas":["Accounting","Sales","Contracts"],"projects":["Website","Booking"],"server":5}'
+
+  project_menu "$contracts"
+  ab click '[role=menu] [data-action=flow]' >/dev/null 2>>"$log"
+  ab wait '[data-action=flow-parallel]' --timeout 5000 >/dev/null 2>>"$log"
+  ab click '[data-action=flow-parallel]' >/dev/null 2>>"$log"
+  ab wait 2500 >/dev/null 2>>"$log"
+  expect_areas A4 "the Flow menu turns an area into a project" \
+    '(.server | map(select(.area) | .name) | sort) == ["Accounting","Sales"]' '{"areas":["Accounting","Sales"],"has":"Contracts","server":5}'
+  areas_write PATCH "/api/v1/projects/$contracts" '{"flow_mode":"area"}' >/dev/null
+  expect_areas A4-back "set to Area on another device, it is back among the areas, in its place" 'true' '{"areas":["Accounting","Sales","Contracts"],"projects":["Website","Booking"]}'
+
+  task=$(areas_write POST /api/v1/tasks "$(jq -cn --arg t "$title sales" --arg p "$sales" '{title: $t, project_id: $p}')" | jq -r '.id // empty')
+  ab open "$base/project/$sales" >/dev/null 2>>"$log"
+  ab wait "li[data-task-id=\"$task\"]" --timeout 60000 >/dev/null 2>>"$log"
+  expect_areas A5 "an area's page lists its task, with no ring and no percentage" '.tasks == 1 and (.progress | not)' '{"areas":["Accounting","Sales","Contracts"]}'
+  shot a5-area
+  project_menu "$sales"
+  ab click '[role=menu] [data-action=delete]' >/dev/null 2>>"$log"
+  ab wait '[role=alertdialog], [role=dialog]' --timeout 5000 >/dev/null 2>>"$log"
+  shot a6-confirm
+  ab click '[data-testid="confirm-dialog"] [data-autofocus] + button' >/dev/null 2>>"$log"
+  ab wait 2500 >/dev/null 2>>"$log"
+  ab open "$base/trash" >/dev/null 2>>"$log"
+  ab wait "[data-trash-id=\"$sales\"]" --timeout 20000 >/dev/null 2>>"$log"
+  expect_areas A6 "deleted, it leaves Areas and is in the Trash" \
+    "(.trash | index(\"$sales\") != null) and (.server | map(.name) | index(\"Sales\") | not)" '{"areas":["Accounting","Contracts"],"server":4}'
+  shot a6-trash
+  ab click "[data-trash-id=\"$sales\"] button[aria-haspopup]" >/dev/null 2>>"$log"
+  ab wait '[role=menu] [data-action=restore]' --timeout 5000 >/dev/null 2>>"$log"
+  ab click '[role=menu] [data-action=restore]' >/dev/null 2>>"$log"
+  ab wait 2500 >/dev/null 2>>"$log"
+  ab open "$base/project/$sales" >/dev/null 2>>"$log"
+  ab wait "li[data-task-id=\"$task\"]" --timeout 20000 >/dev/null 2>>"$log"
+  expect_areas A7 "restored, it is back in its place with its task" '.tasks == 1' '{"areas":["Accounting","Sales","Contracts"],"server":5}'
+
+  ab wait --fn "navigator.serviceWorker.controller != null" --timeout 30000 >/dev/null 2>>"$log"
+  ab set offline on >/dev/null 2>>"$log"
+  ab reload >/dev/null 2>>"$log"
+  expect_areas A8 "offline, a reload shows both groups" '.online | not' '{"areas":["Accounting","Sales","Contracts"],"projects":["Website","Booking"]}'
+  ab set offline off >/dev/null 2>>"$log"
+
+  for n in 1 2 3 4 5 6 7 8; do areas_write POST /api/v1/projects "{\"name\":\"Client $n\"}" >/dev/null; done
+  for n in 1 2 3; do areas_write POST /api/v1/projects "{\"name\":\"Area $n\",\"flow_mode\":\"area\"}" >/dev/null; done
+  agent-browser --session "$second" set viewport 390 844 >/dev/null 2>>"$log"
+  agent-browser --session "$second" open "$base/projects" >/dev/null 2>>"$log"
+  agent-browser --session "$second" wait '[data-to-areas]' --timeout 60000 >/dev/null 2>>"$log"
+  session=$second expect_areas A9 "a phone lists ten projects, then six areas, under the same four tabs" \
+    '.tabs == ["my-turn","today","upcoming","projects"] and .sides == ["project","area"]' '{"cards":{"project":10,"area":6}}'
+  session=$second shot a9-390
+  agent-browser --session "$second" click '[data-to-areas]' >/dev/null 2>>"$log"
+  agent-browser --session "$second" wait 700 >/dev/null 2>>"$log"
+  session=$second expect_areas A9-areas "one tap on the first heading brings all six areas on screen" '.areasOnScreen == 6' '{"cards":{"project":10,"area":6}}'
+  session=$second shot a9-390-areas
+  agent-browser --session "$second" click '[data-phone-header] button' >/dev/null 2>>"$log"
+  agent-browser --session "$second" wait --fn "document.querySelector('aside[data-sidebar] [data-testid=\"sidebar-areas\"]')?.getBoundingClientRect().left >= 0" --timeout 10000 >/dev/null 2>>"$log"
+  session=$second expect_areas A9-drawer "the drawer has Projects, then Areas" '.groups[0:2] == ["projects","areas"]' '{}'
+  session=$second shot a9-390-drawer
+  ab open "$base" >/dev/null 2>>"$log"
+  wait_app
+}
+
 # as_agent <method> <path> [json] [client id]: sets st and leaves the answer in $secrets/a
 as_agent() {
   local args=(-s -m 30 -o "$secrets/a" -w '%{http_code}' -X "$1" -H "CF-Access-Client-Id: ${4:-$agent_client}" -H 'Content-Type: application/json')
@@ -868,6 +995,7 @@ doctor || exit 2
 [[ $mode == all || $mode == browser ]] && browser
 [[ $mode == my-turn ]] && my_turn
 [[ $mode == urgent ]] && urgent
+[[ $mode == areas ]] && areas
 [[ $mode == agents ]] && agents
 [[ $mode == screens ]] && screens
 exit 0

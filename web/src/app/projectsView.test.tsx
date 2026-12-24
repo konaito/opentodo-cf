@@ -4,6 +4,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../lib/db'
+import { setMethodMode } from '../lib/method/mode'
 import { archiveProject, createProject, createTask, resetDeviceId } from '../lib/ops'
 import { click, flush, key, render, type, waitFor } from '../ui/test-utils'
 import { AutoArchiveView } from './ProjectsSettings'
@@ -60,15 +61,14 @@ describe('All projects page', () => {
     await r.unmount()
   })
 
-  it('every row has the project menu with Pin to sidebar', async () => {
+  it('every row has the project menu, without a pin item (areas-sidebar D5)', async () => {
+    await setMethodMode('companion')
     await createProject({ name: 'Home' })
     const r = await render(<ProjectsView />)
-    await waitFor(() => names(r.container).length === 1)
+    await waitFor(() => !!r.container.querySelector('button[aria-label="Menu for project Home"]'), 'the menu button')
     await click(r.container.querySelector('button[aria-label="Menu for project Home"]')!)
-    await waitFor(() => !!document.querySelector('[data-menu-label="Pin to sidebar"]'))
-    await click(document.querySelector<HTMLElement>('[data-menu-label="Pin to sidebar"]')!)
-    await waitFor(async () => !!(await db.userPrefs.get('me'))?.favourites, 'the pinned favourite')
-    expect((await db.userPrefs.get('me'))?.favourites).toMatch(/^project:/)
+    await waitFor(() => !!document.querySelector('[data-action="flow"]'), 'the menu')
+    expect(document.querySelector('[data-action="pin"]')).toBeNull()
     await r.unmount()
   })
 })

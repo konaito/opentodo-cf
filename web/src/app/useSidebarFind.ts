@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { rootsBySide } from '../lib/areas'
 import { composing } from '../lib/composeKey'
 import type { ProjectTree } from '../lib/projects'
 import { matchSidebar } from '../lib/sidebarFind'
@@ -22,7 +23,7 @@ export function useSidebarFind({ tree, collapsed, labels, views, rail }: { tree:
   const findInput = useRef<HTMLInputElement>(null)
   const findOpener = useRef<HTMLButtonElement>(null)
   const searching = finding && query.trim() !== ''
-  const rows = useMemo(() => flattenTree(tree.roots, (id) => !searching && collapsed.has(id)), [tree, collapsed, searching])
+  const rows = useMemo(() => flattenTree(rootsBySide(tree), (id) => !searching && collapsed.has(id)), [tree, collapsed, searching])
   const found = useMemo(() => (searching ? matchSidebar(query, {
     rows: rows.map((n) => ({ id: n.id, parent: n.parent, name: n.item.name })),
     labels: labels.map((l) => ({ id: l.id, name: l.name })),

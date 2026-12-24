@@ -1,6 +1,6 @@
 // Generated settings index & ranking tests (OpenSpec change settings-rethink).
 import { describe, expect, it } from 'vitest'
-import { SETTINGS_COPY, SETTINGS_SEARCH_SUGGESTIONS, type CardCopyEntry, type SettingsCopyId } from '../lib/settingsCopy'
+import { pickText, SETTINGS_COPY, SETTINGS_SEARCH_SUGGESTIONS, type CardCopyEntry, type SettingsCopyId } from '../lib/settingsCopy'
 import type { User } from '../lib/types'
 import { CARD_LOCATIONS, searchSettingsRanked, visibleEntries } from './settingsIndex'
 import { SETTINGS_SECTIONS } from './settingsSections'
@@ -44,10 +44,11 @@ describe('generated settings index', () => {
       if (!loc || loc.hosted === 'only') continue
       const card = raw as CardCopyEntry
       for (const [rowKey, row] of Object.entries(card.rows ?? {})) {
-        const hits = searchSettingsRanked(row.label, owner)
+        const label = pickText(row.label, 'server', id)!
+        const hits = searchSettingsRanked(label, owner)
         expect(
-          hits.some((h) => h.entry.cardId === id && (h.entry.rowKey === rowKey || h.entry.label === row.label)),
-          `row ${id}.${rowKey} ("${row.label}") should be found by its label`,
+          hits.some((h) => h.entry.cardId === id && (h.entry.rowKey === rowKey || h.entry.label === label)),
+          `row ${id}.${rowKey} ("${label}") should be found by its label`,
         ).toBe(true)
       }
     }

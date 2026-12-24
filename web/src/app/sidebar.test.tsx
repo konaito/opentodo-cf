@@ -168,10 +168,10 @@ describe('primary destinations and More (ux-overhaul 4.1)', () => {
     await r.unmount()
   })
 
-  it('Places that left the sidebar (fewer-destinations): stored promotions of Loop home, Next, Anytime and Someday are ignored and kept in the row; a promoted Someday is a favourite', async () => {
+  it('Places that left the sidebar (fewer-destinations): stored promotions of Loop home, Next, Anytime and Someday are ignored and kept in the row', async () => {
     await applyOps([{ id: 'x1', entity: 'user_prefs', entityId: 'me', field: 'sidebar_destinations', value: 'loop,next,anytime,someday,loop-of-the-future', ts: 5, device: 'laptop' } as Op])
     const r = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
-    await waitFor(() => !!r.container.querySelector('[data-favourite="list:someday"]'), 'Someday among the favourites')
+    await waitFor(() => primaryOf(r.container).length === 8, 'the places')
     expect(primaryOf(r.container)).toEqual(['my-turn', 'inbox', 'today', 'upcoming', 'urgent', 'anytime', 'day', 'views'])
     await click(moreToggle(r.container))
     for (const gone of ['loop', 'next', 'someday', 'waiting']) expect(moreItems(r.container)).not.toContain(gone)
@@ -325,15 +325,15 @@ describe('the desktop sidebar (sidebar-compact-desktop)', () => {
     const r = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
     await waitFor(() => !!r.container.querySelector('[data-sidebar-group="Projects"]'), 'the groups')
     const groups = () => [...r.container.querySelectorAll('[data-sidebar-group]')].map((g) => g.getAttribute('data-sidebar-group'))
-    expect(groups()).toEqual(['Projects'])
+    expect(groups()).toEqual(['Projects', 'Areas'])
     expect(r.container.textContent).not.toContain('Save a filter')
     expect(r.container.textContent).not.toContain('No labels yet')
     await createView({ name: 'Errands', query: 'today', pinned: false })
     await waitFor(() => groups().includes('Views'))
     await createLabel({ name: 'errand' })
     await waitFor(() => groups().includes('Labels'))
-    // The order is Projects, Labels, Filters (sidebar-favourites D5); an unpinned filter adds no Favourites group.
-    expect(groups()).toEqual(['Projects', 'Labels', 'Views'])
+    // The order is Projects, Areas, Labels, Views (areas-sidebar D2).
+    expect(groups()).toEqual(['Projects', 'Areas', 'Labels', 'Views'])
     await r.unmount()
   })
 
@@ -798,15 +798,8 @@ describe('find in the drawer and the budget (sidebar-groups 3.4)', () => {
   })
 })
 
-describe('favourites (sidebar-favourites 2.2, 2.3, 3.2)', () => {
-  const favRows = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('[data-favourite-row]')].map((row) => {
-    const name = row.querySelector('[data-sidebar-item] .truncate')?.textContent ?? ''
-    const n = row.querySelector('[data-sidebar-item] [data-count]')?.textContent
-    return n ? `${name} ${n}` : name
-  })
-  const groups = (root: ParentNode) => [...root.querySelectorAll('[data-sidebar-group]')].map((g) => g.getAttribute('data-sidebar-group'))
-
-  it('Mixed kinds in order: each with its own count, Move up from the menu, and each row opens its view', async () => {
+describe('what was pinned (areas-sidebar D5)', () => {
+  it('a project, a label and a view that were pinned count and open from their own groups', async () => {
     const { pin } = await import('../lib/favourites')
     const site = await createProject({ name: 'Website launch' })
     const design = await createProject({ name: 'Design', parent_id: site })
@@ -818,68 +811,52 @@ describe('favourites (sidebar-favourites 2.2, 2.3, 3.2)', () => {
     await pin('project', site)
     await pin('view', deep)
     await pin('label', errand)
+    openGroups('labels', 'filters')
     const r = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
-    await waitFor(() => favRows(r.container).length === 3)
-    // The Website launch count is its whole subtree's (5), whatever the tree's fold state.
-    await waitFor(() => favRows(r.container).join('|') === 'Website launch 5|Deep work 4|errand 3')
-    expect(groups(r.container)).toEqual(['Favourites', 'Projects', 'Labels', 'Views'])
-    // Move "Deep work" to the top from its menu in the Favourites group.
-    const deepRow = r.container.querySelector(`[data-favourite-row="view:${deep}"]`)!
-    await click(deepRow.querySelector('button[aria-label="Menu for view Deep work"]')!)
-    await waitFor(() => !!menuItem('Move up'))
-    await click(menuItem('Move up'))
-    await waitFor(() => favRows(r.container).join('|') === 'Deep work 4|Website launch 5|errand 3')
-    // Its position among the saved filters is unchanged: only the preference was written.
-    expect((await db.outbox.toArray()).filter((o) => o.entity === 'view' && o.field === 'position')).toHaveLength(1)
-    await click(r.container.querySelector(`[data-favourite="label:${errand}"]`)!)
+    const open = (row: string) => r.container.querySelector(`${row} [data-open-count]`)?.getAttribute('data-open-count')
+    // The Website launch count is its whole subtree's (5) while it is folded.
+    await waitFor(() => open(`[data-project-id="${site}"]`) === '5' && open(`[data-view-id="${deep}"]`) === '4' && open(`[data-label-row="${errand}"]`) === '3', 'the three counts')
+    expect([...r.container.querySelectorAll('[data-sidebar-group]')].map((g) => g.getAttribute('data-sidebar-group'))).toEqual(['Projects', 'Areas', 'Labels', 'Views'])
+    await click(r.container.querySelector(`[data-label-row="${errand}"] [data-label-open]`)!)
     expect(location.pathname).toBe(`/label/${errand}`)
-    await click(r.container.querySelector(`[data-favourite="view:${deep}"]`)!)
+    await click(r.container.querySelector(`[data-view-id="${deep}"]`)!)
     expect(location.pathname).toBe(`/views/${deep}`)
-    await click(r.container.querySelector(`[data-favourite="project:${site}"]`)!)
+    await click(r.container.querySelector(`[data-project-id="${site}"]`)!)
     expect(location.pathname).toBe(`/project/${site}`)
-    // Alt+↓ moves a row by keyboard and keeps the focus on it.
-    const row = r.container.querySelector<HTMLElement>(`[data-favourite="view:${deep}"]`)!
-    row.focus()
-    await key(row, 'ArrowDown', { altKey: true })
-    await waitFor(() => favRows(r.container)[1] === 'Deep work 4')
-    await waitFor(() => document.activeElement?.getAttribute('data-favourite') === `view:${deep}`)
     await r.unmount()
   })
 
-  it('Pinned item removed: an archive on another device takes it out without a reload, a restore brings it back', async () => {
+  it('an archive on another device takes a pinned project out without a reload, a restore brings it back; the pin is kept', async () => {
     const { pin } = await import('../lib/favourites')
     const garden = await createProject({ name: 'Garden' })
     await pin('project', garden)
     const r = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
-    await waitFor(() => favRows(r.container).includes('Garden'))
+    const row = () => r.container.querySelector(`[data-project-id="${garden}"]`)
+    await waitFor(() => !!row(), 'the row')
     const ts = Date.now() + 10_000
     await applyOps([{ id: 'x1', entity: 'project', entityId: garden, field: 'archived', value: true, ts, device: '~other' } as unknown as Op])
-    await waitFor(() => r.container.querySelector('[data-sidebar-group="Favourites"]') === null)
+    await waitFor(() => !row(), 'archived')
     await applyOps([{ id: 'x2', entity: 'project', entityId: garden, field: 'archived', value: false, ts: ts + 1, device: '~other' } as unknown as Op])
-    await waitFor(() => favRows(r.container).includes('Garden'))
+    await waitFor(() => !!row(), 'restored')
+    expect((await db.userPrefs.get('me'))?.favourites).toBe(`project:${garden}`)
     await r.unmount()
   })
 
-  it('Pinned offline: a pinned label shows at once, is queued for sync and survives a reload', async () => {
-    const errand = await createLabel({ name: 'errand' })
+  it('no row menu pins: a label\'s menu has no pin item, and nothing is queued', async () => {
+    await createLabel({ name: 'errand' })
+    openGroups('labels')
     const r = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
-    await waitFor(() => r.container.querySelector('[data-sidebar-group="Labels"]') !== null)
-    // Labels is folded on this new device: open it, then pin from the row's menu.
-    await click(headingOf(r.container, 'Labels'))
     await waitFor(() => r.container.querySelector('[data-label-row]') !== null)
     await db.outbox.clear()
     await click(r.container.querySelector('[data-label-row] button[aria-label="Menu for label errand"]')!)
-    await waitFor(() => !!document.querySelector('[data-action="pin"]'))
-    await click(document.querySelector<HTMLElement>('[data-action="pin"]')!)
-    await waitFor(() => favRows(r.container).includes('errand'))
-    expect((await db.outbox.toArray()).map((o) => `${o.entity}.${o.field}`)).toEqual(['user_prefs.favourites'])
+    await waitFor(() => !!document.querySelector('[data-action="rename"]'), 'the menu')
+    expect(document.querySelector('[data-action="pin"]')).toBeNull()
+    expect(await db.outbox.count()).toBe(0)
     await r.unmount()
-    const again = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
-    await waitFor(() => favRows(again.container).includes('errand'))
-    expect(again.container.querySelector(`[data-favourite="label:${errand}"]`)).not.toBeNull()
-    await again.unmount()
   })
+})
 
+describe('group folds on a new device', () => {
   it('a new device folds Labels and Filters, a stored state wins, and Filters lists an unpinned filter', async () => {
     await createProject({ name: 'Home' })
     await createLabel({ name: 'errand' })
@@ -1017,24 +994,27 @@ describe('quiet sidebar (quiet-sidebar 1.2-1.4, 2.1)', () => {
     await r.unmount()
   })
 
-  it('Favourites first: a pinned project counts on hover, a pinned label and filter show no number', async () => {
+  it('a pinned project counts on hover; a pinned label and filter show no number, as any other (areas-sidebar D5)', async () => {
     const { pin } = await import('../lib/favourites')
     const { site, errand } = await seedAccount()
     const view = (await db.views.toArray()).find((v) => v.name === 'Waiting')!.id
     await pin('project', site)
     await pin('label', errand)
     await pin('view', view)
+    openGroups('labels', 'filters')
     const r = await render(<Sidebar route={{ view: 'inbox' }} user={user} />)
-    await waitFor(() => r.container.querySelectorAll('[data-favourite-row] [data-open-count]').length === 3)
-    const fav = (k: string) => r.container.querySelector(`[data-favourite="${k}"]`)!
-    expect(fav(`project:${site}`).querySelector('[data-count]')!.classList.contains('ui-reveal')).toBe(true)
-    expect(visibleText(fav(`label:${errand}`))).toBe('errand')
-    expect(visibleText(fav(`view:${view}`))).toBe('Waiting')
-    expect(spokenText(fav(`label:${errand}`))).toBe('errand, 3 open tasks')
+    const label = () => r.container.querySelector(`[data-label-row="${errand}"] [data-label-open]`)!
+    const viewRow = () => r.container.querySelector(`[data-view-id="${view}"]`)!
+    await waitFor(() => !!label()?.querySelector('[data-open-count]') && !!viewRow()?.querySelector('[data-open-count]'), 'the counts')
+    expect(r.container.querySelector(`[data-project-id="${site}"] [data-row-trail] [data-count]`)).not.toBeNull()
+    expect(visibleText(label())).toBe('errand')
+    expect(visibleText(viewRow())).toBe('Waiting')
+    expect(spokenText(label())).toBe('errand, 3 open tasks')
+    expect(r.container.querySelector('[data-favourite]')).toBeNull()
     await r.unmount()
   })
 
-  it('Every count on (sidebar-polish 2.2): project, label and view rows and their favourites show their count at rest; none at zero or on a board', async () => {
+  it('Every count on (sidebar-polish 2.2): project, label and view rows show their count at rest; none at zero or on a board', async () => {
     const { pin } = await import('../lib/favourites')
     const { setSidebarCounts } = await import('../lib/appearance')
     const { site, errand } = await seedAccount()
@@ -1055,13 +1035,12 @@ describe('quiet sidebar (quiet-sidebar 1.2-1.4, 2.1)', () => {
     expect(spokenText(siteRow)).toBe('Website launch, 7 open tasks')
     expect(r.container.querySelector(`[data-project-id="${empty}"] [data-count]`)).toBeNull()
     expect(visibleText(r.container.querySelector(`[data-label-row="${errand}"] [data-label-open]`)!)).toBe('errand3')
-    expect(visibleText(r.container.querySelector(`[data-favourite="label:${errand}"]`)!)).toBe('errand3')
     expect(viewRow(board).querySelector('[data-count]')).toBeNull()
     // Completing a match updates the row without a reload.
     const match = (await db.tasks.toArray()).find((tk) => tk.title === 'Errand 0')!
     await applyOps([{ id: 'done', entity: 'task', entityId: match.id, field: 'completed_at', value: Date.now(), ts: Date.now() + 5000, device: 'phone' } as Op])
     await waitFor(() => viewRow(waitingId).querySelector('[data-count]')?.textContent === '2', 'the view count drops')
-    await waitFor(() => visibleText(r.container.querySelector(`[data-favourite="label:${errand}"]`)!) === 'errand2', 'the favourite drops')
+    await waitFor(() => visibleText(r.container.querySelector(`[data-label-row="${errand}"] [data-label-open]`)!) === 'errand2', 'the label count drops')
     await r.unmount()
   })
 

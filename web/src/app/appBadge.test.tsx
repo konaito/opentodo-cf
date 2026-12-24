@@ -146,6 +146,12 @@ describe('the setting', () => {
     expect(renderToStaticMarkup(<AppBadgeView mode="off" permission="default" onChange={() => {}} />)).not.toContain('only once notifications are allowed')
   })
 
+  it('keeps the notice off the bottom edge of its card, as the other cards do', async () => {
+    const r = await render(<AppBadgeView mode="today" permission="default" onChange={() => {}} />)
+    expect(r.container.querySelector('[role="status"]')!.parentElement!.className).toContain('py-3')
+    await r.unmount()
+  })
+
   it('offers Today, Earlier and Off, with the chosen one checked', () => {
     const html = renderToStaticMarkup(<AppBadgeView mode="overdue" permission="granted" onChange={() => {}} />)
     const options = [...html.matchAll(/data-segment="(\w+)"[^>]*aria-checked="(true|false)"|aria-checked="(true|false)"[^>]*data-segment="(\w+)"/g)]

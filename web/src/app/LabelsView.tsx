@@ -24,11 +24,8 @@ import { navigate, type Route } from './router'
 import { t } from '../lib/i18n'
 import { act } from './actionError'
 import { taskDrop } from './taskDrop'
-import { favouriteEdges, moveFavourite, setFavourite } from '../lib/favourites'
-import { useFavourites, useIsFavourite } from './useFavourites'
 import { NamePrompt } from './NamePrompt'
 import { SidebarAppearance } from './sidebarAppearanceLazy'
-import { pinItem } from './menus/pinItem'
 import { appearanceItem, moveItems, objectMenu, renameItem } from './menus/objectMenu'
 import { printItems } from './menus/printItem'
 import { messageOf } from '../lib/errorText'
@@ -117,15 +114,13 @@ export function deleteConfirm(label: Label): ConfirmSpec {
 const duplicateNote = () => t('Another label has this name. Merge them from the menu or the banner on the labels page.')
 
 /**
- * The label menu as data (labels-and-menus 5.1). `pin` adds the checkable "Pin to sidebar"
- * (sidebar-favourites D3); `edges` replaces the label order for Move up and Move down when
- * the menu is opened from the Favourites group.
+ * The label menu as data (labels-and-menus 5.1).
  */
-export function labelMenuGroups(label: Label, labels: Label[], a: { rename: () => void; move: (to: -1 | 1) => unknown; pin?: { checked: boolean; toggle: () => unknown }; duplicate?: boolean; /** The page's own items (Print…), before Delete. */ more?: ActionItem[]; /** The keys the row the menu belongs to answers (F2 on a label's row, Alt+↑/↓ there and in Favourites). */ keys?: { rename?: boolean; move?: boolean } }, edges?: { first: boolean; last: boolean }): ActionGroup[] {
+export function labelMenuGroups(label: Label, labels: Label[], a: { rename: () => void; move: (to: -1 | 1) => unknown; duplicate?: boolean; /** The page's own items (Print…), before Delete. */ more?: ActionItem[]; /** The keys the row the menu belongs to answers (F2 on a label's row, Alt+↑/↓ there and in Favourites). */ keys?: { rename?: boolean; move?: boolean } }): ActionGroup[] {
   const i = labels.findIndex((l) => l.id === label.id)
   const others = labels.filter((l) => l.id !== label.id)
-  const first = edges ? edges.first : i <= 0
-  const last = edges ? edges.last : i < 0 || i === labels.length - 1
+  const first = i <= 0
+  const last = i < 0 || i === labels.length - 1
   // Merging asks first and names its impact, but it is not a deletion: the normal colour.
   const merge: ActionItem[] = others.length ? [{ kind: 'picker', id: 'merge', label: t('Merge into'), icon: 'merge', description: a.duplicate ? duplicateNote() : undefined, picker: {
     title: t('Merge into'), placeholder: t('Find a label…'), source: others, getKey: (l: Label) => l.id, getLabel: (l: Label) => l.name,
@@ -134,7 +129,7 @@ export function labelMenuGroups(label: Label, labels: Label[], a: { rename: () =
   } }] : []
   return objectMenu({
     // A label always has a colour and has no icon (menus-one-order).
-    head: [renameItem(a.rename, { key: a.keys?.rename }), appearanceItem({ colour: { value: label.color, pick: (hex) => { if (hex) act(updateLabel(label.id, { color: hex })) } } }), ...(a.pin ? [pinItem(a.pin.checked, a.pin.toggle)] : [])],
+    head: [renameItem(a.rename, { key: a.keys?.rename }), appearanceItem({ colour: { value: label.color, pick: (hex) => { if (hex) act(updateLabel(label.id, { color: hex })) } } })],
     moves: moveItems(a.move, { first, last }, { keys: a.keys?.move }),
     groups: [{ items: a.more ?? [] }],
     end: [...merge, { kind: 'confirm', id: 'delete', label: t('Delete label'), icon: 'trash-2', tone: 'danger', confirm: deleteConfirm(label) }],
@@ -230,8 +225,7 @@ export function LabelRow({ label, labels, count, duplicate, route, drop, onDragS
   const startRename = () => { setName(label.name); setEditing(true) }
   const move = (to: -1 | 1 | 'top' | 'bottom') => { refocus.current = true; act(reorderLabel(label.id, to)) }
   const onKeyDown = useRowMenuShortcut({ openMenu: () => setMenuOpen(true), rename: startRename, move })
-  const pinned = useIsFavourite('label', label.id)
-  const groups = labelMenuGroups(label, labels, { rename: startRename, move, pin: { checked: pinned, toggle: () => setFavourite('label', label.id, !pinned) }, duplicate, keys: { rename: true, move: true } })
+  const groups = labelMenuGroups(label, labels, { rename: startRename, move, duplicate, keys: { rename: true, move: true } })
 
   return (
     <div ref={row} data-label-row={label.id} data-menu-row data-drop-target={`label:${label.id}`} data-task-drop={taskDrop.label(label.id)} data-active={active || undefined} data-find-active={findActive || undefined}
@@ -270,33 +264,21 @@ export function LabelRow({ label, labels, count, duplicate, route, drop, onDragS
 }
 
 /**
- * A label's menu outside its row (sidebar-favourites): the label view header and the
- * Favourites group. Rename asks in a dialog;
- * from the Favourites group (`within`) Move up and Move down reorder the favourites.
+ * The label view header's menu. Rename asks in a dialog.
  */
-export function LabelMenu({ label, within, className = '', extra = [] }: { label: Label; within?: 'favourites'; className?: string; extra?: ActionGroup[] }) {
+export function LabelMenu({ label, extra = [] }: { label: Label; extra?: ActionGroup[] }) {
   const labels = useLabels()
-  const favourites = useFavourites()
-  const pinned = useIsFavourite('label', label.id)
   const [renaming, setRenaming] = useState(false)
-  const inFavourites = within === 'favourites'
   const groups = labelMenuGroups(label, labels, {
     rename: () => setRenaming(true),
-    move: (d) => (inFavourites ? moveFavourite('label', label.id, d) : reorderLabel(label.id, d)),
-    pin: { checked: pinned, toggle: () => setFavourite('label', label.id, !pinned) },
-    more: inFavourites ? [] : printItems(),
-    keys: { move: inFavourites },
-  }, inFavourites ? favouriteEdges(favourites, 'label', label.id) : undefined)
+    move: (d) => reorderLabel(label.id, d),
+    more: printItems(),
+  })
   return (
     <span className="inline-flex">
-      {inFavourites ? (
-        <ActionMenu label={t('Menu for label {name}', { name: label.name })} title={label.name} groups={groups}
-          triggerClassName={`touch-target rounded-control px-1.5 py-0.5 text-faint hover:bg-sunken dark:hover:bg-raised ${className}`} />
-      ) : (
-        // The page header's menu (app-shell "Page template"), styled like the project header's.
-        <ActionMenu label={t('Label menu')} title={label.name} groups={[...extra, ...groups]} trigger={<Icon name="ellipsis" size="md" />}
-          triggerClassName="ui-btn ui-btn--ghost ui-btn--sm touch-target px-2 py-1.5" />
-      )}
+      {/* The page header's menu (app-shell "Page template"), styled like the project header's. */}
+      <ActionMenu label={t('Label menu')} title={label.name} groups={[...extra, ...groups]} trigger={<Icon name="ellipsis" size="md" />}
+        triggerClassName="ui-btn ui-btn--ghost ui-btn--sm touch-target px-2 py-1.5" />
       {renaming && (
         <NamePrompt title={t('Rename label')} label={t('Label name')} initial={label.name} onCancel={() => setRenaming(false)}
           onSubmit={async (name) => { await updateLabel(label.id, { name }); setRenaming(false) }} />

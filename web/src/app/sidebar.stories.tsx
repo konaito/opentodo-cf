@@ -82,22 +82,18 @@ export const PhoneDrawer: StoryObj = {
   ),
 }
 
-/** Favourites (sidebar-favourites): a pinned saved filter, project and label, mixed in the user's order above Projects (a pinned note is in the Notes space, notes-space D4); Labels and Filters folded on this new device. */
-async function seedFavourites() {
+/** Projects, then Areas (areas-sidebar): two areas with a sub-project, Labels folded on this new device. */
+async function seedAreas() {
   await seedInbox()
-  const { createView } = await import('../lib/views')
-  const { pin } = await import('../lib/favourites')
-  seeded.deepWorkView = await createView({ name: 'Deep work', query: '@deep-work', pinned: false })
-  await pin('view', seeded.deepWorkView)
-  await pin('project', seeded.website)
-  await pin('label', seeded.errand)
-  const { createNote } = await import('../lib/noteOps')
-  await pin('note', await createNote({ title: 'Wi-Fi' }))
+  const { createProject } = await import('../lib/ops')
+  const accounting = await createProject({ name: 'Accounting', flow_mode: 'area' })
+  await createProject({ name: 'Invoices', parent_id: accounting })
+  await createProject({ name: 'Sales', flow_mode: 'area' })
 }
-export const Favourites: StoryObj = {
-  ...withSeed(seedFavourites),
+export const Areas: StoryObj = {
+  ...withSeed(seedAreas),
   render: () => (
-    <Column><Sidebar route={{ view: 'view', id: seeded.deepWorkView }} user={storyUser} onSearch={noop} onAddTask={noop} onShortcuts={noop} /></Column>
+    <Column><Sidebar route={{ view: 'inbox' }} user={storyUser} onSearch={noop} onAddTask={noop} onShortcuts={noop} /></Column>
   ),
 }
 

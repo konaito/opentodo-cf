@@ -747,14 +747,14 @@ function lastAmongProjectSiblings(all: Project[], id: string, parentId: string |
 }
 
 /** A new project goes last at the top level, or last under `parent_id` when given. */
-export async function createProject(input: { name: string; color?: string; icon?: string | null; parent_id?: string | null }): Promise<string> {
+export async function createProject(input: { name: string; color?: string; icon?: string | null; parent_id?: string | null; flow_mode?: 'area' }): Promise<string> {
   const { id, change } = await planProject(input)
   await mutate('project', id, change.patch)
   return id
 }
 
 /** createProject's write, for a batch (a plan from a note, note-to-plan); `workspaceId` places a top-level one. */
-export async function planProject(input: { name: string; color?: string; icon?: string | null; parent_id?: string | null; description?: string; workspaceId?: string | null }): Promise<{ id: string; change: Change }> {
+export async function planProject(input: { name: string; color?: string; icon?: string | null; parent_id?: string | null; description?: string; workspaceId?: string | null; flow_mode?: 'area' }): Promise<{ id: string; change: Change }> {
   const id = uuid()
   const all = await liveProjects()
   const parent = input.parent_id ? all.find((p) => p.id === input.parent_id) : undefined
@@ -763,6 +763,7 @@ export async function planProject(input: { name: string; color?: string; icon?: 
     name: input.name.trim(), color: input.color ?? pickColor(), position: lastAmongProjectSiblings(all, id, parentId),
     archived: false, parent_id: parentId, created_at: Date.now(), deleted_at: null,
     ...(input.icon ? { icon: input.icon } : {}),
+    ...(input.flow_mode ? { flow_mode: input.flow_mode } : {}),
     ...(input.description ? { description: input.description } : {}),
     // A top-level project starts in the current workspace; a sub-project follows its parent (workspaces).
     ...(parentId ? {} : input.workspaceId !== undefined ? { workspace_id: input.workspaceId } : await workspaceFields()),

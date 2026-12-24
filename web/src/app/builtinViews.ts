@@ -1,6 +1,6 @@
 // The built-in views (OpenSpec change fewer-destinations, design D2): Waiting, Someday
 // and Assigned to me are lists of their own that are no longer sidebar destinations;
-// the Views page lists them and they are pinned to the Favourites group like a view.
+// the Views page lists them.
 import { useMemo } from 'react'
 import type { BuiltinViewId } from '../lib/favourites'
 import { tasksForView } from '../lib/listGroups'

@@ -144,7 +144,7 @@ It is off at first and applies to this device only, at once. To go back to the u
 
 ### On iPad
 
-On an iPad, or any window 600 pt wide or more, the app shows its own sidebar beside the lists, with the same places, favourites, projects, labels and filters, counts and folds as the page's sidebar. From 900 pt a task opens in a pane beside its list, which keeps its place and marks the open task; opening another task replaces it, and Back closes it. Below 900 pt a task slides in over the list, as on an iPhone. In a narrow Split View or Stage Manager window the sidebar shrinks to a rail of icons. Quick add opens as a sheet in the middle of the screen. With a hardware keyboard, Space completes the focused task with Undo and Delete deletes it; every other key is a [keyboard shortcut](keyboard.md) of the page.
+On an iPad, or any window 600 pt wide or more, the app shows its own sidebar beside the lists, with the same places, favourites, projects, labels and filters, counts and folds as the page's sidebar. It still has a Favourites group and lists [areas](areas.md) among the projects. From 900 pt a task opens in a pane beside its list, which keeps its place and marks the open task; opening another task replaces it, and Back closes it. Below 900 pt a task slides in over the list, as on an iPhone. In a narrow Split View or Stage Manager window the sidebar shrinks to a rail of icons. Quick add opens as a sheet in the middle of the screen. With a hardware keyboard, Space completes the focused task with Undo and Delete deletes it; every other key is a [keyboard shortcut](keyboard.md) of the page.
 
 ## Apple Watch
 

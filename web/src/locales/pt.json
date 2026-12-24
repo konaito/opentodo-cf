@@ -4136,7 +4136,7 @@
   "Save providers": "Guardar fornecedores",
   "Save senders": "Salvar remetentes",
   "Save the connection first, then test it.": "Salve a conexão primeiro e depois teste.",
-  "Save the query as a view, pinned to the sidebar": "Salvar a consulta como visualização, fixada na barra lateral",
+  "Save the query as a view": "Salvar a consulta como visualização",
   "Save the routine to see its runs.": "Guarde a rotina para ver as suas execuções.",
   "Save these recovery codes now. They will not be shown again.": "Salve estes códigos de recuperação agora. Eles não serão mostrados de novo.",
   "Save view": "Salvar visualização",
@@ -8380,5 +8380,9 @@
   "Added by {name}": "Adicionada por {name}",
   "To use agents, set access.agentClientIds in opentodo.config.json and deploy.": "Para usar agentes, defina access.agentClientIds em opentodo.config.json e implemente.",
   "Its keys stop working at once. The tasks and comments it added stay.": "As suas chaves deixam de funcionar de imediato. As tarefas e os comentários que adicionou ficam.",
-  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Um agente pode ler, adicionar, marcar como urgente e comentar. Não pode editar, concluir nem eliminar."
+  "An agent can read, add, mark urgent and comment. It cannot edit, complete or delete.": "Um agente pode ler, adicionar, marcar como urgente e comentar. Não pode editar, concluir nem eliminar.",
+  "New area": "Nova área",
+  "Area name": "Nome da área",
+  "Delete area": "Excluir área",
+  "Ongoing work, such as accounting, contracts or sales.": "Trabalho contínuo, como contabilidade, contratos ou vendas."
 }
