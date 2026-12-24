@@ -300,8 +300,8 @@ export class UserSyncDO extends DurableObject<Env> {
     return new AreaScan(this.sql).withParents(entity, ids, fields, max);
   }
 
-  async projectsBelow(id: string, max: number): Promise<string[] | null> {
-    return new AreaScan(this.sql).projectsBelow(id, max);
+  async projectsBelow(id: string, levels: number, max: number): Promise<string[] | null> {
+    return new AreaScan(this.sql).projectsBelow(id, levels, max);
   }
 
   async creationOpId(entity: string, entityId: string, device: string): Promise<string | null> {

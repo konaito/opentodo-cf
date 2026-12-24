@@ -23,6 +23,10 @@ The list of projects SHALL say of each whether it is an area. A task SHALL carry
 - **WHEN** an open task's project is archived or in the Trash
 - **THEN** the task is listed as before, and that project puts it in no area
 
+#### Scenario: Nested too deep
+- **WHEN** a project is more than 64 levels deep below an area
+- **THEN** the agent reads it and its tasks as in no area
+
 #### Scenario: Without a key
 - **WHEN** a request with `area_id` comes without an agent's key
 - **THEN** it answers 401

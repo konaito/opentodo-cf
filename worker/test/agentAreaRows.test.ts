@@ -144,3 +144,40 @@ it('looks at no more than 200 tasks of an area, and refuses one with more than 2
   await send();
   expect((await worker.call('/api/v1/agent/tasks?area_id=area', { jwt: service, key })).status).toBe(400);
 });
+
+it('stays within its rows for projects and tasks nested a thousand deep, which are in no area past 64 levels', async () => {
+  put('project', 'area', { name: 'Accounting', flow_mode: 'area', parent_id: null });
+  for (let n = 0; n < 1000; n++) {
+    put('project', `d${n}`, { name: `${n}`, flow_mode: n === 999 ? 'area' : '', parent_id: n ? `d${n - 1}` : 'area' });
+    put('task', `n${n}`, { title: 'x', priority: n === 999 ? 1 : 4, project_id: n ? null : 'area', parent_id: n ? `n${n - 1}` : null });
+  }
+  put('task', 'shallow', { title: 'x', project_id: 'd62' });
+  put('task', 'deep', { title: 'x', project_id: 'd63' });
+  await send();
+
+  const measured: Record<string, number> = {};
+  const one = async (path: string, options: object = {}) => {
+    const answer = await worker.call(`/api/v1/agent/${path}`, { jwt: service, key, ...options });
+    measured[`${path} ${JSON.stringify(options)}`] = Number(answer.headers.get('X-Rows-Read'));
+    return answer;
+  };
+  expect((await one('tasks/shallow')).json.area_id).toBe('area');
+  expect((await one('tasks/deep')).json.area_id).toBeNull();
+  expect((await one('tasks/n63')).json.area_id).toBe('area');
+  expect((await one('tasks/n64')).json.area_id).toBeNull();
+  expect((await one('tasks/n999')).json.area_id).toBeNull();
+  expect((await one('tasks?urgent=true')).json.tasks).toMatchObject([{ id: 'n999', area_id: null }]);
+  expect((await one('tasks?area_id=d999')).status).toBe(400);
+  expect((await one('tasks', { body: { title: 'x', area_id: 'd999' } })).status).toBe(400);
+  expect((await one('tasks', { body: { title: 'x', area_id: 'area', project_id: 'd999' } })).status).toBe(201);
+  const inside = (await readAll('tasks?limit=100')).found.filter(({ area_id }) => area_id === 'area').map(({ id }) => id);
+  const filtered = await readAll('tasks?limit=100&area_id=area');
+  expect(filtered.found.map(({ id }) => id).sort()).toEqual(inside.sort());
+  const projects = await readAll('projects?limit=100');
+  expect(projects.found.filter(({ kind }) => kind === 'area').map(({ id }) => id)).toEqual(['area']);
+  expect(projects.found.length).toBe(1001);
+  const tasks = await readAll('tasks?limit=100');
+  expect(new Set(tasks.found.map(({ id }) => id)).size).toBe(tasks.found.length);
+  report('a thousand levels', { list: tasks.most, filtered: filtered.most, projects: projects.most, ...measured });
+  for (const [path, rows] of Object.entries({ ...measured, list: tasks.most, filtered: filtered.most, projects: projects.most })) expect([path, rows <= MOST]).toEqual([path, true]);
+});

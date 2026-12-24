@@ -39,27 +39,40 @@ function topOfCircle(circle: AreaProject[]): string {
   }).id;
 }
 
-export function areaIndex(projects: Iterable<AreaProject>): AreaIndex {
-  const live = new Map([...projects].filter(isLive).map((project) => [project.id, project]));
-  const areas = new Map<string, string | null>();
-  for (const start of live.values()) {
+const parentIn = (projects: ReadonlyMap<string, AreaProject>, { id, parent_id }: AreaProject) => (parent_id && parent_id !== id ? projects.get(parent_id) : undefined);
+
+function topsOfCircles(projects: ReadonlyMap<string, AreaProject>): Set<string> {
+  const settled = new Set<string>();
+  const tops = new Set<string>();
+  for (const start of projects.values()) {
     const path = new Map<string, AreaProject>();
     let at: AreaProject | undefined = start;
-    while (at && !areas.has(at.id) && !path.has(at.id)) {
+    while (at && !settled.has(at.id) && !path.has(at.id)) {
       path.set(at.id, at);
-      at = at.parent_id && at.parent_id !== at.id ? live.get(at.parent_id) : undefined;
+      at = parentIn(projects, at);
     }
-    const chain = [...path.values()];
-    let area: string | null;
-    if (at && areas.has(at.id)) {
-      area = areas.get(at.id)!;
-    } else {
-      const top = at ? topOfCircle(chain.slice(chain.indexOf(at))) : chain[chain.length - 1].id;
-      area = live.get(top)!.flow_mode === 'area' ? top : null;
+    if (at && path.has(at.id)) {
+      const chain = [...path.values()];
+      tops.add(topOfCircle(chain.slice(chain.indexOf(at))));
     }
-    for (const { id } of chain) areas.set(id, area);
+    for (const id of path.keys()) settled.add(id);
   }
-  return areas;
+  return tops;
+}
+
+export function areaIndex(projects: Iterable<AreaProject>): AreaIndex {
+  const live = new Map([...projects].filter(isLive).map((project) => [project.id, project]));
+  const tops = topsOfCircles(live);
+  const areaOf = (project: AreaProject): string | null => {
+    let at = project;
+    for (let level = 1; level <= MAX_DEPTH; level++) {
+      const parent = tops.has(at.id) ? undefined : parentIn(live, at);
+      if (!parent) return at.flow_mode === 'area' ? at.id : null;
+      at = parent;
+    }
+    return null;
+  };
+  return new Map([...live].map(([id, project]) => [id, areaOf(project)]));
 }
 
 export const isArea = (id: string | null | undefined, index: AreaIndex): id is string => !!id && index.get(id) === id;

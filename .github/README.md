@@ -235,7 +235,8 @@ agent tasks/<TASK_ID>/comments -d '{"body":"The disk is 91% full."}'
 
 - A list looks at up to 200 tasks in one request. A page can be short or empty and still have a `next`: ask again with `?cursor=<next>` until `next` is `null`
 - `area_id` of a task is the [area](../docs/areas.md) it is in, or `null`: the one its project is or is below, else the one it was given. A subtask is in the area of its parent. `project_id` is the stored value, which for a task that is only in an area is the area
-- `?area_id=` lists every open task whose `area_id` it is, each once. With `?project_id=` too, a task must match both. An ID that is no area gives 400
+- `?area_id=` lists every open task whose `area_id` it is, each once. With `?project_id=` too, a task must match both. An ID that is no area gives 400, and so does an area with more than 200 projects, archived ones included, below it: use `project_id`
+- A project nested more than 64 levels deep is in no area here, though the app shows its area
 - A new task with `area_id` alone is in the area only, and with `project_id` in both. An ID that is no area gives 400, and so does a `project_id` that is, or is below, another area
 - Tasks of a project that is archived or in the Trash are listed too, as long as they are open. Such a project puts no task in an area, so a task that is only in an archived area has `area_id` `null`
 - Send an `Idempotency-Key` when you add something. The same key and content return what was made the first time, so a retry adds nothing twice. The same key with other content is refused with 409

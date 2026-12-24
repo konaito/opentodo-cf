@@ -10,7 +10,8 @@ One walk per scope (the person's own, then each shared project): the tasks whose
 
 - At most 200 tasks looked at, subtasks and completed parents included.
 - At most 200 parents and 200 projects looked up to tell the area. A page that would need more ends early with a `next`; an area is never guessed.
-- At most 200 projects below one project of the area. Past that `area_id` answers 400 and `project_id` still works.
+- A project nested more than 64 levels deep reads as in no area, as the Go server stops there too (`internal/sync/partition.go`). The app has no such bound, so it still shows the area. Rejected: climbing without a bound, where one deep chain reads past every other limit.
+- At most 200 projects, archived ones included, below one project of the area. Past that `area_id` answers 400 and `project_id` still works.
 
 ## D4. Refusing instead of dropping
 

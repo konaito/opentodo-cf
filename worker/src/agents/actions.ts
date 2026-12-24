@@ -160,8 +160,8 @@ export class AgentActions {
     const shared = await this.sharedProjects();
     const personal = getUserSyncStub(this.ownerId);
     const below = async (id: string) => {
-      const projects = await personal.projectsBelow(id, PROJECTS_BELOW_AN_AREA);
-      if (!projects) throw new InputError(`area_id: more than ${PROJECTS_BELOW_AN_AREA} projects are below one project of this area; use project_id`);
+      const projects = await personal.projectsBelow(id, MAX_DEPTH - 1 - areas.levelsBetween(id, areaId), PROJECTS_BELOW_AN_AREA);
+      if (!projects) throw new InputError(`area_id: more than ${PROJECTS_BELOW_AN_AREA} projects, archived ones included, are below one project of this area; use project_id`);
       return projects;
     };
     const isBelowScope = (scope: string) => scope.endsWith(BELOW);

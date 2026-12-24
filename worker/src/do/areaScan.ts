@@ -2,6 +2,7 @@ import type { JsonObject } from '../types.ts';
 import { isSet, materializeEntity } from './scopeStorage.ts';
 
 const MAX_NESTING = 64;
+export const MAX_CLIMB = MAX_NESTING + 1;
 const FROM_NEWEST = Number.MAX_SAFE_INTEGER;
 const PLACE = ['project_id', 'area_id', 'parent_id', 'deleted_at'];
 export const AREA_LEG = '~';
@@ -127,20 +128,25 @@ export class AreaScan {
     const looked = new Map<string, Looked>();
     for (const start of ids) {
       let id: unknown = start;
-      while (typeof id === 'string' && !looked.has(id)) {
-        if (looked.size === max) return [...looked.values()];
-        const picked = this.pick(entity, id, [...fields, 'parent_id']);
-        looked.set(id, picked ? { id, ...picked } : { id, doc: null });
-        id = picked && !isGone(picked.doc) ? picked.doc.parent_id : null;
+      for (let level = 0; level < MAX_CLIMB && typeof id === 'string'; level++) {
+        let row = looked.get(id);
+        if (!row) {
+          if (looked.size === max) return [...looked.values()];
+          const picked = this.pick(entity, id, [...fields, 'parent_id']);
+          row = picked ? { id, ...picked } : { id, doc: null };
+          looked.set(id, row);
+        }
+        id = row.doc && !isGone(row.doc) ? row.doc.parent_id : null;
       }
     }
     return [...looked.values()];
   }
 
-  projectsBelow(id: string, max: number): string[] | null {
+  projectsBelow(id: string, levels: number, max: number): string[] | null {
     const looked = new Set([id]);
-    const live = [id];
-    for (const parent of live) {
+    const live = new Map([[id, 0]]);
+    for (const [parent, level] of live) {
+      if (level === levels) break;
       const rows = this.sql
         .exec(`SELECT entity_id FROM scope_fields WHERE entity = 'project' AND field = 'parent_id' AND value = ? LIMIT ?`, JSON.stringify(parent), max + 1)
         .toArray() as Array<{ entity_id: string }>;
@@ -149,10 +155,10 @@ export class AreaScan {
         if (looked.size > max) return null;
         looked.add(entity_id);
         const project = this.pick('project', entity_id, ['deleted_at', 'archived']);
-        if (project && !isGone(project.doc)) live.push(entity_id);
+        if (project && !isGone(project.doc)) live.set(entity_id, level + 1);
       }
     }
-    return live.slice(1);
+    return [...live.keys()].slice(1);
   }
 
   private pick(entity: string, id: string, fields: string[]): { doc: JsonObject; clock?: ScopedClock } | null {

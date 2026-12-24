@@ -1,4 +1,4 @@
-import type { Looked } from '../do/areaScan.ts';
+import { type Looked, MAX_CLIMB } from '../do/areaScan.ts';
 import type { JsonObject } from '../types.ts';
 import type { getUserSyncStub, getProjectScopeStub } from '../sync/coordinator.ts';
 import { type AreaIndex, areaIndex, areaOfTask, type AreaProject, type AreaTask, isLive } from './taskArea.ts';
@@ -18,7 +18,7 @@ class Lineage {
   private firstUnknown(id: Id): string | null {
     const passed = new Set<string>();
     let at = id;
-    while (at && !passed.has(at)) {
+    while (at && !passed.has(at) && passed.size < MAX_CLIMB) {
       passed.add(at);
       const row = this.rows.get(at);
       if (!row) return at;
@@ -84,6 +84,12 @@ export class AreaReader {
     ]);
     return [...personal.filter(({ id }) => !this.shared.has(id)), ...ofShared.flat()];
   };
+
+  levelsBetween(id: string, area: string): number {
+    let levels = 0;
+    for (let at: Id = id; at && at !== area && levels < MAX_CLIMB; levels++) at = this.projects.rows.get(at)?.doc?.parent_id as Id;
+    return levels;
+  }
 
   loadProjects(ids: Id[], isBounded = false): Promise<void> {
     return this.projects.load(ids, this.askProjects, isBounded);
