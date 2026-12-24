@@ -726,7 +726,12 @@ task_areas_at() {
   themed "t$w-2-project"
 
   go_to "/project/$sales" "li[data-task-id=\"$quote\"]"
-  ab click "li[data-task-id=\"$quote\"] [data-row-title]" >/dev/null 2>>"$log"
+  if [[ $w == 390 ]]; then
+    ab click "li[data-task-id=\"$quote\"] [data-row-title]" >/dev/null 2>>"$log"
+  else
+    ab hover "li[data-task-id=\"$quote\"]" >/dev/null 2>>"$log"
+    ab click "li[data-task-id=\"$quote\"] [data-row-action=edit]" >/dev/null 2>>"$log"
+  fi
   ab wait "$title_field" --timeout 10000 >/dev/null 2>>"$log"
   ab focus "$title_field" >/dev/null 2>>"$log"
   ab press Meta+a >/dev/null 2>>"$log"
