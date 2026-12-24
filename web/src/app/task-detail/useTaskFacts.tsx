@@ -98,9 +98,11 @@ export function useTaskFacts(props: PropertiesProps) {
     { id: 'location', label: t('Location'), icon: 'map-pin', value: text('location'), empty: t('Add a place'), onlySet: !locationsOn },
   ]
   const where: Fact[] = [
+    { id: 'area', label: t('Area'), icon: 'layers', empty: t('Choose an area'), fixed: m.followsParent, onlySet: !m.offerArea,
+      value: m.area ? <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 align-bottom"><ProjectMark project={m.area} /><span className="min-w-0 truncate">{m.area.name}</span></span> : null },
     // A task outside the Inbox without a project has none (inbox-means-unplaced): Add offers it, it is not a row.
     { id: 'project', label: t('Project'), icon: 'folder', empty: t('Choose a project'),
-      value: !task.project_id && text('project') === t('No project') ? null
+      value: m.onlyInArea || (!task.project_id && text('project') === t('No project')) ? null
         : <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 align-bottom">{m.project && <ProjectMark project={m.project} />}<span className="min-w-0 truncate">{text('project')}</span></span> },
     ...(m.offerSection || m.shownSection ? [{ id: 'section', label: t('Section'), icon: 'kanban' as const, value: text('section'), empty: t('No section') }] : []),
     { id: 'parent', label: t('Parent task'), icon: 'corner-down-right', value: task.parent_id ? (props.parent?.title || t('Untitled')) : null, empty: t('Set a parent task') },

@@ -81,6 +81,19 @@ export function inListOf(projectId: string, index: AreaIndex, parentOf: AreaPare
   return (task) => task.project_id === projectId || ((!task.project_id || index.has(task.project_id)) && linkedArea(task, index, parentOf) === projectId)
 }
 
+/** How many tasks, subtasks counted with their parent, leave the area they are linked to when the projects change from `before` to `after`. */
+export function leavingAreas(tasks: readonly (AreaTask & { id: string })[], before: AreaIndex, after: AreaIndex): number {
+  const parentOf = parentsIn(tasks)
+  const leaves = (task: AreaTask) => {
+    const area = linkedArea(task, before, parentOf)
+    return area !== null && areaOfTask(task, after, parentOf) !== area
+  }
+  return tasks.filter((task) => {
+    const parent = task.parent_id ? parentOf(task.parent_id) : undefined
+    return !task.deleted_at && leaves(task) && !(parent && !parent.deleted_at && leaves(parent))
+  }).length
+}
+
 /** Where else a row of a project's list is: the project of a task linked to the area on screen, the area of a project's task. */
 export function otherPlace(task: AreaTask, page: string, index: AreaIndex, parentOf: AreaParentOf): string | null {
   const area = linkedArea(task, index, parentOf)

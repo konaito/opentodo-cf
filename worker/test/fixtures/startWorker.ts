@@ -27,21 +27,27 @@ export interface Answer {
 
 export type ExtraFields = Record<string, Record<string, string>>;
 
-const schemaWith = (fields: ExtraFields): esbuild.Plugin => ({
-  name: 'schema-with-fields',
+const patchedSchema = (code: string): esbuild.Plugin => ({
+  name: 'patched-schema',
   setup(build) {
     build.onLoad({ filter: /generatedSchema\.ts$/ }, ({ path: file }) => ({
       loader: 'ts',
-      contents: `${readFileSync(file, 'utf8')}
-for (const [entity, fields] of Object.entries(${JSON.stringify(fields)} as Record<string, Record<string, FieldShape>>)) {
-  SCHEMA_ENTITIES[entity] = { ...SCHEMA_ENTITIES[entity], ...fields };
-}
-`,
+      contents: `${readFileSync(file, 'utf8')}\n${code}\n`,
     }));
   },
 });
 
-export async function startWorker(name: string, bindings: Record<string, string> = {}) {
+const schemaWith = (fields: ExtraFields) =>
+  patchedSchema(`for (const [entity, fields] of Object.entries(${JSON.stringify(fields)} as Record<string, Record<string, FieldShape>>)) {
+  SCHEMA_ENTITIES[entity] = { ...SCHEMA_ENTITIES[entity], ...fields };
+}`);
+
+const schemaWithout = (fields: Record<string, string[]>) =>
+  patchedSchema(`for (const [entity, names] of Object.entries(${JSON.stringify(fields)})) {
+  SCHEMA_ENTITIES[entity] = Object.fromEntries(Object.entries(SCHEMA_ENTITIES[entity]).filter(([name]) => !names.includes(name)));
+}`);
+
+export async function startWorker(name: string, bindings: Record<string, string> = {}, olderWithout?: Record<string, string[]>) {
   const tmpDir = path.join(root, `worker/.cloudflare/test-${name}-tmp`);
   rmSync(tmpDir, { recursive: true, force: true });
   const assetsDir = path.join(tmpDir, 'assets');
@@ -59,7 +65,7 @@ export async function startWorker(name: string, bindings: Record<string, string>
       external: ['cloudflare:*'],
       plugins,
     });
-  await bundle(bundleFile);
+  await bundle(bundleFile, olderWithout ? [schemaWithout(olderWithout)] : []);
 
   const { publicKey, privateKey } = await generateKeyPair('RS256');
   const jwksBody = JSON.stringify({ keys: [{ ...(await exportJWK(publicKey)), kid: 'test-key-1', alg: 'RS256', use: 'sig' }] });

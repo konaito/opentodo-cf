@@ -2,7 +2,7 @@
 // task-list-presentation "Completion feedback", "Single-action undo"): the list,
 // the panel and the calendar call these instead of the plain ops, so every
 // complete, delete, move, date change and park shows the same toast.
-import { assigneeUndoable, calendarEditUndoable, completeUndoable, deadlineUndoable, doOnUndoable, dueUndoable, estimateUndoable, moveTaskByUndoable, moveTaskUndoable, moveToNewProjectUndoable, moveUndoable, parkUndoable, rescheduleUndoable, sectionMoveUndoable, spanUndoable, trashUndoable, type UndoableResult } from '../lib/undoActions'
+import { areaUndoable, assigneeUndoable, calendarEditUndoable, completeUndoable, deadlineUndoable, doOnUndoable, dueUndoable, estimateUndoable, moveTaskByUndoable, moveTaskUndoable, moveToNewProjectUndoable, moveUndoable, parkUndoable, rescheduleUndoable, sectionMoveUndoable, spanUndoable, trashUndoable, type UndoableResult } from '../lib/undoActions'
 import type { Step, TaskTarget } from '../lib/move'
 import type { DoOnChoice } from '../lib/dayParts'
 import type { Task } from '../lib/types'
@@ -56,6 +56,13 @@ export async function moveWithUndo(id: string, projectId: string | null, targetN
   if (r.entry) showUndoToast(r.label, r.entry.id)
   // A repeating task already without a project keeps its date; the toast says so (inbox-drop-unplaces D2).
   else if (r.label) showActionToast(r.label)
+  return r.newId
+}
+
+/** The area of one task, or none; returns the id to follow, as moveWithUndo does. */
+export async function areaWithUndo(id: string, areaId: string | null, areaName: string): Promise<string> {
+  const r = await withListTransition(1, () => areaUndoable(id, areaId, areaName))
+  if (r.entry) showUndoToast(r.label, r.entry.id)
   return r.newId
 }
 
