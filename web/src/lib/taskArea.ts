@@ -1,0 +1,73 @@
+// Which area a task belongs to (OpenSpec change task-areas, D2 and D3): the one place that reads
+// and writes the pair project_id and area_id. The worker's agent routes keep the same rules;
+// both read web/src/lib/taskArea.vectors.json.
+import { projectFlowOf } from './flow'
+import { buildTree } from './tree'
+import type { Project, Task } from './types'
+
+export type AreaProject = Pick<Project, 'id' | 'parent_id' | 'flow_mode' | 'archived' | 'deleted_at'> & Partial<Pick<Project, 'position' | '_clock'>>
+export type AreaFields = Pick<Task, 'project_id' | 'area_id'>
+export type AreaTask = AreaFields & { parent_id?: string | null }
+export type AreaParentOf = (id: string) => AreaTask | undefined
+/** What a task's two fields say: the project (a project below an area included) and the area. */
+export interface Placement { project: string | null; area: string | null }
+
+const MAX_DEPTH = 64
+
+/** The area each live project is in: its own id for an area, that of the area above it, or null on the projects' side. */
+export type AreaIndex = ReadonlyMap<string, string | null>
+
+export function areaIndex(projects: Iterable<AreaProject>): AreaIndex {
+  const { roots } = buildTree([...projects].filter((p) => !p.deleted_at && !p.archived))
+  const out = new Map<string, string | null>()
+  for (const root of roots) {
+    const area = projectFlowOf(root.item) === 'area' ? root.id : null
+    const nodes = [root]
+    for (let n = nodes.pop(); n; n = nodes.pop()) {
+      out.set(n.id, area)
+      nodes.push(...n.children)
+    }
+  }
+  return out
+}
+
+const isAreaId = (id: string | null | undefined, index: AreaIndex): id is string => !!id && index.get(id) === id
+
+/** A top-level task's place. */
+export function placementOf(task: AreaFields, index: AreaIndex): Placement {
+  const project = task.project_id ?? null
+  const above = project === null ? null : index.get(project) ?? null
+  if (above) return { project: project === above ? null : project, area: above }
+  return { project, area: isAreaId(task.area_id, index) ? task.area_id : null }
+}
+
+/** The area a task is in, or null; a subtask is in its parent's. */
+export function areaOfTask(task: AreaTask, index: AreaIndex, parentOf: AreaParentOf): string | null {
+  let top = task
+  for (let depth = 0; depth < MAX_DEPTH; depth++) {
+    const above = top.project_id ? index.get(top.project_id) : null
+    if (above) return above
+    const parent = top.parent_id ? parentOf(top.parent_id) : undefined
+    if (!parent) return placementOf(top, index).area
+    top = parent
+  }
+  return null
+}
+
+/** The two fields of a place: a task that is only in an area holds it in project_id. */
+export function placementFields({ project, area }: Placement): { project_id: string | null; area_id: string | null } {
+  return project ? { project_id: project, area_id: area } : { project_id: area, area_id: null }
+}
+
+/** Choosing an area, or none: a task of a project stays in it; one below an area leaves that area's projects. */
+export function withArea(task: AreaFields, area: string | null, index: AreaIndex) {
+  const now = placementOf(task, index)
+  const keeps = now.project !== null && !index.get(now.project)
+  return placementFields({ project: keeps ? now.project : null, area })
+}
+
+/** Choosing a project, or none: the task stays in its area, unless the project is an area or below another one. */
+export function withProject(task: AreaFields, project: string | null, index: AreaIndex) {
+  if (project && index.get(project)) return { project_id: project, area_id: null }
+  return placementFields({ project, area: placementOf(task, index).area })
+}

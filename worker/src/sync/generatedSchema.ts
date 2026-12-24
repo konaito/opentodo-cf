@@ -291,6 +291,7 @@ export const SCHEMA_ENTITIES: Record<string, Record<string, FieldShape>> = {
   },
   "task": {
     "agent_name": "string",
+    "area_id": "string|null",
     "assignee_id": "string|null",
     "billable": "boolean",
     "billing_text": "string",

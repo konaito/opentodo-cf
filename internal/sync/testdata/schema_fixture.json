@@ -278,6 +278,7 @@
     ],
     "task": [
       "agent_name",
+      "area_id",
       "assignee_id",
       "billable",
       "billing_text",

@@ -127,6 +127,12 @@ var Schema = map[string]map[string]Field{
 		// writing it. A scheduling field like start: plaintext, not content;
 		// additive.
 		"sector": {Kind: kSector, Default: `""`},
+		// The area a task of a project also belongs to, or null (OpenSpec change
+		// task-areas): the id of a top-level project with the flow Area. Ignored
+		// while project_id is that of an area or a project below one, and on a
+		// subtask, which follows its parent; an id that is no area reads as null
+		// and is kept. Not content; additive.
+		"area_id": {Kind: kNullableString, Default: `null`},
 		// How the task's own subtasks flow (OpenSpec change subtask-flow, GitHub
 		// issue 1046): "sequential" offers its open subtasks one at a time in list
 		// order; empty, "parallel", missing or unknown read as parallel, as on a

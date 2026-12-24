@@ -1,0 +1,59 @@
+{
+  "projects": [
+    {"id": "area", "parent_id": null, "flow_mode": "area", "archived": false, "deleted_at": null},
+    {"id": "area-sub", "parent_id": "area", "flow_mode": "", "archived": false, "deleted_at": null},
+    {"id": "area-sub-sub", "parent_id": "area-sub", "flow_mode": "", "archived": false, "deleted_at": null},
+    {"id": "area2", "parent_id": null, "flow_mode": "area", "archived": false, "deleted_at": null},
+    {"id": "project", "parent_id": null, "flow_mode": "", "archived": false, "deleted_at": null},
+    {"id": "project2", "parent_id": null, "flow_mode": "sequential", "archived": false, "deleted_at": null},
+    {"id": "project-sub-area", "parent_id": "project", "flow_mode": "area", "archived": false, "deleted_at": null},
+    {"id": "area-deleted", "parent_id": null, "flow_mode": "area", "archived": false, "deleted_at": 1760000000000},
+    {"id": "area-archived", "parent_id": null, "flow_mode": "area", "archived": true, "deleted_at": null},
+    {"id": "area-orphan", "parent_id": "area-archived", "flow_mode": "area", "archived": false, "deleted_at": null}
+  ],
+  "read": [
+    {"name": "nowhere", "task": {"project_id": null, "area_id": null}, "project": null, "area": null},
+    {"name": "only in an area", "task": {"project_id": "area", "area_id": null}, "project": null, "area": "area"},
+    {"name": "only in a project", "task": {"project_id": "project", "area_id": null}, "project": "project", "area": null},
+    {"name": "in both", "task": {"project_id": "project", "area_id": "area"}, "project": "project", "area": "area"},
+    {"name": "no project and an area, as two devices can leave it", "task": {"project_id": null, "area_id": "area"}, "project": null, "area": "area"},
+    {"name": "a row stored before the field", "task": {"project_id": "project"}, "project": "project", "area": null},
+    {"name": "a project below an area", "task": {"project_id": "area-sub-sub", "area_id": null}, "project": "area-sub-sub", "area": "area"},
+    {"name": "in an area, area_id is not read", "task": {"project_id": "area", "area_id": "area2"}, "project": null, "area": "area"},
+    {"name": "below an area, area_id is not read", "task": {"project_id": "area-sub", "area_id": "area2"}, "project": "area-sub", "area": "area"},
+    {"name": "area_id names nothing", "task": {"project_id": "project", "area_id": "missing"}, "project": "project", "area": null},
+    {"name": "area_id names a project", "task": {"project_id": "project", "area_id": "project2"}, "project": "project", "area": null},
+    {"name": "area_id names a project below an area", "task": {"project_id": "project", "area_id": "area-sub"}, "project": "project", "area": null},
+    {"name": "area_id names a sub-project with the flow Area", "task": {"project_id": "project", "area_id": "project-sub-area"}, "project": "project", "area": null},
+    {"name": "area_id names a deleted area", "task": {"project_id": "project", "area_id": "area-deleted"}, "project": "project", "area": null},
+    {"name": "area_id names an archived area", "task": {"project_id": "project", "area_id": "area-archived"}, "project": "project", "area": null},
+    {"name": "an area whose parent is archived is at the top level", "task": {"project_id": "project", "area_id": "area-orphan"}, "project": "project", "area": "area-orphan"}
+  ],
+  "subtasks": [
+    {"name": "follows a parent in both", "tasks": {"t": {"project_id": "project", "parent_id": "p"}, "p": {"project_id": "project", "area_id": "area"}}, "area": "area"},
+    {"name": "its own area_id is not read", "tasks": {"t": {"project_id": "project", "area_id": "area2", "parent_id": "p"}, "p": {"project_id": "project", "area_id": null}}, "area": null},
+    {"name": "two levels down", "tasks": {"t": {"project_id": "project", "parent_id": "p"}, "p": {"project_id": "project", "area_id": "area2", "parent_id": "g"}, "g": {"project_id": "project", "area_id": "area"}}, "area": "area"},
+    {"name": "in an area with its parent", "tasks": {"t": {"project_id": "area", "parent_id": "p"}, "p": {"project_id": "area"}}, "area": "area"},
+    {"name": "a parent that is not there", "tasks": {"t": {"project_id": "project", "area_id": "area", "parent_id": "gone"}}, "area": "area"},
+    {"name": "parents in a circle", "tasks": {"t": {"project_id": "project", "area_id": "area", "parent_id": "p"}, "p": {"project_id": "project", "area_id": "area", "parent_id": "t"}}, "area": null}
+  ],
+  "choose_area": [
+    {"name": "from nowhere", "task": {"project_id": null, "area_id": null}, "choose": "area", "write": {"project_id": "area", "area_id": null}},
+    {"name": "a task of a project stays in it", "task": {"project_id": "project", "area_id": null}, "choose": "area", "write": {"project_id": "project", "area_id": "area"}},
+    {"name": "another area", "task": {"project_id": "project", "area_id": "area"}, "choose": "area2", "write": {"project_id": "project", "area_id": "area2"}},
+    {"name": "none keeps the project", "task": {"project_id": "project", "area_id": "area"}, "choose": null, "write": {"project_id": "project", "area_id": null}},
+    {"name": "another area for a task only in one", "task": {"project_id": "area", "area_id": null}, "choose": "area2", "write": {"project_id": "area2", "area_id": null}},
+    {"name": "none for a task only in one", "task": {"project_id": "area", "area_id": null}, "choose": null, "write": {"project_id": null, "area_id": null}},
+    {"name": "from a project below an area", "task": {"project_id": "area-sub", "area_id": null}, "choose": "area2", "write": {"project_id": "area2", "area_id": null}}
+  ],
+  "choose_project": [
+    {"name": "from nowhere", "task": {"project_id": null, "area_id": null}, "choose": "project", "write": {"project_id": "project", "area_id": null}},
+    {"name": "a task only in an area stays in it", "task": {"project_id": "area", "area_id": null}, "choose": "project", "write": {"project_id": "project", "area_id": "area"}},
+    {"name": "from a project below an area", "task": {"project_id": "area-sub", "area_id": null}, "choose": "project", "write": {"project_id": "project", "area_id": "area"}},
+    {"name": "another project keeps the area", "task": {"project_id": "project", "area_id": "area"}, "choose": "project2", "write": {"project_id": "project2", "area_id": "area"}},
+    {"name": "none leaves the task in its area", "task": {"project_id": "project", "area_id": "area"}, "choose": null, "write": {"project_id": "area", "area_id": null}},
+    {"name": "none without an area", "task": {"project_id": "project", "area_id": null}, "choose": null, "write": {"project_id": null, "area_id": null}},
+    {"name": "a project below another area", "task": {"project_id": "project", "area_id": "area"}, "choose": "area-sub", "write": {"project_id": "area-sub", "area_id": null}},
+    {"name": "an area as the project", "task": {"project_id": "project", "area_id": "area"}, "choose": "area2", "write": {"project_id": "area2", "area_id": null}}
+  ]
+}
