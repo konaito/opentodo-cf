@@ -195,6 +195,8 @@ export class AgentActions {
     const mayBeArea = (project: JsonObject) => project.flow_mode === 'area';
     return this.scanNames('project', ['', ...(await this.sharedProjects())], page, ['deleted_at', 'archived'], async (projects) => {
       await areas.loadProjects(projects.filter(mayBeArea).map((project) => project.id as string), true);
+      const first = projects.find(mayBeArea);
+      if (first && !areas.knowsProject(first.id as string)) await areas.loadProjects([first.id as string]);
       const firstUnknown = projects.findIndex((project) => mayBeArea(project) && !areas.knowsProject(project.id as string));
       const known = firstUnknown === -1 ? projects : projects.slice(0, firstUnknown);
       return known.map((project) => ({ kind: isArea(project.id as string, areas.index) ? 'area' : 'project' }));
