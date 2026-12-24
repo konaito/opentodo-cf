@@ -26,7 +26,7 @@ import { t } from './i18n'
 import { uuid } from './ids'
 import { lineageRows } from './lineageRows'
 import { groupBy } from './collections'
-import { areaIndex, areaOfTask, movedArea, reparentedArea, type AreaIndex } from './taskArea'
+import { areaIndex, areaOfTask, leavingAreas, movedArea, reparentedArea, type AreaIndex } from './taskArea'
 import { keepProjectWorkspace, keepWorkspaceFor, workspaceFields, type KeepWorkspace } from './workspaces'
 import { resettable } from './moduleState'
 import type { AppendRow } from './noteAppends'
@@ -1034,6 +1034,13 @@ export async function createSubtask(parentId: string, title: string): Promise<st
 
 /** Which area each project of this device is in (lib/taskArea). */
 export const readAreaIndex = async (): Promise<AreaIndex> => areaIndex(await db.projects.toArray())
+
+/** How many tasks a project's new flow takes out of the area they are linked to (lib/taskArea). */
+export async function tasksLeavingAreas(id: string, flow: string): Promise<number> {
+  const projects = await db.projects.toArray()
+  const after = projects.map((p) => (p.id === id ? { ...p, flow_mode: flow } : p))
+  return leavingAreas(await liveTasks(), areaIndex(projects), areaIndex(after))
+}
 
 const parentIn = (all: readonly Task[]) => (id: string) => all.find((tk) => tk.id === id)
 

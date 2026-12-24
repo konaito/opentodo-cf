@@ -62,7 +62,7 @@ export function TaskActionsMenu({ m, page, readOnly, onOpen, step }: { m: TaskDe
       {habits && !readOnly && !done && !task.deleted_at && !task.habit && !task.series_id && (
         <MenuItem label={t('Make it a habit')} icon="leaf" onSelect={() => openHabitForm({ taskId: task.id })} data-make-habit />
       )}
-      {!readOnly && <MenuItem label={t('Duplicate')} icon="copy" shortcut={keysOf('list.duplicate')} onSelect={() => void duplicateTask(task.id).then((id) => onOpen?.(id))} />}
+      {!readOnly && <MenuItem data-action="duplicate" label={t('Duplicate')} icon="copy" shortcut={keysOf('list.duplicate')} onSelect={() => void duplicateTask(task.id).then((id) => onOpen?.(id))} />}
       {/* The phone page's Attach chip holds both (phone-ease D6). */}
       {!readOnly && !step && <MenuItem label={t('Attach')} icon="paperclip" description={t('Or paste or drop files on the task')} onSelect={() => requestAttach(task.id)} />}
       {!readOnly && !step && <MenuItem label={t('Add a link…')} icon="link" onSelect={() => requestAttach(task.id, 'link')} />}

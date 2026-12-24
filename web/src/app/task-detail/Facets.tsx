@@ -239,7 +239,7 @@ export function PartEditor({ id, props, m, anchor, segment, onSegment, onClose }
       return frame('layers', t('Area'), (
         <ComboboxPanel<PickerItem> label={t('Area')} placeholder={t('Find an area…')} source={m.areaItems}
           getKey={itemKey} getLabel={itemLabel} pinned={[NONE_KEY]} selected={[m.area?.id ?? NONE_KEY]} rankContext="task.area"
-          renderLeading={(i) => i.project && <ProjectMark project={i.project} />}
+          renderLeading={(i) => (i.project ? <ProjectMark project={i.project} /> : <Icon name="layers" className="text-faint" />)}
           onPick={async (i) => { await m.chooseArea(i).catch(reportActionError); onClose() }} onClose={onClose} />
       ))
     case 'section':

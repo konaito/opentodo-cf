@@ -8,7 +8,7 @@ description: Drive OpenTodo's Cloudflare Workers edition (your deployment behind
 One entry point drives everything:
 
 ```bash
-.claude/skills/verify-opentodo-cf/scripts/verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent|areas|agents|screens]
+.claude/skills/verify-opentodo-cf/scripts/verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent|areas|task-areas|agents|screens]
 ```
 
 Exit code `0` means every check passed, `1` a check failed, `2` the run could not start (launch or doctor failed). Every run writes its evidence to `artifacts/verify/<YYYYMMDD-HHMMSS>-<target>/` in the main checkout (gitignored). The script prints `PASS`/`FAIL` lines and ends with a `summary:` line and the evidence path.
@@ -100,6 +100,19 @@ Every check of M2 to M10 also fails when the service token appears in the answer
 | A8 | offline reload | both groups |
 | A9, A9-areas, A9-drawer | ten projects and six areas at 390 px | two sections and the four tabs; one tap on `[data-to-areas]` shows all six; the drawer has the same order |
 
+`task-areas` (local only) puts tasks in a project and in an area, once at 1280 px and once at 390 px (`T1280-…`, `T390-…`), each with its own project and area:
+
+| ID | What | Pass |
+| --- | --- | --- |
+| T…-1 | an area chosen in a task's details | rows `[data-fact]` are `area`, `project`; the server has both ids |
+| T…-2, -2-count, -2-project | the area's page, its count, the project's page | three tasks, the two of the project naming it; the count is 3; the project names the area |
+| T…-3 | a new title written from the area's page | the project's page shows it, and there is one such task |
+| T…-4, -4-area | No area | the task stays in its project and leaves the area's list |
+| T…-5 | Duplicate | both tasks have both ids |
+| T…-6, -6-count | a repeating task completed on the area's page | the record and the next one have both ids; the count is 4 |
+| T…-7, -7-project | the area deleted | the project's tasks stay, name no area and keep `area_id` |
+| T…-8, -8-area | the area restored from the Trash | its own task and those of the project are listed |
+
 `agents` (local only) starts dev.mjs with `AGENT_CLIENT_IDS=verify-agent.access`; a request that carries `CF-Access-Client-Id` gets the JWT of a service token instead of the person's:
 
 | ID | What | Pass |
@@ -142,6 +155,7 @@ Each run directory holds:
 - `state-after-login.json`, `prefs-before.json` (first_run/welcome before the run and the account's live tasks), `service-worker.json` (registration, trust record summary, probe);
 - `dev-server.log` for `local`;
 - for `urgent`: `u1-empty.png`, `u2-1280.png`, `u4-390.png`, `u7-offline.png` and one `U*.json` per check;
+- for `task-areas`: `t1280-*.png` and `t390-*.png`, light and `-dark`, and one `T*.json` per check;
 - for `areas`: `a1-empty.png` to `a9-390-drawer.png` and one `A*.json` per check;
 - for `agents`: `g2-*.png` to `g8-delete.png` and one `G*.json` per screen check;
 - for `my-turn`: `m2-empty.png` to `m10-full.png` and one `M*.json` per check.
@@ -166,7 +180,7 @@ What stays behind on purpose: on `prod`, each run adds ops to `OTCF_EMAIL`'s op 
 
 - `scripts/verify.sh <prod|local> [all|doctor|edge|browser]`: the whole run, above.
 - `scripts/otp.sh <since-epoch-seconds> [timeout-seconds]`: prints the 6-digit Access code for `OTCF_HOST` that `OTCF_EMAIL`'s Gmail received at or after `<since>` (read-only `gog`, polls every 5 s, exit 4 on timeout). stdout is only the code; capture it in a variable and never echo it. `OTCF_MAIL_ACCOUNT` and `OTCF_HOST` override the account (default `OTCF_EMAIL`) and host (`verify.sh` sets it from `domain`).
-- `scripts/js/*.js`: page-side bodies (`state`, `prefs`, `find-task`, `urgent`, `areas`, `agents`, `screens`, `leave`, `sw`, `delete-tasks`, `restore-prefs`); `verify.sh`'s `page` function shows how to run one by hand against a session.
+- `scripts/js/*.js`: page-side bodies (`state`, `prefs`, `find-task`, `urgent`, `areas`, `task-areas`, `agents`, `screens`, `leave`, `sw`, `delete-tasks`, `restore-prefs`); `verify.sh`'s `page` function shows how to run one by hand against a session.
 - `OTCF_ARTIFACTS=<dir>` moves the evidence root.
 
 To keep the map honest as the app changes, use `/pstack:maintain-verification-skill`.

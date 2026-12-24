@@ -189,6 +189,20 @@ function useIncludeSubProjects(route: ListRoute, projects: readonly Project[], s
   return { layout, prefsRow, offered, on, scope, areaMap, areas, listId: (projectId ?? ('id' in route ? route.id : '')) + (on ? `+${ids}` : '') }
 }
 
+/** A project's completed tasks by section, for the sections that hold nothing else. */
+function useDoneBySection(shown: boolean, tasks: Task[], projectId: string | null, sections: Map<string, Section>, areas: AreaIndex) {
+  const doneOf = useRef(new Derived<Map<string, Task[]>, [string | null, Map<string, Section>, AreaIndex]>(completedBySection, patchCompletedBySection)).current
+  return shown ? doneOf.get(tasks, projectId, sections, areas) : NO_DONE
+}
+
+/** The place a row names beside the page it is on: the project of an area's row, the area of a project's row (task-areas D5). */
+function useOtherPlace(page: string | null, areas: AreaIndex, tasks: ReadonlyMap<string, Task>, projects: ReadonlyMap<string, Project>) {
+  return useCallback((task: Task) => {
+    const id = page ? otherPlace(task, page, areas, (x) => tasks.get(x)) : null
+    return id ? projects.get(id) : undefined
+  }, [page, areas, tasks, projects])
+}
+
 /** A project's options without Include sub-projects, where the panel does not offer it. */
 function withoutSubProjects(d: ListDisplay | undefined): ListDisplay | undefined {
   if (!d || d.subProjects === undefined) return d
@@ -370,8 +384,7 @@ export function useListModel(route: ListRoute, userId?: string) {
   const laterTasks = split?.later ?? NO_TASKS
   // Sections with only completed tasks keep a header with "n completed" and Show
   // (task-list-presentation "Empty groups").
-  const doneOf = useRef(new Derived<Map<string, Task[]>, [string | null, Map<string, Section>, AreaIndex]>(completedBySection, patchCompletedBySection)).current
-  const doneBySection = inPlace ? NO_DONE : doneOf.get(allTasks, projectId, layout.sectionMap, areas)
+  const doneBySection = useDoneBySection(!inPlace, allTasks, projectId, layout.sectionMap, areas)
   // With "Show completed tasks" on (project-completed-section), the list layout
   // keeps them in one Completed group at the end, newest first, closed by default.
   // A reusable list always ends with its ticked items, under Completed, on every device (reusable-lists D7, reusable-completed D1).
@@ -476,12 +489,6 @@ export function useListModel(route: ListRoute, userId?: string) {
   const links = useRowLinks()
   const slotsOff = useUnusedSlots(board ? undefined : rowTasks, { omitLabel: route.view === 'label' ? route.id : undefined, dateShown, links })
 
-  // A row that is in a project and in an area names the one that is not on screen (task-areas D4); a subtask leaves it to its parent.
-  const otherPlaceOf = useCallback((task: Task) => {
-    const id = projectId ? otherPlace(task, projectId, areaMap, (x) => taskMap.get(x)) : null
-    return id ? projectMap.get(id) : undefined
-  }, [projectId, areaMap, taskMap, projectMap])
-
   const completedOpen = !!projectId && collapsed.has(completedOpenKey(projectId))
 
   // A place's list (task-locations): undefined while loading, null when it does not exist.
@@ -501,7 +508,7 @@ export function useListModel(route: ListRoute, userId?: string) {
     projectEditable: !!projectId && canEditTasks(roleOf(projectId, memberMap)),
     // The Inbox is the person's own: its sections are always theirs to change (inbox-sections D2).
     sectionHome, sectionsEditable: route.view === 'inbox' || (!!projectId && canEditTasks(roleOf(projectId, memberMap))),
-    withSubProjects, otherPlaceOf,
+    withSubProjects, otherPlaceOf: useOtherPlace(projectId, areaMap, taskMap, projectMap),
     allTasks, taskMap, progress, blocked, flow, habits, ...filter, logbook, logbookLimit, setLogbookLimit, completedDisplay, completedQuery, setCompletedQuery,
     collapsed, toggleCollapsed, ...layout, tree, columns, columnChoices, columnsBy, groups: projectedGroups, rows, ownRows, siblingPos, timeColumn, slotsOff, doneBySection,
     showCompleted, completedTasks, completedTree, completedOpen, display, displayScope, listDisplay, urgency, nested, dayParts, closed, upcomingToday, upcomingThrough,

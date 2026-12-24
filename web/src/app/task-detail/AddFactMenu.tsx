@@ -35,7 +35,7 @@ export function AddFactMenu({ groups, onPick, attachTo, trigger, triggerClassNam
         triggerClassName={triggerClassName ?? 'inline-flex min-h-8 items-center rounded-control px-1.5 text-body text-muted pointer-coarse:min-h-11 hover:bg-hover hover:text-default focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus'}>
         {shown.map((g) => (
           <MenuGroup key={g.title} label={g.title}>
-            {g.offers.map((o) => <MenuItem key={o.id} label={o.label} icon={o.icon} shortcut={KEY[o.id] ? keysOf(KEY[o.id]) : undefined} onSelect={() => onPick(o.id)} />)}
+            {g.offers.map((o) => <MenuItem key={o.id} data-action={o.id} label={o.label} icon={o.icon} shortcut={KEY[o.id] ? keysOf(KEY[o.id]) : undefined} onSelect={() => onPick(o.id)} />)}
           </MenuGroup>
         ))}
         {attachTo && <>

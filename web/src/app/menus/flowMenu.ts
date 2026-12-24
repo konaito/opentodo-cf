@@ -4,10 +4,9 @@
 // item appears only where a flow other than the default is stored, so it can be
 // turned back; the command palette offers the project's in every mode.
 import { projectFlowOf, sectionFlowOf, type ProjectFlow, type SectionFlow } from '../../lib/flow'
-import { db } from '../../lib/db'
 import { t } from '../../lib/i18n'
 import type { MethodMode } from '../../lib/method/mode'
-import { areaIndex, leavingAreas } from '../../lib/taskArea'
+import { tasksLeavingAreas } from '../../lib/ops'
 import type { Project, Section } from '../../lib/types'
 import { flowUndoable } from '../../lib/undoActions'
 import { showUndoToast } from '../bulk/toastStore'
@@ -37,26 +36,23 @@ async function setFlow(entity: 'project' | 'section', id: string, flow: string, 
 const setProjectFlow = (id: string, flow: ProjectFlow) => setFlow('project', id, flow, t('Flow set to {flow}', { flow: projectFlowName(flow) }))
 
 /** The question before a flow that takes tasks out of the area they are linked to, or null (task-areas D7). */
-export async function projectFlowQuestion(id: string, flow: ProjectFlow): Promise<ConfirmSpec | null> {
-  const [projects, tasks] = await Promise.all([db.projects.toArray(), db.tasks.toArray()])
-  const project = projects.find((p) => p.id === id)
-  if (!project) return null
-  const n = leavingAreas(tasks, areaIndex(projects), areaIndex(projects.map((p) => (p.id === id ? { ...p, flow_mode: flow } : p))))
+export async function projectFlowQuestion(project: Pick<Project, 'id' | 'name'>, flow: ProjectFlow): Promise<ConfirmSpec | null> {
+  const n = await tasksLeavingAreas(project.id, flow)
   if (!n) return null
   return {
     title: t('Change the flow of “{name}”?', { name: project.name }),
     body: t('{n, plural, one {# task will no longer show in its area.} other {# tasks will no longer show in their area.}} Changing the flow back shows them there again.', { n }),
     confirmLabel: t('Change flow'), tone: 'default',
-    onConfirm: () => setProjectFlow(id, flow),
+    onConfirm: () => setProjectFlow(project.id, flow),
   }
 }
 
 /** The project's flow choices (the submenu's items, and the palette's). */
-export function projectFlowChoices(project: Pick<Project, 'id' | 'flow_mode'>): ActionItem[] {
+export function projectFlowChoices(project: Pick<Project, 'id' | 'name' | 'flow_mode'>): ActionItem[] {
   const current = projectFlowOf(project)
   return (['parallel', 'sequential', 'area'] as const).map((flow) => ({
     kind: 'check' as const, id: `flow-${flow}`, label: projectFlowName(flow), description: projectFlowDescription(flow), checked: flow === current,
-    ask: () => projectFlowQuestion(project.id, flow),
+    ask: () => projectFlowQuestion(project, flow),
     onSelect: () => setProjectFlow(project.id, flow),
   }))
 }
@@ -64,13 +60,13 @@ export function projectFlowChoices(project: Pick<Project, 'id' | 'flow_mode'>): 
 type Choice = { flow: ProjectFlow; label: string; description: string }
 
 /** "Set project flow…" in the command palette (every mode): a picker over the three flows. */
-export function projectFlowPicker(project: Pick<Project, 'id' | 'flow_mode'>): PickerSpec<Choice> {
+export function projectFlowPicker(project: Pick<Project, 'id' | 'name' | 'flow_mode'>): PickerSpec<Choice> {
   const source: Choice[] = (['parallel', 'sequential', 'area'] as const).map((flow) => ({ flow, label: projectFlowName(flow), description: projectFlowDescription(flow) }))
   return {
     title: t('Set project flow'), placeholder: t('Find a flow…'), source,
     getKey: (c) => c.flow, getLabel: (c) => c.label, getSecondary: (c) => c.description, selected: [projectFlowOf(project)],
     onPick: async (c) => {
-      const question = await projectFlowQuestion(project.id, c.flow)
+      const question = await projectFlowQuestion(project, c.flow)
       if (question) return question
       await setProjectFlow(project.id, c.flow)
     },
@@ -78,7 +74,7 @@ export function projectFlowPicker(project: Pick<Project, 'id' | 'flow_mode'>): P
 }
 
 /** "Flow…" for a project, or null: hidden from those who may not change the project, and under Simple lists while the flow is the default. */
-export function projectFlowItem(project: Pick<Project, 'id' | 'flow_mode'>, o: { mode: MethodMode; canEdit: boolean; always?: boolean }): ActionItem | null {
+export function projectFlowItem(project: Pick<Project, 'id' | 'name' | 'flow_mode'>, o: { mode: MethodMode; canEdit: boolean; always?: boolean }): ActionItem | null {
   if (!o.canEdit) return null
   if (o.mode === 'lists' && !o.always && projectFlowOf(project) === 'parallel') return null
   return { kind: 'submenu', id: 'flow', label: t('Flow'), icon: 'list-ordered', items: projectFlowChoices(project) }

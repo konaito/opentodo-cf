@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Verifies OpenTodo's Workers edition: edge checks with curl, then a browser
 # journey (Access login, first-run setup, quick add, reload, service worker).
-# usage: verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent|areas|agents|screens]
+# usage: verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent|areas|task-areas|agents|screens]
 # Exit: 0 every check passed, 1 a check failed, 2 the run could not start.
 set -uo pipefail
 
-usage() { echo "usage: $0 <prod|local> [all|doctor|edge|browser|my-turn|urgent|areas|agents|screens]" >&2; }
+usage() { echo "usage: $0 <prod|local> [all|doctor|edge|browser|my-turn|urgent|areas|task-areas|agents|screens]" >&2; }
 target=${1:-}
 mode=${2:-all}
 case $target in prod|local) ;; *) usage; exit 2 ;; esac
-case $mode in all|doctor|edge|browser|my-turn|urgent|areas|agents|screens) ;; *) usage; exit 2 ;; esac
+case $mode in all|doctor|edge|browser|my-turn|urgent|areas|task-areas|agents|screens) ;; *) usage; exit 2 ;; esac
 
 [[ $mode == areas && $target != local ]] && { echo 'areas creates, moves and deletes projects: local only' >&2; exit 2; }
+[[ $mode == task-areas && $target != local ]] && { echo 'task-areas creates, moves and deletes tasks and areas: local only' >&2; exit 2; }
 [[ $mode == urgent && $target != local ]] && { echo 'urgent creates and completes tasks: local only' >&2; exit 2; }
 [[ $mode == screens && $target != local ]] && { echo 'screens reads the request log of dev.mjs: local only' >&2; exit 2; }
 [[ $mode == agents && $target != local ]] && { echo 'agents makes an agent, its key and tasks: local only' >&2; exit 2; }
@@ -655,6 +656,137 @@ areas() {
 }
 
 # as_agent <method> <path> [json] [client id]: sets st and leaves the answer in $secrets/a
+expect_places() {
+  local id=$1 name=$2 rule=$3 seen=null
+  for _ in $(seq 1 30); do
+    seen=$(page task-areas.js "$(jq -c '{area: .sales}' <<<"$made")")
+    jq -e "$rule" >/dev/null 2>&1 --argjson m "$made" <<<"$seen" && break
+    ab wait 500 >/dev/null 2>>"$log"
+  done
+  echo "$seen" >"$out/$id.json"
+  if jq -e --argjson m "$made" "(.overflow | not) and ($rule)" >/dev/null 2>&1 <<<"$seen"; then pass=true; else pass=false; fi
+  record "$id" "$pass" "task-areas: $name" "$(jq -c 'del(.tasks)' <<<"$seen")"
+}
+made_id() { jq -r ".$1" <<<"$made"; }
+go_to() {
+  ab open "$base$1" >/dev/null 2>>"$log"
+  ab wait "$2" --timeout 30000 >/dev/null 2>>"$log"
+}
+choose_area() {
+  go_to "/task/$1" '[data-fact=project]'
+  if [[ $(ab get count '[data-fact=area] button' 2>>"$log") == 0 ]]; then
+    ab click '[data-add-property] button[aria-haspopup]' >/dev/null 2>>"$log"
+    ab wait '[role=menu] [data-action=area]' --timeout 5000 >/dev/null 2>>"$log"
+    ab click '[role=menu] [data-action=area]' >/dev/null 2>>"$log"
+  else
+    ab click '[data-fact=area] button' >/dev/null 2>>"$log"
+  fi
+  ab wait '[data-facet-editor] [role=option]' --timeout 5000 >/dev/null 2>>"$log"
+  page task-areas.js "$(jq -cn --argjson pick "$2" '{pick: $pick}')" >>"$log"
+  ab wait --fn "!document.querySelector('[data-facet-editor]')" --timeout 10000 >/dev/null 2>>"$log"
+}
+header_menu() {
+  ab click ':is([data-page-header], [data-phone-header]) button[aria-haspopup=menu]' >/dev/null 2>>"$log"
+  ab wait "[role=menu] [data-action=$1]" --timeout 5000 >/dev/null 2>>"$log"
+  ab click "[role=menu] [data-action=$1]" >/dev/null 2>>"$log"
+}
+themed() {
+  shot "$1"
+  ab set media dark >/dev/null 2>>"$log"; ab wait 400 >/dev/null 2>>"$log"
+  shot "$1-dark"
+  ab set media light >/dev/null 2>>"$log"
+}
+count_page() { [[ $1 == 390 ]] && go_to /projects "[data-project-card=\"$(made_id sales)\"]"; }
+task_areas_at() {
+  local w=$1 height=$2 made sales site quote weekly title_field=':is([data-inline-title], textarea[role=combobox][class*=font-semibold])'
+  ab set viewport "$w" "$height" >/dev/null 2>>"$log"
+  go_to /inbox main
+  made=$(page task-areas.js "$(jq -cn --arg w "$w" --arg p "$title_prefix" '{seed: {
+    projects: {site: {name: "Website \($w)"}, sales: {name: "Sales \($w)", flow_mode: "area"}},
+    tasks: {quote: {title: ($p + "Send the quote"), project: "site"}, plain: {title: ($p + "New header"), project: "site"}, only: {title: ($p + "Call back"), project: "sales"},
+      weekly: {title: ($p + "Weekly call"), project: "site", due: {date: (now | strflocaltime("%Y-%m-%d"))}, recurrence: "every week"}}}}')")
+  sales=$(made_id sales) site=$(made_id site) quote=$(made_id quote) weekly=$(made_id weekly)
+  jq -e 'length == 6 and all(.[]; type == "string")' >/dev/null 2>&1 <<<"$made" || { record "T$w-0" false "task-areas: the projects and tasks are made" "$made"; return; }
+
+  choose_area "$quote" "\"Sales $w\""
+  expect_places "T$w-1" "an area chosen in a task's details is above its project, and both are on the server" \
+    '.facts == ["area","project"] and any(.tasks[]; .id == $m.quote and .project == $m.site and .area == $m.sales)'
+  themed "t$w-1-task"
+  choose_area "$weekly" "\"Sales $w\""
+
+  go_to "/project/$sales" "li[data-task-id=\"$quote\"]"
+  expect_places "T$w-2" "the area lists its own task and the two of the project, which name the project" \
+    ".rows | (keys | sort) == ([\$m.quote, \$m.weekly, \$m.only] | sort) and .[\$m.quote].place == \"Website $w\" and .[\$m.weekly].place == \"Website $w\" and .[\$m.only].place == null"
+  themed "t$w-2-area"
+  count_page "$w"
+  expect_places "T$w-2-count" "its count is 3, each task once" '.count == 3'
+  go_to "/project/$site" "li[data-task-id=\"$quote\"]"
+  expect_places "T$w-2-project" "the project names the area of the two, and none on the third" \
+    ".rows | length == 3 and .[\$m.quote].place == \"Sales $w\" and .[\$m.plain].place == null"
+  themed "t$w-2-project"
+
+  go_to "/project/$sales" "li[data-task-id=\"$quote\"]"
+  ab click "li[data-task-id=\"$quote\"] [data-row-title]" >/dev/null 2>>"$log"
+  ab wait "$title_field" --timeout 10000 >/dev/null 2>>"$log"
+  ab focus "$title_field" >/dev/null 2>>"$log"
+  ab press Meta+a >/dev/null 2>>"$log"
+  ab keyboard type "${title_prefix}Send the new quote" >/dev/null 2>>"$log"
+  ab press Enter >/dev/null 2>>"$log"
+  ab wait 1000 >/dev/null 2>>"$log"
+  go_to "/project/$site" "li[data-task-id=\"$quote\"]"
+  expect_places "T$w-3" "renamed from the area, it has the new name in the project: one task" \
+    '(.rows[$m.quote].title | contains("Send the new quote")) and ([.tasks[] | select((.title | endswith("Send the new quote")))] | length) == 1'
+
+  choose_area "$quote" null
+  expect_places "T$w-4" "No area leaves it in its project" 'any(.tasks[]; .id == $m.quote and .project == $m.site and .area == null)'
+  go_to "/project/$sales" "li[data-task-id=\"$weekly\"]"
+  expect_places "T$w-4-area" "and takes it off the area's list" '(.rows | has($m.quote) | not) and (.rows | has($m.only))'
+  choose_area "$quote" "\"Sales $w\""
+
+  header_menu duplicate
+  expect_places "T$w-5" "a duplicate is in both too" '[.tasks[] | select(.title | contains("Send the new quote"))] | length == 2 and all(.[]; .project == $m.site and .area == $m.sales)'
+
+  go_to "/project/$sales" "li[data-task-id=\"$weekly\"]"
+  ab click "li[data-task-id=\"$weekly\"] [data-check-mark]" >/dev/null 2>>"$log"
+  expect_places "T$w-6" "completing a repeating task in the area leaves a record and a next one, both in both" \
+    '[.tasks[] | select((.title | endswith("Weekly call")) and .project == $m.site)] | (map(.done) | sort) == [false, true] and all(.[]; .area == $m.sales)'
+  count_page "$w"
+  expect_places "T$w-6-count" "the copy is counted, the record is not" '.count == 4'
+
+  go_to "/project/$sales" "li[data-task-id=\"$quote\"]"
+  header_menu delete
+  ab wait '[data-testid="confirm-dialog"]' --timeout 5000 >/dev/null 2>>"$log"
+  ab click '[data-testid="confirm-dialog"] [data-autofocus] + button' >/dev/null 2>>"$log"
+  expect_places "T$w-7" "the area is deleted" '.areaDeleted'
+  go_to "/project/$site" "li[data-task-id=\"$quote\"]"
+  expect_places "T$w-7-project" "its project's tasks stay, with no area named, and keep area_id" \
+    '.rows[$m.quote].place == null and (.rows | has($m.weekly)) and any(.tasks[]; .id == $m.quote and .area == $m.sales and (.deleted | not))'
+
+  go_to /trash "[data-trash-id=\"$sales\"]"
+  ab click "[data-trash-id=\"$sales\"] button[aria-haspopup]" >/dev/null 2>>"$log"
+  ab wait '[role=menu] [data-action=restore]' --timeout 5000 >/dev/null 2>>"$log"
+  ab click '[role=menu] [data-action=restore]' >/dev/null 2>>"$log"
+  expect_places "T$w-8" "the area is restored" '.areaDeleted | not'
+  go_to "/project/$sales" "li[data-task-id=\"$quote\"]"
+  expect_places "T$w-8-area" "with its own task and those of the project" '.rows | has($m.only) and has($m.quote) and has($m.weekly) and length == 4'
+}
+task_areas() {
+  browser_open=1
+  ab set viewport 1280 800 >/dev/null 2>>"$log"
+  ab open "$base" >/dev/null 2>>"$log"
+  wait_app
+  in_app=1
+  page prefs.js >"$out/prefs-before.json"
+  ab wait '[data-setup-skip]' --timeout 20000 >/dev/null 2>>"$log"
+  ab click '[data-setup-skip]' >/dev/null 2>>"$log" && skipped_setup=1
+  ab wait --fn "!document.querySelector('[data-setup]')" --timeout 20000 >/dev/null 2>>"$log"
+  task_areas_at 1280 800
+  task_areas_at 390 844
+  ab set viewport 1280 800 >/dev/null 2>>"$log"
+  ab open "$base" >/dev/null 2>>"$log"
+  wait_app
+}
+
 as_agent() {
   local args=(-s -m 30 -o "$secrets/a" -w '%{http_code}' -X "$1" -H "CF-Access-Client-Id: ${4:-$agent_client}" -H 'Content-Type: application/json')
   [[ -s "$secrets/agent-key" ]] && args+=(-H @"$secrets/agent-key")
@@ -996,6 +1128,7 @@ doctor || exit 2
 [[ $mode == my-turn ]] && my_turn
 [[ $mode == urgent ]] && urgent
 [[ $mode == areas ]] && areas
+[[ $mode == task-areas ]] && task_areas
 [[ $mode == agents ]] && agents
 [[ $mode == screens ]] && screens
 exit 0
