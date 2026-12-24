@@ -1535,7 +1535,8 @@
   "Added to {name}": [
     "web/src/app/task-list/afterListAdd.ts",
     "web/src/app/task-list/announceAdded.ts",
-    "web/src/app/workspaceNav.ts"
+    "web/src/app/workspaceNav.ts",
+    "web/src/lib/undoActions.ts"
   ],
   "Added to {project}": [
     "web/src/app/palette/addFromBar.ts"
@@ -2310,7 +2311,9 @@
   "Area": [
     "web/src/app/ProjectsTable.tsx",
     "web/src/app/menus/flowMenu.ts",
-    "web/src/app/review/MonthlyLook.tsx"
+    "web/src/app/review/MonthlyLook.tsx",
+    "web/src/app/task-detail/Facets.tsx",
+    "web/src/app/task-detail/useTaskFacts.tsx"
   ],
   "Area name": [
     "web/src/app/SidebarProjects.tsx",
@@ -3340,6 +3343,9 @@
   "Change email": [
     "web/src/app/profile/ProfileSection.tsx"
   ],
+  "Change flow": [
+    "web/src/app/menus/flowMenu.ts"
+  ],
   "Change it in Home Assistant.": [
     "web/src/app/locations/PlacesView.tsx"
   ],
@@ -3373,6 +3379,9 @@
   ],
   "Change the details": [
     "web/src/app/routines/StepCard.tsx"
+  ],
+  "Change the flow of “{name}”?": [
+    "web/src/app/menus/flowMenu.ts"
   ],
   "Change the project {name}": [
     "web/src/lib/rules/proposal.ts"
@@ -3664,6 +3673,9 @@
   ],
   "Choose an archive…": [
     "web/src/app/RestoreSection.tsx"
+  ],
+  "Choose an area": [
+    "web/src/app/task-detail/useTaskFacts.tsx"
   ],
   "Choose an image": [
     "web/src/app/profile/PictureDialog.tsx"
@@ -7506,6 +7518,9 @@
   ],
   "Find a workspace…": [
     "web/src/app/menus/projectMenu.tsx"
+  ],
+  "Find an area…": [
+    "web/src/app/task-detail/Facets.tsx"
   ],
   "Find an interval…": [
     "web/src/app/menus/reviewMenu.ts"
@@ -12007,6 +12022,10 @@
   "No archives in <span>{destination}</span> yet.": [
     "web/src/app/RestoreSection.tsx"
   ],
+  "No area": [
+    "web/src/lib/facets.ts",
+    "web/src/lib/pickerSources.ts"
+  ],
   "No area yet: nest projects under a top-level project to make one.": [
     "web/src/app/review/MonthlyLook.tsx"
   ],
@@ -12338,6 +12357,7 @@
     "web/src/app/task-detail/usePropertiesModel.ts",
     "web/src/app/task-detail/useTaskFacts.tsx",
     "web/src/app/task-list/useListScreen.tsx",
+    "web/src/lib/facets.ts",
     "web/src/lib/pickerSources.ts",
     "web/src/lib/rules/sentence.ts",
     "web/src/lib/views.ts"
@@ -27814,6 +27834,9 @@
   ],
   "{n, plural, one {# task will be updated.} other {# tasks will be updated.}}": [
     "web/src/app/FieldsDialog.tsx"
+  ],
+  "{n, plural, one {# task will no longer show in its area.} other {# tasks will no longer show in their area.}} Changing the flow back shows them there again.": [
+    "web/src/app/menus/flowMenu.ts"
   ],
   "{n, plural, one {# task without a title was left out.} other {# tasks without a title were left out.}}": [
     "web/src/app/DataSettings.tsx"

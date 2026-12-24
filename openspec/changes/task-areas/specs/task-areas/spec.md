@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A task in a project and an area
-A task SHALL be able to belong to one project and one area at once, as one task. The area SHALL be `project_id` for a task that is only in an area and `area_id` for a task that is also in a project. `area_id` SHALL NOT be read while `project_id` names an area or a project below one, and an `area_id` that names no live area SHALL read as no area and be kept. A subtask SHALL follow its parent. The choice SHALL work offline and converge per field, the newest write winning.
+A task SHALL be able to belong to one project and one area at once, as one task. The area SHALL be `project_id` for a task that is only in an area and `area_id` for a task that is also in a project. `area_id` SHALL NOT be read while `project_id` names an area or a project below one, and an `area_id` that names no live area SHALL read as no area and be kept. A subtask SHALL follow its parent, completed or not, and SHALL be read on its own while its parent is in the Trash. The choice SHALL work offline and converge per field, the newest write winning.
 
 #### Scenario: One task, two places
 - **WHEN** a task of a project is given an area
@@ -24,7 +24,7 @@ A task SHALL be able to belong to one project and one area at once, as one task.
 - **THEN** both show the area chosen last
 
 ### Requirement: Choosing the area
-A task's details SHALL show Area above Project at every width, with one choice and None. A subtask's area SHALL be shown and not be choosable there.
+A task's details SHALL show Area above Project at every width, with one choice and None. A subtask's area SHALL be shown and not be choosable there. The choices of Project SHALL NOT list areas, and choosing no project SHALL leave the task in its area.
 
 #### Scenario: On a phone
 - **WHEN** a person opens a task at 390 px and chooses an area
@@ -52,7 +52,7 @@ Deleting an area SHALL move it and the tasks that are only in it to the Trash, a
 - **THEN** the first goes to the Trash and comes back, and the second is in its project throughout
 
 ### Requirement: Changing the flow
-When changing a project's flow would stop tasks from showing their area, the app SHALL say how many and ask before it changes the flow. It SHALL NOT rewrite `area_id`.
+When changing a project's flow would stop tasks from showing their area, the app SHALL say how many, counting a subtask with its parent, and ask before it changes the flow. It SHALL NOT rewrite `area_id`.
 
 #### Scenario: Back again
 - **WHEN** an area becomes a project and later an area again

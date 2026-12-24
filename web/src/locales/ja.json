@@ -8384,5 +8384,11 @@
   "New area": "新しい業務領域",
   "Area name": "業務領域名",
   "Delete area": "業務領域を削除",
-  "Ongoing work, such as accounting, contracts or sales.": "経理・財務、契約・法務、営業・提案など、続いていく業務を入れます。"
+  "Ongoing work, such as accounting, contracts or sales.": "経理・財務、契約・法務、営業・提案など、続いていく業務を入れます。",
+  "No area": "業務領域なし",
+  "Find an area…": "業務領域を検索…",
+  "Choose an area": "業務領域を選択",
+  "Change flow": "フローを変える",
+  "Change the flow of “{name}”?": "「{name}」のフローを変えますか？",
+  "{n, plural, one {# task will no longer show in its area.} other {# tasks will no longer show in their area.}} Changing the flow back shows them there again.": "{n, plural, other {#件のタスクが業務領域に表示されなくなります。}}フローを元に戻すと、また表示されます。"
 }

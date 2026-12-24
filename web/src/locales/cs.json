@@ -8384,5 +8384,11 @@
   "New area": "Nová oblast",
   "Area name": "Název oblasti",
   "Delete area": "Smazat oblast",
-  "Ongoing work, such as accounting, contracts or sales.": "Průběžná práce, například účetnictví, smlouvy nebo prodej."
+  "Ongoing work, such as accounting, contracts or sales.": "Průběžná práce, například účetnictví, smlouvy nebo prodej.",
+  "No area": "Žádná oblast",
+  "Find an area…": "Najít oblast…",
+  "Choose an area": "Vyber oblast",
+  "Change flow": "Změnit tok",
+  "Change the flow of “{name}”?": "Změnit tok projektu „{name}“?",
+  "{n, plural, one {# task will no longer show in its area.} other {# tasks will no longer show in their area.}} Changing the flow back shows them there again.": "{n, plural, one {# úkol se už nebude zobrazovat ve své oblasti.} few {# úkoly se už nebudou zobrazovat ve své oblasti.} many {# úkolu se už nebude zobrazovat ve své oblasti.} other {# úkolů se už nebude zobrazovat ve své oblasti.}} Když tok vrátíš zpět, znovu se tam zobrazí."
 }

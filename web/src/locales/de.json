@@ -8384,5 +8384,11 @@
   "New area": "Neuer Bereich",
   "Area name": "Bereichsname",
   "Delete area": "Bereich löschen",
-  "Ongoing work, such as accounting, contracts or sales.": "Laufende Arbeit, zum Beispiel Buchhaltung, Verträge oder Vertrieb."
+  "Ongoing work, such as accounting, contracts or sales.": "Laufende Arbeit, zum Beispiel Buchhaltung, Verträge oder Vertrieb.",
+  "No area": "Kein Bereich",
+  "Find an area…": "Bereich suchen…",
+  "Choose an area": "Bereich wählen",
+  "Change flow": "Ablauf ändern",
+  "Change the flow of “{name}”?": "Ablauf von „{name}“ ändern?",
+  "{n, plural, one {# task will no longer show in its area.} other {# tasks will no longer show in their area.}} Changing the flow back shows them there again.": "{n, plural, one {# Aufgabe wird nicht mehr in ihrem Bereich angezeigt.} other {# Aufgaben werden nicht mehr in ihrem Bereich angezeigt.}} Wird der Ablauf zurückgesetzt, erscheinen sie dort wieder."
 }

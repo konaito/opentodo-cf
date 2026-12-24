@@ -8384,5 +8384,11 @@
   "New area": "Nieuw gebied",
   "Area name": "Gebiedsnaam",
   "Delete area": "Gebied verwijderen",
-  "Ongoing work, such as accounting, contracts or sales.": "Doorlopend werk, zoals boekhouding, contracten of verkoop."
+  "Ongoing work, such as accounting, contracts or sales.": "Doorlopend werk, zoals boekhouding, contracten of verkoop.",
+  "No area": "Geen gebied",
+  "Find an area…": "Gebied zoeken…",
+  "Choose an area": "Kies een gebied",
+  "Change flow": "Stroom wijzigen",
+  "Change the flow of “{name}”?": "De stroom van “{name}” wijzigen?",
+  "{n, plural, one {# task will no longer show in its area.} other {# tasks will no longer show in their area.}} Changing the flow back shows them there again.": "{n, plural, one {# taak verschijnt niet meer in zijn gebied.} other {# taken verschijnen niet meer in hun gebied.}} Zet je de stroom terug, dan verschijnen ze daar weer."
 }

@@ -8384,5 +8384,11 @@
   "New area": "新建领域",
   "Area name": "领域名称",
   "Delete area": "删除领域",
-  "Ongoing work, such as accounting, contracts or sales.": "持续进行的工作，例如会计、合同或销售。"
+  "Ongoing work, such as accounting, contracts or sales.": "持续进行的工作，例如会计、合同或销售。",
+  "No area": "无领域",
+  "Find an area…": "查找领域…",
+  "Choose an area": "选择领域",
+  "Change flow": "更改流程",
+  "Change the flow of “{name}”?": "要更改“{name}”的流程吗？",
+  "{n, plural, one {# task will no longer show in its area.} other {# tasks will no longer show in their area.}} Changing the flow back shows them there again.": "{n, plural, other {# 项任务将不再显示在其领域中。}}改回原流程后会重新显示。"
 }

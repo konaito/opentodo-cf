@@ -1,0 +1,1 @@
+- **A task in a project and an area.** Choose an **Area** above **Project** in a task's details, and the task is listed in both. It stays one task, so a change made in one place shows in the other. The area's rows name the project, the project's rows name the area, and copies and repeating tasks keep both.

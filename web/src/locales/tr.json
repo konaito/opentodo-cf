@@ -8384,5 +8384,11 @@
   "New area": "Yeni alan",
   "Area name": "Alan adı",
   "Delete area": "Alanı sil",
-  "Ongoing work, such as accounting, contracts or sales.": "Muhasebe, sözleşmeler veya satış gibi süregelen işler."
+  "Ongoing work, such as accounting, contracts or sales.": "Muhasebe, sözleşmeler veya satış gibi süregelen işler.",
+  "No area": "Alan yok",
+  "Find an area…": "Bir alan bul…",
+  "Choose an area": "Bir alan seçin",
+  "Change flow": "Akışı değiştir",
+  "Change the flow of “{name}”?": "“{name}” akışı değiştirilsin mi?",
+  "{n, plural, one {# task will no longer show in its area.} other {# tasks will no longer show in their area.}} Changing the flow back shows them there again.": "{n, plural, one {# görev artık alanında görünmeyecek.} other {# görev artık alanında görünmeyecek.}} Akışı geri alırsanız orada yeniden görünürler."
 }

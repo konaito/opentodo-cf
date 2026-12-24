@@ -8384,5 +8384,11 @@
   "New area": "مجال جديد",
   "Area name": "اسم المجال",
   "Delete area": "حذف المجال",
-  "Ongoing work, such as accounting, contracts or sales.": "عمل مستمر، مثل المحاسبة أو العقود أو المبيعات."
+  "Ongoing work, such as accounting, contracts or sales.": "عمل مستمر، مثل المحاسبة أو العقود أو المبيعات.",
+  "No area": "بلا مجال",
+  "Find an area…": "البحث عن مجال…",
+  "Choose an area": "اختر مجالًا",
+  "Change flow": "تغيير التدفّق",
+  "Change the flow of “{name}”?": "هل تريد تغيير تدفّق «{name}»؟",
+  "{n, plural, one {# task will no longer show in its area.} other {# tasks will no longer show in their area.}} Changing the flow back shows them there again.": "{n, plural, one {لن تظهر مهمة واحدة في مجالها بعد الآن.} two {لن تظهر مهمتان في مجالهما بعد الآن.} few {لن تظهر # مهام في مجالها بعد الآن.} other {لن تظهر # مهمة في مجالها بعد الآن.}} عند إعادة التدفّق السابق تظهر هناك مجددًا."
 }
