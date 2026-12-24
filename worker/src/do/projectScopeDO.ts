@@ -10,6 +10,7 @@ import {
   ScopeStorage,
   initScopeTables,
 } from './scopeStorage.ts';
+import { type AreaScanQuery, type AreaScanResult, AreaScan, type Looked } from './areaScan.ts';
 import { canWriteRole, MAX_PULL_BYTES } from '../sync/schema.ts';
 
 export class ProjectScopeDO extends DurableObject<Env> {
@@ -113,6 +114,14 @@ export class ProjectScopeDO extends DurableObject<Env> {
 
   async scan(query: ScanQuery): Promise<ScanResult> {
     return this.scope.scan(query);
+  }
+
+  async scanArea(query: AreaScanQuery): Promise<AreaScanResult> {
+    return new AreaScan(this.sql).scan(query);
+  }
+
+  async withParents(entity: string, ids: string[], fields: string[], max: number): Promise<Looked[]> {
+    return new AreaScan(this.sql).withParents(entity, ids, fields, max);
   }
 
   async creationOpId(entity: string, entityId: string, device: string): Promise<string | null> {

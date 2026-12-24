@@ -47,7 +47,7 @@ const schemaWithout = (fields: Record<string, string[]>) =>
   SCHEMA_ENTITIES[entity] = Object.fromEntries(Object.entries(SCHEMA_ENTITIES[entity]).filter(([name]) => !names.includes(name)));
 }`);
 
-export async function startWorker(name: string, bindings: Record<string, string> = {}, olderWithout?: Record<string, string[]>) {
+export async function startWorker(name: string, bindings: Record<string, string> = {}, olderWithout?: Record<string, string[]>, entry = 'worker/src/index.ts') {
   const tmpDir = path.join(root, `worker/.cloudflare/test-${name}-tmp`);
   rmSync(tmpDir, { recursive: true, force: true });
   const assetsDir = path.join(tmpDir, 'assets');
@@ -55,7 +55,7 @@ export async function startWorker(name: string, bindings: Record<string, string>
   const bundleFile = path.join(tmpDir, 'worker.mjs');
   const bundle = (outfile: string, plugins: esbuild.Plugin[] = []) =>
     esbuild.build({
-      entryPoints: [path.join(root, 'worker/src/index.ts')],
+      entryPoints: [path.join(root, entry)],
       outfile,
       bundle: true,
       format: 'esm',

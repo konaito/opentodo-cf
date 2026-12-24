@@ -66,6 +66,7 @@ export interface ScanPosition {
 
 export interface ScanResult {
   found: JsonObject[];
+  at: ScanPosition[];
   examined: number;
   next: ScanPosition | null;
 }
@@ -613,17 +614,19 @@ export class ScopeStorage {
       .toArray() as Array<{ row: number; entity_id: string; value: string }>;
 
     const found: JsonObject[] = [];
+    const at: ScanPosition[] = [];
     let examined = 0;
     let last: ScanPosition | null = null;
     for (const { row, entity_id, value } of rows) {
-      if (examined === query.examine || found.length === query.limit) return { found, examined, next: last };
+      if (examined === query.examine || found.length === query.limit) return { found, at, examined, next: last };
       examined++;
       last = { value, row };
       const absent = this.pickFields(query.entity, entity_id, query.absent);
       if (query.absent.some((field) => isSet(absent[field]))) continue;
       found.push(this.pickFields(query.entity, entity_id, query.fields));
+      at.push(last);
     }
-    return { found, examined, next: null };
+    return { found, at, examined, next: null };
   }
 
   private pickFields(entity: string, entityId: string, fields: string[]): JsonObject {
@@ -957,7 +960,7 @@ export class ScopeStorage {
   }
 }
 
-const isSet = (value: JsonValue | undefined) => value !== undefined && value !== null && value !== false;
+export const isSet = (value: JsonValue | undefined) => value !== undefined && value !== null && value !== false;
 
 export function materializeEntity(id: string, fields: Array<{ field: string; value: string }>): JsonObject {
   const doc: JsonObject = { id };

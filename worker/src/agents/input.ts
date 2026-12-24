@@ -27,6 +27,7 @@ export interface NewTask {
   due?: { date: string; time?: string; tz?: string };
   project_id?: string;
   labels: string[];
+  area_id?: string;
 }
 
 type Fields = Record<string, unknown>;
@@ -76,13 +77,14 @@ function isZone(tz: string): boolean {
 export const isId = (value: unknown): value is string => typeof value === 'string' && ID.test(value);
 
 export function newTaskIn(body: unknown): NewTask {
-  const input = onlyFields(body, ['title', 'description', 'priority', 'due', 'project_id', 'labels']);
+  const input = onlyFields(body, ['title', 'description', 'priority', 'due', 'project_id', 'labels', 'area_id']);
   const title = textIn(input.title, 'title', MAX_TITLE).trim();
   if (CONTROL.test(title)) throw new InputError('title: must be one line');
   const { priority = 4, labels = [] } = input;
   if (typeof priority !== 'number' || ![1, 2, 3, 4].includes(priority)) throw new InputError('priority: must be 1, 2, 3 or 4');
   if (!Array.isArray(labels) || labels.length > MAX_LABELS || !labels.every(isId)) throw new InputError(`labels: must be a list of at most ${MAX_LABELS} label ids`);
   if (input.project_id !== undefined && !isId(input.project_id)) throw new InputError('project_id: must be a project id');
+  if (input.area_id !== undefined && !isId(input.area_id)) throw new InputError('area_id: must be an area id');
   return {
     title,
     ...(input.description === undefined || input.description === '' ? {} : { description: textIn(input.description, 'description', MAX_DESCRIPTION) }),
@@ -90,6 +92,7 @@ export function newTaskIn(body: unknown): NewTask {
     ...(input.due === undefined ? {} : { due: dueIn(input.due) }),
     ...(input.project_id === undefined ? {} : { project_id: input.project_id as string }),
     labels: [...new Set(labels as string[])],
+    ...(input.area_id === undefined ? {} : { area_id: input.area_id as string }),
   };
 }
 
@@ -124,17 +127,18 @@ export async function readBody(req: Request): Promise<unknown> {
 }
 
 const TASK_SUMMARY = ['title', 'project_id', 'parent_id', 'priority', 'due', 'labels', 'created_at', 'completed_at', 'agent_name'] as const;
-export const TASK_LIST_FIELDS: string[] = [...TASK_SUMMARY];
+export const TASK_LIST_FIELDS: string[] = [...TASK_SUMMARY, 'area_id'];
 
 const isSealed = (value: unknown) => typeof value === 'string' && /^enc:v\d+:/.test(value);
 export const isSealedTask = (doc: Fields) => isSealed(doc.title) || isSealed(doc.description);
 export const isSealedText = isSealed;
 
-export function taskSummary(doc: Fields): JsonObject {
+export function taskSummary(doc: Fields, area: string | null): JsonObject {
   return {
     id: doc.id as string,
     title: (doc.title ?? '') as JsonValue,
     project_id: (doc.project_id ?? null) as JsonValue,
+    area_id: area,
     parent_id: (doc.parent_id ?? null) as JsonValue,
     priority: (doc.priority ?? 4) as JsonValue,
     due: (doc.due ?? null) as JsonValue,
@@ -145,7 +149,7 @@ export function taskSummary(doc: Fields): JsonObject {
   };
 }
 
-export const taskDetail = (doc: Fields): JsonObject => ({ ...taskSummary(doc), description: (doc.description ?? '') as JsonValue });
+export const taskDetail = (doc: Fields, area: string | null): JsonObject => ({ ...taskSummary(doc, area), description: (doc.description ?? '') as JsonValue });
 
 export const memoView = (doc: Fields): JsonObject => ({
   id: doc.id as string,

@@ -75,11 +75,12 @@ export function registerAgentAccessRoutes(app: AgentApp): void {
   app.get(
     `${BASE}/tasks`,
     handled(async (c, actions) => {
-      const page = pageOf(c, ['project_id', 'urgent']);
-      const { project_id: projectId, urgent } = c.req.query();
+      const page = pageOf(c, ['project_id', 'area_id', 'urgent']);
+      const { project_id: projectId, area_id: areaId, urgent } = c.req.query();
       if (projectId !== undefined && !isId(projectId)) throw new InputError('project_id: must be a project id');
+      if (areaId !== undefined && !isId(areaId)) throw new InputError('area_id: must be an area id');
       if (urgent !== undefined && urgent !== 'true') throw new InputError('urgent: must be true');
-      return c.json(await actions.listTasks(page, { projectId, urgent: urgent === 'true' }));
+      return c.json(await actions.listTasks(page, { projectId, areaId, urgent: urgent === 'true' }));
     }),
   );
   app.post(
@@ -111,7 +112,8 @@ export function registerAgentAccessRoutes(app: AgentApp): void {
     app.get(
       `${BASE}/${plural}`,
       handled(async (c, actions) => {
-        const { found, next } = await actions.listNames(entity, pageOf(c));
+        const page = pageOf(c);
+        const { found, next } = await (entity === 'project' ? actions.listProjects(page) : actions.listLabels(page));
         return c.json({ [plural]: found, next });
       }),
     );

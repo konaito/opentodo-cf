@@ -225,14 +225,20 @@ agent tasks/<TASK_ID>/comments -d '{"body":"The disk is 91% full."}'
 
 | Request | What it does |
 | --- | --- |
-| `GET tasks` | Open tasks, newest first. `?urgent=true`, `?project_id=`, `?limit=` (up to 100) and `?cursor=` |
+| `GET tasks` | Open tasks, newest first. `?urgent=true`, `?project_id=`, `?area_id=`, `?limit=` (up to 100) and `?cursor=` |
 | `GET tasks/<id>` | One task with its description and its newest 50 comments |
-| `GET projects`, `GET labels` | IDs and names |
-| `POST tasks` | Adds a task: `title`, and optionally `description`, `priority` (1 to 4), `due` (`{"date":"2026-12-31","time":"09:00","tz":"Asia/Tokyo"}`), `project_id` and `labels` (IDs) |
+| `GET projects` | IDs, names and `kind`: `area` for a top-level project with the flow Area, else `project` |
+| `GET labels` | IDs and names |
+| `POST tasks` | Adds a task: `title`, and optionally `description`, `priority` (1 to 4), `due` (`{"date":"2026-12-31","time":"09:00","tz":"Asia/Tokyo"}`), `project_id`, `area_id` and `labels` (IDs) |
 | `POST tasks/<id>/urgent` | Sets priority 1. There is no way back for the agent |
 | `POST tasks/<id>/comments` | Adds a comment: `body` |
 
 - A list looks at up to 200 tasks in one request. A page can be short or empty and still have a `next`: ask again with `?cursor=<next>` until `next` is `null`
+- `area_id` of a task is the [area](../docs/areas.md) it is in, or `null`: the one its project is or is below, else the one it was given. A subtask is in the area of its parent. `project_id` is the stored value, which for a task that is only in an area is the area
+- `?area_id=` lists every open task whose `area_id` it is, each once. With `?project_id=` too, a task must match both. An ID that is no area gives 400, and so does an area with more than 200 projects, archived ones included, below it: use `project_id`
+- A project nested more than 64 levels deep is in no area here, though the app shows its area
+- A new task with `area_id` alone is in the area only, and with `project_id` in both. An ID that is no area gives 400, and so does a `project_id` that is, or is below, another area
+- Tasks of a project that is archived or in the Trash are listed too, as long as they are open. Such a project puts no task in an area, so a task that is only in an archived area has `area_id` `null`
 - Send an `Idempotency-Key` when you add something. The same key and content return what was made the first time, so a retry adds nothing twice. The same key with other content is refused with 409
 - The limits are 60 requests a minute and 200 writes a day for each agent, 64 KB for each request, 20 agents for each person and 5 keys for each agent. Past the first two, the answer is 429 with `Retry-After`
 - What an agent writes also counts toward `limits.opsPerUser` of the person who made the key. A new task adds one change for each field it sets. When the account reaches 80% of that limit, agents are refused with 409 `limit_ops_total`, and the rest is kept for the person. Raise the limit and deploy to let agents write again. Changes in a shared project are not counted, for people or agents
