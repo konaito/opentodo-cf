@@ -4,7 +4,7 @@ Work that ends is under Projects, and work that goes on is under Areas.
 
 ## Sub-features
 
-- `areas-groups` lists top-level projects with the flow Area in `[data-sidebar-group=Areas]`, under Projects.
+- `areas-groups` lists top-level projects with the flow Area in `[data-testid=sidebar-areas]`, under Projects.
 - `areas-add` makes one from the heading's button, also under Simple lists.
 - `areas-order` moves an area among the areas only.
 - `areas-kind` moves a project to the other group when its flow changes.
@@ -22,5 +22,5 @@ Work that ends is under Projects, and work that goes on is under Areas.
 
 ## Gotchas
 
-- `data-sidebar-group` holds the heading in the language of the page. The journey runs in English.
+- `data-sidebar-group` holds the heading in the language of the browser. The journey uses `data-testid`.
 - Simple lists is the default, and its menu has Flow only on a project whose flow is set. The journey turns an area into a project from the menu, and back over the API.

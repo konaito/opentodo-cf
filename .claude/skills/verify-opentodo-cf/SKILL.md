@@ -91,7 +91,7 @@ Every check of M2 to M10 also fails when the service token appears in the answer
 
 | ID | What | Pass |
 | --- | --- | --- |
-| A1 | a new account | `[data-sidebar-group=Areas]` under Projects with `[data-new-area]` and `[data-areas-empty]`, no Favourites group |
+| A1 | a new account | `[data-testid=sidebar-areas]` under Projects with `[data-new-area]` and `[data-areas-empty]`, no Favourites group |
 | A2 | three areas and two projects from their headings | each in its group; `flow_mode` on the server matches |
 | A3 | `Alt+ArrowUp` on the third area | the new order here and on the server; every project's `position` is what it was |
 | A4, A4-back | Flow → Parallel in the menu, then `PATCH` with `flow_mode: area` | it moves to Projects, then back to its place |

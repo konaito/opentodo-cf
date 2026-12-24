@@ -10,18 +10,19 @@ if (P.write) {
   const { status, value } = await call(P.write.method, P.write.path, P.write.body);
   return { status, id: value?.id ?? value?.task?.id ?? null };
 }
-const group = (name) => document.querySelector(`[data-sidebar-group="${name}"]`);
+const group = (name) => document.querySelector(`[data-testid="sidebar-${name}"]`);
 const names = (name) => [...(group(name)?.querySelectorAll('[data-project-id]') ?? [])].map((b) => b.querySelector('.truncate')?.textContent.trim());
 const cards = (side) => [...document.querySelectorAll(`[data-projects-side="${side}"] [data-project-card]`)];
 const seenOnScreen = (el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; };
 const main = () => document.querySelector('main') ?? document.body;
 const look = () => ({
   path: location.pathname,
-  groups: [...document.querySelectorAll('[data-sidebar-group]')].map((g) => g.getAttribute('data-sidebar-group')).filter((g) => g !== 'More'),
-  areas: names('Areas'),
-  projects: names('Projects'),
+  groups: [...document.querySelectorAll('[data-testid="sidebar-projects"], [data-testid="sidebar-areas"]')].map((g) => g.getAttribute('data-testid').slice('sidebar-'.length)),
+  favourites: !!document.querySelector('[data-favourite]'),
+  areas: names('areas'),
+  projects: names('projects'),
   hint: !!document.querySelector('[data-areas-empty]')?.textContent.trim(),
-  add: !!group('Areas')?.querySelector('[data-new-area]'),
+  add: !!group('areas')?.querySelector('[data-new-area]'),
   sides: [...document.querySelectorAll('[data-projects-side]')].map((s) => s.getAttribute('data-projects-side')),
   cards: { project: cards('project').length, area: cards('area').length },
   areasOnScreen: cards('area').filter(seenOnScreen).length,

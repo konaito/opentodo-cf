@@ -542,21 +542,21 @@ expect_areas() {
   record "$id" "$pass" "areas: $name" "$seen"
 }
 add_project() {
-  if [[ $1 == Areas ]]; then
-    ab click '[data-sidebar-group="Areas"] [data-new-area]' >/dev/null 2>>"$log"
+  if [[ $1 == areas ]]; then
+    ab click '[data-testid="sidebar-areas"] [data-new-area]' >/dev/null 2>>"$log"
   else
-    ab click '[data-sidebar-group="Projects"] button[aria-label="Add or fold projects"]' >/dev/null 2>>"$log"
-    ab wait '[role=menu] [data-menu-label="New project"]' --timeout 5000 >/dev/null 2>>"$log"
-    ab click '[role=menu] [data-menu-label="New project"]' >/dev/null 2>>"$log"
+    ab click '[data-testid="sidebar-projects"] [data-group-actions] [aria-haspopup]' >/dev/null 2>>"$log"
+    ab wait '[role=menu] [role=menuitem]:first-of-type' --timeout 5000 >/dev/null 2>>"$log"
+    ab click '[role=menu] [role=menuitem]:first-of-type' >/dev/null 2>>"$log"
   fi
   ab wait '[data-new-project-form] input' --timeout 5000 >/dev/null 2>>"$log"
   ab fill '[data-new-project-form] input' "$2" >/dev/null 2>>"$log"
   ab press Enter >/dev/null 2>>"$log"
-  ab wait --fn "[...document.querySelectorAll('[data-sidebar-group=\"$1\"] [data-project-id]')].some((b) => b.textContent.includes('$2'))" --timeout 10000 >/dev/null 2>>"$log"
+  ab wait --fn "[...document.querySelectorAll('[data-testid=\"sidebar-$1\"] [data-project-id]')].some((b) => b.textContent.includes('$2'))" --timeout 10000 >/dev/null 2>>"$log"
 }
 project_menu() {
-  ab focus "[data-project-id=\"$1\"]" >/dev/null 2>>"$log"
-  ab press Shift+F10 >/dev/null 2>>"$log"
+  ab hover "[data-project-row=\"$1\"]" >/dev/null 2>>"$log"
+  ab click "[data-project-row=\"$1\"] button[aria-haspopup]" >/dev/null 2>>"$log"
   ab wait '[role=menu] [data-action=delete]' --timeout 5000 >/dev/null 2>>"$log"
 }
 
@@ -572,16 +572,17 @@ areas() {
   ab click '[data-setup-skip]' >/dev/null 2>>"$log" && skipped_setup=1
   ab wait --fn "!document.querySelector('[data-setup]')" --timeout 20000 >/dev/null 2>>"$log"
   ab open "$base/inbox" >/dev/null 2>>"$log"
-  ab wait '[data-sidebar-group="Areas"]' --timeout 20000 >/dev/null 2>>"$log"
+  ab wait '[data-testid="sidebar-areas"]' --timeout 20000 >/dev/null 2>>"$log"
 
   expect_areas A1 "with no area the heading, its add button and one line stay under Projects; no Favourites" \
-    '.groups[0:2] == ["Projects","Areas"] and .hint and .add and (.groups | index("Favourites") | not)' '{"areas":[]}'
+    '.groups[0:2] == ["projects","areas"] and .hint and .add and (.favourites | not)' '{"areas":[]}'
   shot a1-empty
 
-  add_project Areas Accounting; add_project Areas Contracts; add_project Areas Sales
-  add_project Projects Website; add_project Projects Booking
+  add_project areas Accounting; add_project areas Contracts; add_project areas Sales
+  add_project projects Website; add_project projects Booking
   expect_areas A2 "areas and projects made from their own headings are areas and projects on the server" \
     '(.server | map(select(.area) | .name) | sort) == ["Accounting","Contracts","Sales"] and (.server | length) == 5' '{"areas":["Accounting","Contracts","Sales"],"projects":["Website","Booking"],"server":5}'
+  [[ $pass == true ]] || { say "areas: the rest needs the five projects of A2, stopped"; return; }
   before=$(jq -c '[.server[] | select(.area | not) | .position]' "$out/A2.json")
   sales=$(jq -r '.server[] | select(.name == "Sales") | .id' "$out/A2.json")
   contracts=$(jq -r '.server[] | select(.name == "Contracts") | .id' "$out/A2.json")
@@ -612,7 +613,7 @@ areas() {
   ab click '[role=menu] [data-action=delete]' >/dev/null 2>>"$log"
   ab wait '[role=alertdialog], [role=dialog]' --timeout 5000 >/dev/null 2>>"$log"
   shot a6-confirm
-  ab find role button click --name "Delete area" --exact >/dev/null 2>>"$log"
+  ab click '[data-testid="confirm-dialog"] [data-autofocus] + button' >/dev/null 2>>"$log"
   ab wait 2500 >/dev/null 2>>"$log"
   ab open "$base/trash" >/dev/null 2>>"$log"
   ab wait "[data-trash-id=\"$sales\"]" --timeout 20000 >/dev/null 2>>"$log"
@@ -645,9 +646,9 @@ areas() {
   agent-browser --session "$second" wait 700 >/dev/null 2>>"$log"
   session=$second expect_areas A9-areas "one tap on the first heading brings all six areas on screen" '.areasOnScreen == 6' '{"cards":{"project":10,"area":6}}'
   session=$second shot a9-390-areas
-  agent-browser --session "$second" click '[data-phone-header] button[aria-label="Open menu"]' >/dev/null 2>>"$log"
-  agent-browser --session "$second" wait '[data-sidebar-group="Areas"]' --timeout 10000 >/dev/null 2>>"$log"
-  session=$second expect_areas A9-drawer "the drawer has Projects, then Areas" '.groups[0:2] == ["Projects","Areas"]' '{}'
+  agent-browser --session "$second" click '[data-phone-header] button' >/dev/null 2>>"$log"
+  agent-browser --session "$second" wait --fn "document.querySelector('aside[data-sidebar] [data-testid=\"sidebar-areas\"]')?.getBoundingClientRect().left >= 0" --timeout 10000 >/dev/null 2>>"$log"
+  session=$second expect_areas A9-drawer "the drawer has Projects, then Areas" '.groups[0:2] == ["projects","areas"]' '{}'
   session=$second shot a9-390-drawer
   ab open "$base" >/dev/null 2>>"$log"
   wait_app
