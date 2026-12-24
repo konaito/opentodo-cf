@@ -8384,5 +8384,11 @@
   "New area": "Новая сфера",
   "Area name": "Название сферы",
   "Delete area": "Удалить сферу",
-  "Ongoing work, such as accounting, contracts or sales.": "Постоянная работа: бухгалтерия, договоры, продажи."
+  "Ongoing work, such as accounting, contracts or sales.": "Постоянная работа: бухгалтерия, договоры, продажи.",
+  "No area": "Без сферы",
+  "Find an area…": "Найти сферу…",
+  "Choose an area": "Выберите сферу",
+  "Change flow": "Изменить ход",
+  "Change the flow of “{name}”?": "Изменить ход проекта «{name}»?",
+  "{n, plural, one {# task will no longer show in its area.} other {# tasks will no longer show in their area.}} Changing the flow back shows them there again.": "{n, plural, one {# задача больше не будет видна в своей сфере.} few {# задачи больше не будут видны в своей сфере.} many {# задач больше не будут видны в своей сфере.} other {# задачи больше не будут видны в своей сфере.}} Если вернуть прежний ход, они снова появятся там."
 }

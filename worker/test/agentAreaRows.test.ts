@@ -43,7 +43,7 @@ async function readAll(query: string) {
 const report = (what: string, numbers: object) => console.log(`rows: ${what} ${JSON.stringify(numbers)}`);
 
 beforeAll(async () => {
-  worker = await startWorker('agent-area-rows', { AGENT_CLIENT_IDS: AGENT_CLIENT }, 'worker/test/fixtures/meteredWorker.ts');
+  worker = await startWorker('agent-area-rows', { AGENT_CLIENT_IDS: AGENT_CLIENT }, undefined, 'worker/test/fixtures/meteredWorker.ts');
   service = await worker.service(AGENT_CLIENT);
 }, 60_000);
 

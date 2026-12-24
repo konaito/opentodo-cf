@@ -76,7 +76,7 @@ const itemPath = (i: PickerItem) => i.path
 const itemMeta = (i: PickerItem) => i.meta
 
 /** The parts that are optional (revealed by Add, removed when left empty); the rest are fixed. */
-export const OPTIONAL = new Set<string>(['deadline', 'when', 'evening', 'reminders', 'estimate', 'repeat', 'labels', 'assignee', 'blocked-by', 'parent', 'section', 'location', 'energy'])
+export const OPTIONAL = new Set<string>(['deadline', 'when', 'evening', 'reminders', 'estimate', 'repeat', 'labels', 'assignee', 'blocked-by', 'parent', 'section', 'area', 'location', 'energy'])
 /** The When segment a part opens on. */
 const SEGMENT_OF: Record<string, WhenSegmentId> = { due: 'due', evening: 'due', repeat: 'repeat', deadline: 'deadline', when: 'start', sector: 'sector', reminders: 'reminders' }
 /** The When popover, loaded on first use: the When editor stays out of the first load (when-picker). */
@@ -103,6 +103,9 @@ export function useFacetParts(props: PropertiesProps, m: PropertiesModel, reveal
     zoneCity: isZoned(task.due) ? zoneCity(task.due.tz) : null,
     projectName: m.project?.name ?? m.projectName(task),
     projectArchived: !!m.project?.archived,
+    areaName: m.area?.name,
+    onlyInArea: m.onlyInArea,
+    areaFixed: m.followsParent,
     sectionName: m.shownSection ? m.sectionMap.get(m.shownSection)?.name || t('Untitled section') : null,
     parentTitle: task.parent_id ? (parent?.title ?? '') : null,
     originText: origin ? originText(origin) : task.agent_name ? t('Added by {name}', { name: task.agent_name }) : null,
@@ -232,6 +235,13 @@ export function PartEditor({ id, props, m, anchor, segment, onSegment, onClose }
             onClose={onClose} />
         </div>
       ))
+    case 'area':
+      return frame('layers', t('Area'), (
+        <ComboboxPanel<PickerItem> label={t('Area')} placeholder={t('Find an area…')} source={m.areaItems}
+          getKey={itemKey} getLabel={itemLabel} pinned={[NONE_KEY]} selected={[m.area?.id ?? NONE_KEY]} rankContext="task.area"
+          renderLeading={(i) => i.project && <ProjectMark project={i.project} />}
+          onPick={async (i) => { await m.chooseArea(i).catch(reportActionError); onClose() }} onClose={onClose} />
+      ))
     case 'section':
       return frame('kanban', t('Section'), m.followsParent
         ? <p className="text-meta text-muted">{t('Subtasks follow their parent task’s section.')}</p>
@@ -315,6 +325,7 @@ function AddMenu({ task, userId, m }: { task: Task; userId?: string; m: Properti
   type Offer = { id: Optional; label: string; icon: IconName; shortcut?: string; when?: boolean; run?: () => void }
   const groups: { title: string; offers: Offer[] }[] = [
     { title: t('Where'), offers: [
+      { id: 'area', label: t('Area'), icon: 'layers', when: m.offerArea },
       { id: 'section', label: t('Section'), icon: 'kanban', when: offerSection },
       { id: 'parent', label: t('Parent task'), icon: 'corner-down-right' },
       { id: 'location', label: t('Location'), icon: 'map-pin', when: locationsOn },

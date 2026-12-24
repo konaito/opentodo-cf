@@ -54,7 +54,7 @@ export interface PickerSpec<T> extends Omit<ComboboxConfig<T>, 'onPick' | 'onClo
 
 export type ActionItem =
   | (ItemBase & { kind: 'action'; onSelect: () => unknown; closeBeforeSelect?: boolean })
-  | (ItemBase & { kind: 'check'; checked: boolean; onSelect: () => unknown })
+  | (ItemBase & { kind: 'check'; checked: boolean; onSelect: () => unknown; /** A question to answer first, or null to apply at once. */ ask?: () => Promise<ConfirmSpec | null> })
   // The picker's item type is erased here; each hook builds it with a concrete T.
   // `any`: a menu mixes pickers of different item types.
   | (ItemBase & { kind: 'picker'; picker: PickerSpec<any> })
@@ -103,6 +103,13 @@ export function withEllipsis(label: string): string {
   return label.endsWith('…') ? label : `${label}…`
 }
 
+/** Applies a checked item, or returns the question it asks first. */
+export async function askFirst(item: Extract<ActionItem, { kind: 'check' }>): Promise<ConfirmSpec | null> {
+  const question = item.ask ? await item.ask() : null
+  if (!question) await item.onSelect()
+  return question
+}
+
 /** Keeps a MenuItem from closing the menu (picker steps and confirmations close it themselves). */
 function NoClose({ children }: { children: ReactNode }) {
   return <MenuCloseContext.Provider value={() => {}}>{children}</MenuCloseContext.Provider>
@@ -143,7 +150,7 @@ function Items({ groups, onPicker, onStep, onConfirm, onSubmenu }: {
                     void item.onSelect()
                   }} />
                 case 'check':
-                  return <MenuItem key={item.id} {...common} checked={item.checked} onSelect={() => void item.onSelect()} />
+                  return <MenuItem key={item.id} {...common} checked={item.checked} onSelect={() => void askFirst(item).then((c) => c && onConfirm(c))} />
                 case 'picker':
                   return <NoClose key={item.id}><MenuItem {...common} label={withEllipsis(item.label)} onSelect={() => onPicker(item.id, item.picker)} /></NoClose>
                 case 'confirm':

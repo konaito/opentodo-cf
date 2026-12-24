@@ -110,6 +110,11 @@ export function projectSource(projects: readonly Project[], opts: ProjectSourceO
   return out
 }
 
+/** A task's area options: "No area", then the areas in sidebar order. */
+export function areaSource(areas: readonly Project[]): PickerItem[] {
+  return [{ key: NONE_KEY, value: null, label: t('No area'), path: [] }, ...buildProjectTree(areas).roots.map(({ id, item }) => ({ key: id, value: id, label: item.name, path: [], project: item }))]
+}
+
 /**
  * Parent task options for `task`: "No parent", then the open, non-deleted tasks of
  * its project except itself and its descendants, in tree order with their own

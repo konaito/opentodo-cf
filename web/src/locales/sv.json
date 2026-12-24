@@ -8384,5 +8384,11 @@
   "New area": "Nytt område",
   "Area name": "Områdets namn",
   "Delete area": "Ta bort område",
-  "Ongoing work, such as accounting, contracts or sales.": "Löpande arbete, som bokföring, avtal eller försäljning."
+  "Ongoing work, such as accounting, contracts or sales.": "Löpande arbete, som bokföring, avtal eller försäljning.",
+  "No area": "Inget område",
+  "Find an area…": "Hitta ett område…",
+  "Choose an area": "Välj ett område",
+  "Change flow": "Ändra flöde",
+  "Change the flow of “{name}”?": "Ändra flödet för ”{name}”?",
+  "{n, plural, one {# task will no longer show in its area.} other {# tasks will no longer show in their area.}} Changing the flow back shows them there again.": "{n, plural, one {# uppgift visas inte längre i sitt område.} other {# uppgifter visas inte längre i sitt område.}} Om du ändrar tillbaka flödet visas de där igen."
 }

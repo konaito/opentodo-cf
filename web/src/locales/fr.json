@@ -8384,5 +8384,11 @@
   "New area": "Nouveau domaine",
   "Area name": "Nom du domaine",
   "Delete area": "Supprimer le domaine",
-  "Ongoing work, such as accounting, contracts or sales.": "Travail continu, comme la comptabilité, les contrats ou les ventes."
+  "Ongoing work, such as accounting, contracts or sales.": "Travail continu, comme la comptabilité, les contrats ou les ventes.",
+  "No area": "Sans domaine",
+  "Find an area…": "Rechercher un domaine…",
+  "Choose an area": "Choisir un domaine",
+  "Change flow": "Changer le déroulement",
+  "Change the flow of “{name}”?": "Changer le déroulement de « {name} » ?",
+  "{n, plural, one {# task will no longer show in its area.} other {# tasks will no longer show in their area.}} Changing the flow back shows them there again.": "{n, plural, one {# tâche n’apparaîtra plus dans son domaine.} other {# tâches n’apparaîtront plus dans leur domaine.}} Rétablir le déroulement les y affiche de nouveau."
 }

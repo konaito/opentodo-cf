@@ -84,7 +84,7 @@ export function PhoneTaskPage({ taskId, userId, readOnly: viewer, projects, labe
 
 /** A fact as the phone draws it; while its sheet opens from Add, `value` is the fact's quiet action ("Set a deadline"). */
 /** The facts a phone task page always lists, set or not (calm-mobile D3): the day, the reminder, where it lives. */
-const ALWAYS = new Set(['due', 'reminders', 'project'])
+const ALWAYS = new Set(['due', 'reminders', 'area', 'project'])
 
 const shown = (f: Fact, fixed: boolean): FactModel => ({
   id: f.id, label: f.label, icon: f.icon, fixed,
@@ -107,7 +107,7 @@ function Body({ m, task, viewer, readOnly, locked, root, facts: props, nav, onBa
   const fixed = (x: Fact) => readOnly || (x.id === 'origin' && !!f.parts.get('origin')?.fixed)
   // What the task has, as rows (task-facts-set-only); a fact picked from Add is a row while its sheet is open.
   // Do, Reminder and Project are always rows on a phone (calm-mobile D3); the rest only once set, from Add details.
-  const always = (x: Fact) => !readOnly && ALWAYS.has(x.id)
+  const always = (x: Fact) => !readOnly && !x.onlySet && ALWAYS.has(x.id)
   const schedule = f.schedule.filter((x) => f.shows(x) || always(x) || (x.id === 'due' && dating)).map((x) => shown(x, fixed(x)))
   // The desktop column's order: details, labels, then where the task is.
   const details = f.details.filter(f.shows).map((x) => shown(x, fixed(x)))

@@ -26,6 +26,18 @@ Both fields are written in one batch. Choosing no project leaves the task in its
 
 One write on the area's row, as for a project. The tasks whose `project_id` is the area go with it to the Trash and come back with it. A task of a project stays there, and its `area_id` is not touched, so restoring the area shows it there again.
 
+## D5. Showing the other place
+
+The name of the other place uses the slot of the project's name on a row, so rows get no new part. A row of an area names the project, and a row of a project names the area. Subtask rows name nothing, as they follow the row above.
+
+## D6. Choosing a place
+
+Project's choices leave areas out, so a task is put in an area in one place only. Projects below an area stay in them. Dropping a task of a project on an area writes `area_id` and leaves the project; any other task moves there.
+
+## D7. The question before a flow change
+
+The count compares the areas before and after the change, so it covers an area that becomes a project and a project with linked tasks that becomes an area. With a count of zero the flow changes at once.
+
 ## Impact
 
 - Data: one additive op field; no migration. Each choice writes one or two fields.

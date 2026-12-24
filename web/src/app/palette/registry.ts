@@ -15,7 +15,7 @@ import type { Label, Project, ProjectRole, Section, Task, User, View, Workspace 
 import { createView, deleteView, reorderView, setStartView, updateView } from '../../lib/views'
 import { setFavourite } from '../../lib/favourites'
 import { setProjectAgentAccess } from '../../lib/agentAccess'
-import { HUES, flatItems, withEllipsis, type ActionGroup } from '../../ui'
+import { askFirst, HUES, flatItems, withEllipsis, type ActionGroup } from '../../ui'
 import type { IconName } from '../../ui'
 import { labelMenuGroups } from '../LabelsView'
 import type { ListState } from '../listActions'
@@ -272,7 +272,8 @@ function fromMenu(prefix: string, groups: ActionGroup[], idPrefix: string): Comm
     id: `${idPrefix}:${i.id}`, label: t('{object}: {action}', { object: prefix, action: i.label.replace(/…$/, '') }), icon: i.icon, shortcut: i.shortcut, menuLabel: i.kind === 'action' || i.kind === 'check' ? i.label : withEllipsis(i.label),
     run: () => (i.kind === 'picker' ? { kind: 'picker', picker: i.picker } as Step
       : i.kind === 'step' ? { kind: 'picker', picker: i.step.palette! } as Step
-        : i.kind === 'confirm' ? { kind: 'confirm', confirm: i.confirm } as Step : i.onSelect()),
+        : i.kind === 'confirm' ? { kind: 'confirm', confirm: i.confirm } as Step
+          : i.kind === 'check' ? askFirst(i).then((confirm) => (confirm ? { kind: 'confirm', confirm } as Step : undefined)) : i.onSelect()),
   }))
 }
 

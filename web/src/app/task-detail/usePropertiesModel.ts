@@ -9,14 +9,15 @@ import { t } from '../../lib/i18n'
 import { resolveLabels } from '../../lib/labels'
 import { useMembershipMap, useProjectLiveSections, useProjectTasks, useReminderCount } from '../../lib/liveData'
 import { NO_TASKS, useLiveTasks } from '../../lib/liveTasks'
-import { INBOX_KEY, parentSource } from '../../lib/pickerSources'
+import { areaSource, INBOX_KEY, parentSource, type PickerItem } from '../../lib/pickerSources'
 import { useProjectsOfEveryWorkspace, useWorkspaceState } from '../../lib/localData'
-import { projectsByWorkspace } from './projectsByWorkspace'
+import { projectsBesideTask, projectsByWorkspace } from './projectsByWorkspace'
 import { effectiveSection } from '../../lib/sections'
-import { isSoloScope, memberName } from '../../lib/sharing'
+import { canEditTasks, isSoloScope, memberName, roleOf } from '../../lib/sharing'
+import { areaIndex, areaOfTask } from '../../lib/taskArea'
 import type { Task } from '../../lib/types'
 import { parentUndoable } from '../../lib/undoActions'
-import { moveWithUndo } from '../undoable'
+import { areaWithUndo, moveWithUndo } from '../undoable'
 import { isInboxTask, pickMoves } from '../../lib/inbox'
 import { useViewerZone } from '../useViews'
 import type { PropertiesProps } from './Facets'
@@ -45,7 +46,9 @@ export function usePropertiesModel({ task, userId, projects, labelMap, parent, o
   // Every workspace's projects, grouped, the current workspace first (workspaces, #1662).
   const workspaces = useWorkspaceState()
   const everyProject = useProjectsOfEveryWorkspace()
-  const projectItems = useMemo(() => projectsByWorkspace(workspaces, everyProject, { current: projectId, memberships }), [workspaces, everyProject, projectId, memberships])
+  const areas = useMemo(() => areaIndex(everyProject), [everyProject])
+  const areaIds = useMemo(() => new Set([...areas].filter(([id, area]) => id === area).map(([id]) => id)), [areas])
+  const projectItems = useMemo(() => projectsByWorkspace(workspaces, everyProject, { current: projectId, memberships, exclude: areaIds }), [workspaces, everyProject, projectId, memberships, areaIds])
   const sectionMap = useMemo(() => new Map(sections.map((s) => [s.id, s])), [sections])
   const parentItems = useMemo(() => {
     const list = parent && !projectTasks.some((tk) => tk.id === parent.id) ? [...projectTasks, parent] : projectTasks
@@ -53,6 +56,12 @@ export function usePropertiesModel({ task, userId, projects, labelMap, parent, o
   }, [projectTasks, parent, task, sections])
 
   const taskById = useMemo(() => new Map(allTasks.map((tk) => [tk.id, tk])), [allTasks])
+  const areaId = areaOfTask(task, areas, (id) => taskById.get(id) ?? (id === parent?.id ? parent : undefined))
+  const area = everyProject.find((p) => p.id === areaId)
+  const onlyInArea = !!projectId && projectId === areaId
+  const areaItems = useMemo(() => {
+    return areaSource(projectsBesideTask(workspaces, everyProject, task).filter((p) => areaIds.has(p.id) && (p.id === areaId || canEditTasks(roleOf(p.id, memberships)))))
+  }, [workspaces, everyProject, task, areaIds, areaId, memberships])
   const blockers = useMemo(() => (task.blocked_by ?? []).map((id) => taskById.get(id)).filter((tk): tk is Task => !!tk), [task.blocked_by, taskById])
   const blocks = useMemo(() => dependents(task.id, allTasks).filter((tk) => !tk.completed_at), [task.id, allTasks])
   const blockerItems = useMemo(() => [...blockers, ...blockerCandidates(task, allTasks, memberships)], [blockers, task, allTasks, memberships])
@@ -87,10 +96,19 @@ export function usePropertiesModel({ task, userId, projects, labelMap, parent, o
   /** `workspace`: another workspace's "No project" (its Inbox); a project's workspace follows the project. */
   const moveTo = async (id: string | null, workspace?: string) => {
     const elsewhere = id === null && workspace !== undefined && workspace !== workspaces.current
+    if (id === null && !elsewhere && areaId) {
+      if (!onlyInArea) await moveTo(areaId)
+      return
+    }
     // "No project" on a scheduled task without one still puts it in the Inbox (inbox-drop-unplaces D1).
     if (!elsewhere && !pickMoves(task, id, (pid) => taskById.get(pid))) return
     const target = id ? everyProject.find((p) => p.id === id)?.name ?? t('the project') : elsewhere ? workspaces.list.find((w) => w.id === workspace)?.name ?? t('Inbox') : t('Inbox')
     const newId = await moveWithUndo(task.id, id, target, elsewhere ? workspace : undefined)
+    if (newId !== task.id) onOpen?.(newId)
+  }
+  const chooseArea = async (item: PickerItem) => {
+    if (item.value === areaId) return
+    const newId = await areaWithUndo(task.id, item.value, item.label)
     if (newId !== task.id) onOpen?.(newId)
   }
   const changeParent = async (value: string | null) => {
@@ -120,6 +138,7 @@ export function usePropertiesModel({ task, userId, projects, labelMap, parent, o
     assignee: !!task.assignee_id || (!!userId && !solo),
     'blocked-by': blockers.length > 0,
     parent: !!task.parent_id,
+    area: !!area,
     section: !!shownSection,
     location: task.location != null,
     // Shown whenever set, whatever the switch (task-energy D3).
@@ -137,6 +156,7 @@ export function usePropertiesModel({ task, userId, projects, labelMap, parent, o
     local: localDueOf(task.due, zone),
     hint: zoneHint(task.due, zone),
     assigneeName: task.assignee_id ? (task.assignee_id === userId ? t('You') : memberName(task.assignee_id, memberships) ?? t('Former member')) : null,
+    area, areaItems, onlyInArea, chooseArea, offerArea: !followsParent && areaItems.length > 1,
     offerSection: !!projectId && sections.length > 0 && !followsParent,
   }
 }

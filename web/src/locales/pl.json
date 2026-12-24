@@ -8384,5 +8384,11 @@
   "New area": "Nowy obszar",
   "Area name": "Nazwa obszaru",
   "Delete area": "Usuń obszar",
-  "Ongoing work, such as accounting, contracts or sales.": "Bieżąca praca, na przykład księgowość, umowy lub sprzedaż."
+  "Ongoing work, such as accounting, contracts or sales.": "Bieżąca praca, na przykład księgowość, umowy lub sprzedaż.",
+  "No area": "Bez obszaru",
+  "Find an area…": "Znajdź obszar…",
+  "Choose an area": "Wybierz obszar",
+  "Change flow": "Zmień przepływ",
+  "Change the flow of “{name}”?": "Zmienić przepływ „{name}”?",
+  "{n, plural, one {# task will no longer show in its area.} other {# tasks will no longer show in their area.}} Changing the flow back shows them there again.": "{n, plural, one {# zadanie nie będzie już widoczne w swoim obszarze.} few {# zadania nie będą już widoczne w swoim obszarze.} many {# zadań nie będzie już widocznych w swoim obszarze.} other {# zadania nie będzie już widoczne w swoim obszarze.}} Po przywróceniu przepływu znów się tam pojawią."
 }

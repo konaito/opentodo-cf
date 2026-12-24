@@ -48,6 +48,10 @@ export interface FacetContext {
   zoneCity?: string | null
   projectName: string
   projectArchived?: boolean
+  /** The area the task is in, whether it is in no project besides, and whether it follows its parent's (task-areas). */
+  areaName?: string | null
+  onlyInArea?: boolean
+  areaFixed?: boolean
   sectionName?: string | null
   parentTitle?: string | null
   /** The origin's short text, when the task has one, its stored title and whether it links somewhere. */
@@ -97,10 +101,14 @@ export function facetsOf(task: Task, ctx: FacetContext): Facets {
   const revealed = ctx.revealed ?? new Set<string>()
   const date = (iso: string) => formatDate(iso, 'long', ctx.dateTime, today)
 
-  // Where: project › section, the parent, the origin.
-  const where: FacetPart[] = [{ id: 'project', text: ctx.projectArchived ? `${ctx.projectName} ${t('(archived)')}` : ctx.projectName }]
+  // Where: the area, project › section, the parent, the origin.
+  const where: FacetPart[] = []
+  if (ctx.areaName) where.push({ id: 'area', text: ctx.areaName, fixed: ctx.areaFixed })
+  else if (revealed.has('area')) where.push({ id: 'area', text: t('No area'), empty: true })
+  if (!ctx.onlyInArea) where.push({ id: 'project', text: ctx.projectArchived ? `${ctx.projectName} ${t('(archived)')}` : ctx.projectName })
   if (ctx.sectionName) where.push({ id: 'section', text: ctx.sectionName, sep: 'chevron' })
   else if (revealed.has('section')) where.push({ id: 'section', text: t('No section'), empty: true, sep: 'chevron' })
+  if (ctx.onlyInArea) where.push({ id: 'project', text: t('No project'), empty: true })
   if (ctx.parentTitle != null) where.push({ id: 'parent', text: t('under {title}', { title: ctx.parentTitle || t('Untitled') }) })
   else if (revealed.has('parent')) where.push({ id: 'parent', text: t('No parent'), empty: true })
   if (ctx.originText) where.push({ id: 'origin', text: ctx.originText, tip: ctx.originTitle || undefined, fixed: !ctx.originLinked })
