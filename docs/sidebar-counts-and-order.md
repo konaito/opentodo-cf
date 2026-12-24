@@ -9,7 +9,7 @@ order: 62
 ---
 # Sidebar counts and order
 
-<picture><source srcset="images/sidebar-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/sidebar-light.webp" alt="The sidebar with Inbox, Today, Upcoming and Calendar at the top, counts only next to Inbox and Today, then the Projects, Labels and Filters groups and one footer row with your name."></picture>
+<picture><source srcset="images/sidebar-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/sidebar-light.webp" alt="The sidebar with Inbox, Today, Upcoming and Calendar at the top, counts only next to Inbox and Today, then the Projects, Areas and Labels groups and one footer row with your name."></picture>
 
 Both choices are in **Settings → Appearance → Layout**. They follow your account to every device.
 
@@ -18,13 +18,13 @@ Both choices are in **Settings → Appearance → Layout**. They follow your acc
 **Sidebar counts** decides which rows show a number:
 
 - **Inbox and Today** (the default): numbers only on Inbox, Today and folded groups. A project shows its count while you point at it, or always on a touch screen.
-- **Every list**: every project, label and saved view shows its number of open tasks, and so do their favourites. A list with nothing open shows no number, and a board none.
+- **Every list**: every project, label and saved view shows its number of open tasks. A list with nothing open shows no number, and a board none.
 
 [Urgent](urgent.md) shows its number in red with either choice.
 
 With a mouse, pointing at a row puts its **⋯** menu button where the number was, so the row never grows.
 
-On a touch screen a row shows no **⋯** button, so its name has the room: press and hold a project, label, view or favourite to open its menu. With a keyboard, <kbd>Tab</kbd> from the row reaches the button, and a screen reader finds it after the row. The footer there shows your name whole or your picture alone, and the sync state as its dot, with words such as **Offline** only where they fit.
+On a touch screen a row shows no **⋯** button, so its name has the room: press and hold a project, area, label or view to open its menu. With a keyboard, <kbd>Tab</kbd> from the row reaches the button, and a screen reader finds it after the row. The footer there shows your name whole or your picture alone, and the sync state as its dot, with words such as **Offline** only where they fit.
 
 A folded project counts its sub-projects too; unfolded, each shows its own. A project counts its open tasks except deferred and Someday ones, a label the open tasks that carry it, and a view its open matches. The Inbox and a project count a task with its subtasks once, as their lists show the subtasks under it: one task with six open subtasks counts as 1. A subtask counts on its own where it has its own row: in the Inbox when its parent is done, in Today, labels and views always. The numbers are counted on your device, so they are right offline.
 

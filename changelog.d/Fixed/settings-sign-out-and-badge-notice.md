@@ -1,0 +1,1 @@
+- **Settings.** Where signing out also signs out your other devices, the row under Security now says Sign out instead of Sign out here. The notice under App icon badge no longer touches the edge of its card.

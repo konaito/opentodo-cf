@@ -148,7 +148,7 @@ describe('the setting', () => {
 
   it('keeps the notice off the bottom edge of its card, as the other cards do', async () => {
     const r = await render(<AppBadgeView mode="today" permission="default" onChange={() => {}} />)
-    expect(r.container.querySelector('[role="status"]')!.parentElement!.className).toContain('pb-3')
+    expect(r.container.querySelector('[role="status"]')!.parentElement!.className).toContain('py-3')
     await r.unmount()
   })
 

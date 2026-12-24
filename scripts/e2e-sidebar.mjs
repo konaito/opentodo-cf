@@ -1,7 +1,7 @@
 // End-to-end check of the sidebar on short screens (OpenSpec change sidebar-small-screens,
 // GitHub issue 2193) against a running server with a FRESH data directory: with every
-// destination promoted, favourites pinned, labels, saved views and many projects, the
-// last project and the last favourite can be scrolled to and clicked, the footer stays
+// destination promoted, labels, saved views, areas and many projects, the
+// last project and the last area can be scrolled to and clicked, the footer stays
 // on screen and the page itself never scrolls, as a desktop column (1024×600, 800×500,
 // 1280×720) and as the phone drawer (512×1036, 390×640).
 // Resolve Playwright locally (npm i / npx -p) or from a global install (npm i -g playwright).
@@ -24,11 +24,12 @@ const call = async (method, path, body) => {
   return text ? JSON.parse(text) : null
 }
 
-step('seed: 14 projects, 5 labels, 5 saved views, every destination promoted, favourites pinned')
+step('seed: 14 projects, 3 areas, 5 labels, 5 saved views, every destination promoted, favourites pinned')
 await call('POST', '/api/v1/auth/register', { email: 'ada@example.com', name: 'Ada', password: 'correct horse battery staple' })
 await allFeaturesOn(call)
 const projects = []
 for (let i = 1; i <= 14; i++) projects.push((await call('POST', '/api/v1/projects', { name: `Project ${i}` })).id)
+for (let i = 1; i <= 3; i++) await call('POST', '/api/v1/projects', { name: `Area ${i}`, flow_mode: 'area' })
 const labels = []
 for (let i = 1; i <= 5; i++) labels.push((await call('POST', '/api/v1/labels', { name: `label${i}` })).id)
 for (let i = 1; i <= 5; i++) await call('POST', '/api/v1/views', { name: `View ${i}`, query: 'p1', pinned: true, position: i })
@@ -59,7 +60,7 @@ for (const [width, height] of [[1024, 600], [800, 500], [1280, 720], [512, 1036]
   }
   for (const [what, item] of [
     ['the last project', page.locator('aside[data-sidebar] [data-sidebar-group="Projects"]').getByRole('button', { name: 'Project 14', exact: true })],
-    ['the last favourite', page.locator('aside[data-sidebar] [data-sidebar-group="Favourites"] [data-sidebar-item]').last()],
+    ['the last area', page.locator('aside[data-sidebar] [data-sidebar-group="Areas"]').getByRole('button', { name: 'Area 3', exact: true })],
   ]) {
     // Into the middle of the scroller, as a person scrolls to it: not under a sticky group header.
     await item.evaluate((el) => el.scrollIntoView({ block: 'center' }))

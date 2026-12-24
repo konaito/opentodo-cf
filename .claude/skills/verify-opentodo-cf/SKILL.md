@@ -8,7 +8,7 @@ description: Drive OpenTodo's Cloudflare Workers edition (your deployment behind
 One entry point drives everything:
 
 ```bash
-.claude/skills/verify-opentodo-cf/scripts/verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent|agents|screens]
+.claude/skills/verify-opentodo-cf/scripts/verify.sh <prod|local> [all|doctor|edge|browser|my-turn|urgent|areas|agents|screens]
 ```
 
 Exit code `0` means every check passed, `1` a check failed, `2` the run could not start (launch or doctor failed). Every run writes its evidence to `artifacts/verify/<YYYYMMDD-HHMMSS>-<target>/` in the main checkout (gitignored). The script prints `PASS`/`FAIL` lines and ends with a `summary:` line and the evidence path.
@@ -87,6 +87,19 @@ Every check of M2 to M10 also fails when the service token appears in the answer
 | U7-… | offline: a reload of `/urgent`, completing a task, then online | listed, gone at once, completed on the server |
 | U8 | `g` then `Shift+U` from the Inbox | Urgent opens |
 
+`areas` (local only) makes, orders, changes, deletes and restores areas in the sidebar, with a phone as the second session:
+
+| ID | What | Pass |
+| --- | --- | --- |
+| A1 | a new account | `[data-sidebar-group=Areas]` under Projects with `[data-new-area]` and `[data-areas-empty]`, no Favourites group |
+| A2 | three areas and two projects from their headings | each in its group; `flow_mode` on the server matches |
+| A3 | `Alt+ArrowUp` on the third area | the new order here and on the server; every project's `position` is what it was |
+| A4, A4-back | Flow → Parallel in the menu, then `PATCH` with `flow_mode: area` | it moves to Projects, then back to its place |
+| A5 | an area's page with one task | the task, no progress in the page header |
+| A6, A7 | delete from the menu, restore from the Trash | gone and in the Trash, then back in its place with its task |
+| A8 | offline reload | both groups |
+| A9, A9-areas, A9-drawer | ten projects and six areas at 390 px | two sections and the four tabs; one tap on `[data-to-areas]` shows all six; the drawer has the same order |
+
 `agents` (local only) starts dev.mjs with `AGENT_CLIENT_IDS=verify-agent.access`; a request that carries `CF-Access-Client-Id` gets the JWT of a service token instead of the person's:
 
 | ID | What | Pass |
@@ -129,6 +142,7 @@ Each run directory holds:
 - `state-after-login.json`, `prefs-before.json` (first_run/welcome before the run and the account's live tasks), `service-worker.json` (registration, trust record summary, probe);
 - `dev-server.log` for `local`;
 - for `urgent`: `u1-empty.png`, `u2-1280.png`, `u4-390.png`, `u7-offline.png` and one `U*.json` per check;
+- for `areas`: `a1-empty.png` to `a9-390-drawer.png` and one `A*.json` per check;
 - for `agents`: `g2-*.png` to `g8-delete.png` and one `G*.json` per screen check;
 - for `my-turn`: `m2-empty.png` to `m10-full.png` and one `M*.json` per check.
 
@@ -152,7 +166,7 @@ What stays behind on purpose: on `prod`, each run adds ops to `OTCF_EMAIL`'s op 
 
 - `scripts/verify.sh <prod|local> [all|doctor|edge|browser]`: the whole run, above.
 - `scripts/otp.sh <since-epoch-seconds> [timeout-seconds]`: prints the 6-digit Access code for `OTCF_HOST` that `OTCF_EMAIL`'s Gmail received at or after `<since>` (read-only `gog`, polls every 5 s, exit 4 on timeout). stdout is only the code; capture it in a variable and never echo it. `OTCF_MAIL_ACCOUNT` and `OTCF_HOST` override the account (default `OTCF_EMAIL`) and host (`verify.sh` sets it from `domain`).
-- `scripts/js/*.js`: page-side bodies (`state`, `prefs`, `find-task`, `urgent`, `agents`, `screens`, `leave`, `sw`, `delete-tasks`, `restore-prefs`); `verify.sh`'s `page` function shows how to run one by hand against a session.
+- `scripts/js/*.js`: page-side bodies (`state`, `prefs`, `find-task`, `urgent`, `areas`, `agents`, `screens`, `leave`, `sw`, `delete-tasks`, `restore-prefs`); `verify.sh`'s `page` function shows how to run one by hand against a session.
 - `OTCF_ARTIFACTS=<dir>` moves the evidence root.
 
 To keep the map honest as the app changes, use `/pstack:maintain-verification-skill`.

@@ -33,6 +33,7 @@ Each feature file starts with an H1 and one paragraph, then four H2 sections in 
 - [First-run setup](./first-run-setup.md): the full-page setup on a fresh account, skipping it, and putting it back.
 - [My turn](./my-turn.md): the first screen, with observation unconnected, answering, failing and hostile (fake, local only).
 - [Urgent](./urgent.md): every open priority 1 task, its red count, a second device and offline (local only).
+- [Areas](./areas.md): projects and areas in two groups, their order, kind, Trash and phone screen (local only).
 - [Agents](./agents.md): an unattended agent's key, what it may do with curl, and its name on the screen (local only).
 - [Screens](./screens.md): every screen without a 404 or 302, installing behind Access, reminders, signing out and deleting the account (local only).
 - [Quick add a task](./quick-add.md): creating a task from the quick add and seeing it survive a reload and reach the server.

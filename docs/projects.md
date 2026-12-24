@@ -21,9 +21,8 @@ The **Project** menu at the top right of a project lets you:
 
 - **Rename** it,
 - choose its colour and icon with **Appearance…** (**No icon** keeps the dot),
-- **Pin to sidebar**, which adds it to **Favourites** (see below),
 - **Move to…** another project, or back to the top level; <kbd>m</kbd> opens the menu straight at this step.
-- choose a **Flow…** ([flows](project-flows.md)), **Review every…** or **Put in maintenance** ([intervals](review-intervals.md)),
+- choose a **Flow…** ([flows](project-flows.md)); **Area** moves it to [Areas](areas.md), **Review every…** or **Put in maintenance** ([intervals](review-intervals.md)),
 - make it a [reusable list](reusable-lists.md) with **Reusable list…**,
 - **Archive…** it: it and its sub-projects leave the sidebar, every task kept,
 - **Delete project…**, which moves it to the Trash.
@@ -38,13 +37,13 @@ A project's open-task count shows in the sidebar on hover or focus (always on to
 
 Inside a project you can also group tasks into sections and show them as a board: see [Sections and boards](sections-and-boards.md). Other groupings: [Group and order a list](group-and-order.md).
 
-## All projects and favourites
+## All projects
 
 **All** next to **Projects** in the sidebar (or <kbd>g</kbd> then <kbd>Shift</kbd>+<kbd>P</kbd>) opens the **Projects** page: every project in a table with its health and progress, and an **Archived** tab. See [All projects](all-projects.md).
 
-**Pin to sidebar** adds a project, label or saved view to **Favourites**; **Unpin from sidebar** takes it out. Reorder it with **Move up**, **Move down** or <kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd>. Pins are personal and sync to your devices.
+Reorder a project in the sidebar by dragging it, with **Move up** and **Move down**, or with <kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd>. Work that never finishes has its own group under Projects: see [Areas](areas.md).
 
-**⋯** on a sidebar project, or a right-click, opens its whole menu, **Share project…** first. **Rename** is inline in **Projects**, a dialog in **Favourites**.
+**⋯** on a sidebar project, or a right-click, opens its whole menu, **Share project…** first. **Rename** edits the name in the row.
 
 ## Sub-projects
 

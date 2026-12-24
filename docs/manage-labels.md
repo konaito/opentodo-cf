@@ -9,11 +9,11 @@ order: 41
 ---
 # Manage labels
 
-<picture><source srcset="images/label-menu-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/label-menu-light.webp" alt="The Labels page with the menu of the errand label open: Rename, Appearance, Pin to sidebar, Move down, Merge into, and Delete label at the bottom."></picture>
+<picture><source srcset="images/label-menu-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/label-menu-light.webp" alt="The Labels page with the menu of the errand label open: Rename, Appearance, Move down, Merge into, and Delete label at the bottom."></picture>
 
 ## The labels page
 
-**All** next to **Labels** in the sidebar (or <kbd>g</kbd> <kbd>l</kbd>) opens the labels page: every label with its colour, its number of open tasks, a drag handle and a **⋯** menu. The sidebar rows and the label's own page have the same menu, with **Pin to sidebar** to add the label to **Favourites**.
+**All** next to **Labels** in the sidebar (or <kbd>g</kbd> <kbd>l</kbd>) opens the labels page: every label with its colour, its number of open tasks, a drag handle and a **⋯** menu. The sidebar rows and the label's own page have the same menu.
 
 When adding a label with **+** in the sidebar, use **Colour** beside its name to choose a colour, then press <kbd>Enter</kbd> to create the label.
 

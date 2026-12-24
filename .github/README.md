@@ -13,6 +13,7 @@ This fork is unofficial. It is not affiliated with, endorsed by or supported by 
 ## What it does
 
 - Tasks, projects, notes and more, in the same web app as OpenTodo. Each device keeps a copy, so reading and writing work offline
+- [Projects](../docs/projects.md) for work that ends and [Areas](../docs/areas.md) for work that goes on, such as accounting or sales, in two groups of the sidebar
 - Sends your changes at once, and fetches changes from your other devices every 30 seconds
 - File attachments: by default up to 10 MB each and 100 MB in total per person
 - Projects and workspaces shared with people who can sign in to the same installation

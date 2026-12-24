@@ -73,11 +73,11 @@ The full language, with ten worked examples, is in [Filter queries](filters.md).
 
 ## Save a filter as a view
 
-When a query is useful, keep it: press <kbd>s</kbd> in the results, give it a name, and it appears under **Views** in the sidebar, and in **Favourites** until you unpin it. Its live count is in the Filters overview (<kbd>g</kbd> <kbd>v</kbd>) and its page header. Saved views sync to your other devices. See [Views](views.md#save-your-own-views) for grouping, sorting and dashboards.
+When a query is useful, keep it: press <kbd>s</kbd> in the results, give it a name, and it appears under **Views** in the sidebar. Its live count is in the Filters overview (<kbd>g</kbd> <kbd>v</kbd>) and its page header. Saved views sync to your other devices. See [Views](views.md#save-your-own-views) for grouping, sorting and dashboards.
 
 ## Tips
 
 - Labels for context work well: `@call`, `@computer`, `@errand`, `@home`. Then a view like `@errand & due <= 2 days` is your shopping list.
-- A `@waiting` label plus a pinned "Waiting on others" view makes follow-ups hard to forget.
+- A `@waiting` label plus a saved "Waiting on others" view makes follow-ups hard to forget.
 - Filters run on your device. They're instant, and they work offline.
 - Labels and saved views belong to one [workspace](workspaces.md), so the same name can exist in two of them.

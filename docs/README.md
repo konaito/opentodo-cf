@@ -45,7 +45,7 @@ The same guides are published, with screenshots and search, at [open-todo.app/do
 | &nbsp;&nbsp;↳ [Focus breaks, presets and noise](focus-options.md) | The break reminder, the tone, Countdown presets, +5 or +15 minutes when a session ends, and background noise while you work. |
 | &nbsp;&nbsp;↳ [Today and Upcoming](today-and-upcoming.md) | How Today orders overdue, started, evening and blocked tasks, how deadlines and start dates bring tasks in, and how Upcoming lays out the days ahead. |
 | &nbsp;&nbsp;↳ [Calendar events in Today](calendar-events-in-today.md) | Show the day's appointments from your subscribed calendars above Today's tasks: turning it on, what the agenda shows, and how it works offline. |
-| &nbsp;&nbsp;↳ [Saved views](saved-views.md) | Turn a filter query into a view pinned to the sidebar, group and sort it, manage it from its menu, and put up to six views on one dashboard. |
+| &nbsp;&nbsp;↳ [Saved views](saved-views.md) | Turn a filter query into a view in the sidebar, group and sort it, manage it from its menu, and put up to six views on one dashboard. |
 | &nbsp;&nbsp;↳ [Display mode](display-mode.md) | Show Today, Upcoming, a project or a saved view full screen in large type, for a tablet on the fridge or an e-ink panel on the wall. |
 | [Search and commands](search.md) | One box on Ctrl+K finds any task, project, label, view or setting, runs any command by name, and understands filter queries. |
 | [Sections and boards](sections-and-boards.md) | Split a project into stages with sections, and switch it to a board to move cards between columns by drag or keyboard. |

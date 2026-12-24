@@ -1,7 +1,7 @@
-// The Favourites group's entries (sidebar-favourites D2), from local data only, so
+// The pinned items (sidebar-favourites D2), for the Notes space and the native sidebar, from local data only, so
 // pins, order and renames from other devices show after sync and everything works offline.
 import { useMemo } from 'react'
-import { favouritesOf, type Favourite, type FavouriteKind } from '../lib/favourites'
+import { favouritesOf, type Favourite } from '../lib/favourites'
 import { useLabels, usePinnedNoteRows, useProjects, useUserPrefsRow } from '../lib/localData'
 import { useViews } from './useViews'
 
